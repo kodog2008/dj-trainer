@@ -79,12 +79,17 @@ Each lesson has a short explanation, then a step-by-step "press this now" guide 
 
 ## Keep notes for the application
 
-Write down as we go:
+Write these down in PROGRESS.md as we go:
 - Problems hit and how they were solved with Claude.
 - How many people tried it, and what they said.
 - One change made because of tester feedback.
 
-## Progress log
+## Progress log: PROGRESS.md
 
-- **2026-12-13: Milestone 1 built.** Plain HTML, CSS and JavaScript with no framework and no build step, so every file is easy to explain (see README.md, "How it works"). Learn mode records *every* new message a control sends within a short window (0.7 s for buttons, 1.2 s for knobs and faders, 3 s for the jog wheel), which handles button press and release, 14-bit faders, and the jog wheel's top and edge. Messages that already belong to another control are ignored. Tested with a pretend FLX4 (`tests/fake_controller_test.py`): all 51 controls learn, light up, and survive a reload. **Still to do:** the real-FLX4 check on the owner's controller (README, "Milestone 1 check").
-- **2026-12-13: Real-FLX4 check passed: 51 of 51**, with rekordbox running and playing audio. Two bugs found and fixed: (1) the Deck 2 jog wheel's edge (`CC 33 ch 2`, values 63/65) was learned as Deck 2 Cue, because Learn's 3-second window closed before the edge was turned. Fix: the jog is learned in two steps (top, then edge); buttons refuse in-between values (a button only sends 127 or 0); and relearning the jog takes back a message that was stuck on a button by mistake. (2) Deck 2 Cue stayed lit after relearning. Fix: a control's drawing is reset whenever it is learned again. The test now replays both bugs; it fails 11 checks on the old code and passes on the new.
+All progress lives in **PROGRESS.md** (the only log). It's for the application, so it's kept off the live site by `.vercelignore`.
+
+**At the end of every session, Claude must update PROGRESS.md:**
+- Add a dated entry at the top of "Log", newest first (what was done, what went wrong and how it was fixed, what was learned, what's next). If an entry for the same day already exists, add to it instead of starting a second one.
+- Update the "Application checklist", "Milestones" and "Numbers" tables to match.
+- Add a row to "Problems solved with Claude" for each real problem, and to "Tester feedback" for any feedback.
+- Facts only: from tests, git and the owner. Don't tick a box or change a number that hasn't actually happened.

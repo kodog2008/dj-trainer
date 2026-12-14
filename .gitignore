@@ -1,3 +1,4 @@
 tests/last-run.png
 .DS_Store
 .vercel
+*.zip

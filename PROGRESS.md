@@ -1,0 +1,97 @@
+# DJ Trainer: Progress Log
+
+A running record of how DJ Trainer was built, for my Claude Corps application (Cohort 3, deadline February 28, 2027; my target is February 21).
+
+**How to use this file:** add an entry every time you work on the project, newest at the top. Write it the same day, while you remember the details. Keep it honest and specific: what you did, what went wrong, how you fixed it with Claude, and what you learned.
+
+## Quick links
+
+- **Live app:** https://dj-trainer-sigma.vercel.app
+- **Code:** https://github.com/kodog2008/dj-trainer (private for now; make public before applying)
+- **Demo video:** not recorded yet
+
+## Application checklist
+
+- [x] AI Fluency course completed
+- [x] Claude 101 course completed
+- [ ] Both course certificates downloaded and saved
+- [x] GitHub account created
+- [x] App live on the internet
+- [ ] GitHub repo made public
+- [ ] Real people have used it (goal: at least 10)
+- [ ] At least one change made because of tester feedback
+- [ ] 1 to 2 minute demo video
+- [ ] Short answer 1 drafted: something I did for a community I belong to that nobody asked me to do
+- [ ] Short answer 2 drafted: a time I used AI to get something real done
+- [ ] Application submitted
+
+## Milestones
+
+| # | Milestone | Status | Date done |
+|---|---|---|---|
+| 1 | Live controller mirror | Done, live | Dec 13, 2026 |
+| 2 | Lessons (6 house transitions) | Not started | |
+| 3 | Grading and progress | Not started | |
+| 4 | AI coach | Not started | |
+| 5 | Song-based transitions | Not started | |
+
+## Numbers
+
+Update these as they change. Real numbers make the application stronger.
+
+| What | Count |
+|---|---|
+| Controls working on the FLX4 | 51 of 51 checked; 26 more added in the layout redo, not yet tried on the FLX4 |
+| Lessons built | 0 of 6 |
+| Bugs found and fixed | 2 |
+| People who have tried it | 0 |
+| Pieces of feedback received | 0 |
+| Changes made from feedback | 0 |
+
+## Problems solved with Claude
+
+The best material for the "time you used AI to get something real done" answer and for interviews. One row per real problem.
+
+| Date | Problem | How I found it | How Claude and I fixed it | What I learned |
+|---|---|---|---|---|
+| Dec 13 | The Deck 2 jog wheel was saved as the CUE button, so spinning the jog lit up CUE. | Testing on my real FLX4. The pretend controller test had passed. | Claude worked out that learn mode only listened to the jog for 3 seconds, so the jog's edge messages arrived during the next step (CUE). It split jog learning into two steps (top, then edge) and made buttons refuse jog-style values. It also updated the test to replay the bug, and showed the old code fails it. | Automated tests can't replace real hardware. A bug report is most useful with the exact messages (I sent a screenshot of the MIDI log). |
+| Dec 13 | CUE stayed lit on screen after relearning it. | Same real-hardware test. | Relearning a control now resets how it's drawn. | Small display bugs confuse users, so they matter. |
+| Dec 13 | The on-screen controller didn't look like the real FLX4, which would confuse beginners. | I compared it with my controller. | I sent Claude a photo of my FLX4 and listed where each control is. Claude measured positions from the photo, redrew it (still an original drawing, no logos), and added 26 controls. My saved setup was kept, so I only had to learn the new ones. Knobs that send no MIDI are shown as labels only. | A photo plus a clear list beats describing a layout in words. Plan for upgrades: changing the app shouldn't make users redo their setup. |
+| Dec 13 | My plan (CLAUDE.md) and the test file were readable on the live site, because Vercel publishes every file in the repo. | Claude Code warned me before I deployed, then checked the live site after I deployed and found them public. | Added a `.vercelignore` file listing what to keep off the site, pushed it, and checked both addresses returned "not found." They were public for a few minutes, before anyone had the link. | Everything in the repo is public on the website unless you say otherwise. Check the live site, not just the code. |
+| Dec 13 | My work email was in the code's history, which would be public once the repo was. | Claude Code warned me before making the repo public. | Switched to GitHub's private email and rewrote the history while it was safe (one commit, private repo). | Check what's being shared before making anything public. |
+
+## Tester feedback
+
+| Date | Who (first name or handle) | Where I found them | What they said | What I changed |
+|---|---|---|---|---|
+| | | | | |
+
+## Log
+
+### Dec 13, 2026: Idea to live app in one evening
+
+**What I did**
+- Decided on the project: a trainer that shows beginner DJs which controller buttons to press and when, then grades their transitions. The idea came from my own frustration learning transitions from YouTube.
+- Planned it with Claude: features, build order, lessons for house music, a schedule to the application deadline. Saved the plan as CLAUDE.md so Claude Code reads it automatically.
+- Built Milestone 1 with Claude Code on my Mac Studio: a live on-screen mirror of the FLX4. A "learn" mode records what each of the 51 controls sends, the drawing moves as I play, and a log shows the raw MIDI messages.
+- Tested it on my MacBook with my real FLX4: 51 of 51 working.
+- Confirmed it works with rekordbox open and playing audio at the same time. The whole design depended on this, so it was the most important test.
+- Found two bugs in real-hardware testing and fixed them with Claude (see "Problems solved").
+- Put the code on GitHub and kept my work email out of it.
+- Put the app online with Vercel and tested the live site on the FLX4 with rekordbox. All working.
+- Redid the controller drawing to match a photo of my real FLX4 (both decks the same, mixer and Beat FX in the real order) and added 26 controls: CUE/LOOP CALL ◀ ▶, SHIFT and the 4 pad mode buttons on each deck, the Beat FX channel switch and FX SELECT, LOAD 1 and 2, and the browse knob, plus the mixer knobs that might send no MIDI. My saved setup is kept: the app offers to learn just the new controls.
+- Kept my plan and the tests off the live site, and started this progress file. It's now the only log, also kept off the live site, and Claude updates it at the end of every session.
+
+**How I worked:** I write code with Claude Code on my Mac Studio and test on the MacBook I DJ with. Changes go to GitHub, and the live site updates by itself, so the MacBook just opens a link.
+
+**What I learned:** what MIDI is and how the controller talks to the computer. Faders send two messages (rough and fine position). Jog wheels send movement (63 = back, 65 = forward), not position.
+
+**Technical details** (moved here from the old log in CLAUDE.md, so there's only one log)
+- Built with plain HTML, CSS and JavaScript: no framework and no build step, so I can explain every file (README.md, "How it works").
+- Learn mode listens for a short window after the first message (0.7 s for buttons, 1.2 s for knobs and faders) and keeps every new message in it. That handles a button's press and release, and faders that send two messages. Messages that already belong to another control are ignored, so bumping something doesn't spoil the setup.
+- The jog bug's exact message was `CC 33 ch 2`, values 63/65. After the fix, the jog is learned in two steps (top, then edge), and relearning it takes back a message that was stuck on a button by mistake.
+- `tests/fake_controller_test.py` tests the app with a pretend FLX4: all 51 controls, plus replays of both real-hardware bugs. The new test fails 11 checks on the old code and passes on the fixed code, which proves it really catches the bugs.
+- Layout redo: 77 controls, positions measured from my photo. Optional controls that stay silent for 8 seconds (or when I press "Sends nothing") are saved as "no MIDI", drawn as a label only, and left out of the checklist count. The browse knob is learned in two steps (turn, then press), and the 3-position channel switch remembers which value each position sends. The test now also checks the upgrade path: starting from a 51-control setup, it asks for only the 26 new controls and keeps all 51 old ones exactly.
+- `.vercelignore` keeps CLAUDE.md, PROGRESS.md and the tests off the live site. They stay in the GitHub repo.
+
+**Next:** On the live site, click **Learn these controls** to learn the 26 new ones on my FLX4 and check they light up. Then Milestone 2. Test whether the app's beat clock stays in time with rekordbox for 32 bars at about 124 BPM, then build Lesson 1 (counting phrases).

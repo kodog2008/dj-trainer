@@ -1,5 +1,6 @@
 # Files Vercel should NOT put on the public website.
 # (They stay in the GitHub repo; they just aren't served as web pages.)
 CLAUDE.md
+PROGRESS.md
 tests/
 .gitignore
