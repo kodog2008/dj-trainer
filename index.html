@@ -28,6 +28,12 @@
     <button id="reset-btn" class="danger">Reset profile</button>
   </section>
 
+  <!-- Shown when a saved setup is missing some controls (for example, new ones added to the app) -->
+  <section id="new-controls" class="new-controls" hidden>
+    <span><strong id="new-controls-count"></strong> controls haven't been learned yet. Your saved setup is kept: you only need to learn these.</span>
+    <button id="learn-new-btn" class="primary" disabled>Learn these controls</button>
+  </section>
+
   <!-- Shown only while Learn mode is running -->
   <section id="learn-bar" class="learn-bar" hidden>
     <div>
@@ -39,6 +45,7 @@
     <div class="learn-actions">
       <button id="learn-back-btn">Back</button>
       <button id="learn-skip-btn">Skip</button>
+      <button id="learn-nothing-btn" hidden>Sends nothing</button>
       <button id="learn-stop-btn" class="danger">Stop</button>
     </div>
   </section>

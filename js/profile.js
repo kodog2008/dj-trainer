@@ -10,7 +10,9 @@
 //   "controls": {
 //     "d1.play": ["note:1:11"],             <- deck 1 play sends note 11 on channel 1
 //     "m1.fader": ["cc:1:19", "cc:1:51"]    <- a fader can send two messages (see below)
-//   }
+//   },
+//   "noMidi": ["mx.masterLevel"],          <- controls that send nothing (drawn as a label only)
+//   "values": { "fx.channel": [0, 1, 2] }  <- the 3-position switch's value for each position
 // }
 
 const STORAGE_KEY = 'djtrainer.profile.v1';
@@ -22,6 +24,8 @@ export function emptyProfile(inputName = '') {
     inputName,
     createdAt: new Date().toISOString(),
     controls: {},
+    noMidi: [],
+    values: {},
   };
 }
 
@@ -40,6 +44,16 @@ export function saveProfile(profile) {
 
 export function clearProfile() {
   localStorage.removeItem(STORAGE_KEY);
+}
+
+// Has this control been learned (does it have at least one message)?
+export function isLearned(profile, id) {
+  return Boolean(profile.controls[id]?.length);
+}
+
+// Was this control found to send no MIDI at all?
+export function isNoMidi(profile, id) {
+  return (profile.noMidi || []).includes(id);
 }
 
 // Flip the profile around: from "control -> messages" to "message -> control",
@@ -87,5 +101,8 @@ function validate(p) {
       throw new Error('This controller profile is damaged.');
     }
   }
+  // Profiles saved before these were added don't have them yet: start them empty.
+  if (!Array.isArray(p.noMidi)) p.noMidi = [];
+  if (typeof p.values !== 'object' || p.values === null) p.values = {};
   return p;
 }

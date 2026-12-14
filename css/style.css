@@ -21,7 +21,7 @@ body {
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-header, .toolbar, main, .panels, .learn-bar {
+header, .toolbar, main, .panels, .learn-bar, .new-controls {
   max-width: 1240px;
   margin: 0 auto;
   padding: 0 20px;
@@ -60,6 +60,23 @@ button.link { background: none; border: none; padding: 0; color: var(--accent); 
 .toolbar { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 .spacer { flex: 1; }
 
+/* "New controls to learn" notice */
+.new-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border: 1px solid var(--press);
+  border-radius: 12px;
+  max-width: 1240px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.new-controls[hidden] { display: none; }
+
 /* Learn mode banner */
 .learn-bar {
   display: flex;
@@ -90,6 +107,7 @@ main { margin-top: 16px; }
 .title { fill: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: 1px; }
 .lbl { fill: var(--text); font-size: 12px; font-weight: 600; pointer-events: none; }
 .small { fill: var(--muted); font-size: 10px; font-weight: 600; pointer-events: none; }
+.tiny { fill: var(--text); font-size: 7.5px; font-weight: 700; pointer-events: none; }
 
 .control { cursor: pointer; }
 .control .face { fill: #262b36; stroke: #3b4252; stroke-width: 2; transition: fill 0.15s, stroke 0.15s; }
@@ -97,6 +115,12 @@ main { margin-top: 16px; }
 .control .platter { fill: #1f232c; stroke: #3b4252; pointer-events: none; }
 .control .pointer { stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
 .control .jog-marker { stroke-width: 5; }
+.control .dot { fill: var(--text); }
+.control .segment.on { fill: var(--accent); stroke: var(--accent); }
+
+/* Sends no MIDI: only the label is shown */
+.control.nomidi > :not(text):not(title) { display: none; }
+.control.nomidi text { fill: var(--muted); font-style: italic; }
 .control:hover .face { stroke: var(--muted); }
 
 /* Not learned yet: dashed and dim */
@@ -138,6 +162,7 @@ main { margin-top: 16px; }
 .chip { font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--panel-edge); color: var(--muted); }
 .chip.learned { color: var(--text); }
 .chip.seen { color: #062a1b; background: var(--good); border-color: var(--good); }
+.chip.nomidi { border-style: dashed; font-style: italic; opacity: 0.6; }
 
 .log { list-style: none; margin: 0; padding: 0; font: 12px/1.6 ui-monospace, Menlo, monospace; max-height: 340px; overflow: auto; }
 .log li { border-bottom: 1px solid #222632; padding: 1px 0; }

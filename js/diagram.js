@@ -2,6 +2,11 @@
 // Draws the on-screen controller (an original diagram, "FLX4 layout") as SVG,
 // and moves/lights its parts when the real controller is used.
 // SVG is a way of drawing shapes (rectangles, circles, lines) inside a web page.
+//
+// Every control's position is its CENTRE (cx, cy), measured from a photo of the
+// real FLX4. Round things have a radius (r); rectangles have a width and height (w, h).
+
+import { DRAWING, SECTIONS, TEXT_LABELS } from './controls.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const parts = new Map(); // control id -> the drawn pieces we need to move later
@@ -15,24 +20,29 @@ function el(tag, attrs, parent) {
   return node;
 }
 
-function label(parent, x, y, text, cls = 'lbl') {
-  const t = el('text', { x, y, class: cls, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, parent);
-  t.textContent = text;
+function text(parent, x, y, words, cls = 'lbl', anchor = 'middle') {
+  const t = el('text', { x, y, class: cls, 'text-anchor': anchor, 'dominant-baseline': 'middle' }, parent);
+  t.textContent = words;
   return t;
 }
 
+// How far a control reaches above and below its centre (for placing labels).
+const halfHeight = (c) => c.r ?? c.h / 2;
+const halfWidth = (c) => c.r ?? c.w / 2;
+
 export function drawController(svg, controls, onControlClick) {
   svg.innerHTML = '';
-  svg.setAttribute('viewBox', '0 0 1200 640');
+  parts.clear();
+  svg.setAttribute('viewBox', `0 0 ${DRAWING.width} ${DRAWING.height}`);
 
-  // The three panels: deck 1, mixer, deck 2.
-  el('rect', { x: 10, y: 10, width: 440, height: 620, rx: 18, class: 'panel' }, svg);
-  el('rect', { x: 455, y: 10, width: 290, height: 620, rx: 18, class: 'panel mixer' }, svg);
-  el('rect', { x: 750, y: 10, width: 440, height: 620, rx: 18, class: 'panel' }, svg);
-  label(svg, 230, 25, 'DECK 1', 'title');
-  label(svg, 970, 25, 'DECK 2', 'title');
-  label(svg, 600, 25, 'FLX4 layout', 'title');
-  label(svg, 600, 40, 'BEAT FX', 'small');
+  // One body, split into deck 1 | mixer | deck 2 by two lines.
+  const { top, bottom, deck1, mixer, deck2 } = SECTIONS;
+  el('rect', { x: deck1.x, y: top, width: deck2.x + deck2.width - deck1.x, height: bottom - top, rx: 16, class: 'panel' }, svg);
+  el('rect', { x: mixer.x, y: top, width: mixer.width, height: bottom - top, class: 'panel mixer' }, svg);
+  text(svg, deck1.x + deck1.width / 2, 17, 'DECK 1', 'title');
+  text(svg, mixer.x + mixer.width / 2, 17, 'FLX4 layout', 'title');
+  text(svg, deck2.x + deck2.width / 2, 17, 'DECK 2', 'title');
+  for (const t of TEXT_LABELS) text(svg, t.x, t.y, t.text, t.cls || 'small');
 
   for (const c of controls) drawOne(svg, c, onControlClick);
 }
@@ -42,37 +52,52 @@ function drawOne(svg, c, onControlClick) {
   el('title', {}, g).textContent = c.name;
   g.addEventListener('click', () => onControlClick(c.id));
   const part = { g, c, angle: 0 };
+  const { cx, cy } = c;
 
   if (c.type === 'button' || c.type === 'pad') {
-    el('rect', { x: c.x, y: c.y, width: c.w, height: c.h, rx: c.round ? c.w / 2 : 6, class: 'face' }, g);
-    label(g, c.x + c.w / 2, c.y + c.h / 2, c.label, c.w < 40 ? 'small' : 'lbl');
-  } else if (c.type === 'knob') {
-    el('circle', { cx: c.x, cy: c.y, r: c.r, class: 'face' }, g);
-    // The pointer line shows which way the knob is turned.
-    part.pointer = el('line', { x1: c.x, y1: c.y, x2: c.x, y2: c.y - c.r + 3, class: 'pointer' }, g);
-    // Knob names go beside the knob (or under it), so neighbouring knobs don't overlap.
-    if (c.labelSide === 'below') {
-      label(g, c.x, c.y + c.r + 10, c.label, 'small');
+    if (c.r) {
+      el('circle', { cx, cy, r: c.r, class: 'face' }, g);
     } else {
-      const right = c.labelSide === 'right';
-      const t = label(g, right ? c.x + c.r + 5 : c.x - c.r - 5, c.y, c.label, 'small');
-      t.setAttribute('text-anchor', right ? 'start' : 'end');
+      el('rect', { x: cx - c.w / 2, y: cy - c.h / 2, width: c.w, height: c.h, rx: c.type === 'pad' ? 5 : 3, class: 'face' }, g);
     }
+  } else if (c.type === 'knob') {
+    el('circle', { cx, cy, r: c.r, class: 'face' }, g);
+    // The pointer line shows which way the knob is turned.
+    part.pointer = el('line', { x1: cx, y1: cy, x2: cx, y2: cy - c.r + 3, class: 'pointer' }, g);
+  } else if (c.type === 'encoder') {
+    // The browse knob turns forever, so it gets a spinning dot instead of a pointer.
+    el('circle', { cx, cy, r: c.r, class: 'face' }, g);
+    part.pointer = el('circle', { cx, cy: cy - c.r + 6, r: 3, class: 'dot' }, g);
   } else if (c.type === 'fader') {
-    el('rect', { x: c.x + c.w / 2 - 3, y: c.y, width: 6, height: c.h, rx: 3, class: 'track' }, g);
-    part.cap = el('rect', { x: c.x, y: c.y, width: c.w, height: 16, rx: 3, class: 'face cap' }, g);
-    label(g, c.x + c.w / 2, c.y + c.h + 12, c.label, 'small');
+    el('rect', { x: cx - 3, y: cy - c.h / 2, width: 6, height: c.h, rx: 3, class: 'track' }, g);
+    part.cap = el('rect', { x: cx - c.w / 2, y: cy - c.h / 2, width: c.w, height: 14, rx: 3, class: 'face cap' }, g);
+    if (c.ends) {
+      text(g, cx + c.w / 2 + 8, cy - c.h / 2 + 4, c.ends[0], 'small');
+      text(g, cx + c.w / 2 + 8, cy + c.h / 2 - 4, c.ends[1], 'small');
+    }
   } else if (c.type === 'crossfader') {
-    el('rect', { x: c.x, y: c.y + c.h / 2 - 3, width: c.w, height: 6, rx: 3, class: 'track' }, g);
-    part.cap = el('rect', { x: c.x, y: c.y, width: 16, height: c.h, rx: 3, class: 'face cap' }, g);
-    label(g, c.x + c.w / 2, c.y + c.h + 12, c.label, 'small');
+    el('rect', { x: cx - c.w / 2, y: cy - 3, width: c.w, height: 6, rx: 3, class: 'track' }, g);
+    part.cap = el('rect', { x: cx - c.w / 2, y: cy - c.h / 2, width: 14, height: c.h, rx: 3, class: 'face cap' }, g);
   } else if (c.type === 'jog') {
-    el('circle', { cx: c.x, cy: c.y, r: c.r, class: 'face jog-ring' }, g);
-    el('circle', { cx: c.x, cy: c.y, r: c.r * 0.72, class: 'platter' }, g);
+    el('circle', { cx, cy, r: c.r, class: 'face jog-ring' }, g);
+    el('circle', { cx, cy, r: c.r * 0.72, class: 'platter' }, g);
     // A marker on the platter spins as the jog wheel turns.
-    part.pointer = el('line', { x1: c.x, y1: c.y - c.r * 0.72, x2: c.x, y2: c.y - c.r * 0.3, class: 'pointer jog-marker' }, g);
-    label(g, c.x, c.y, c.label, 'lbl');
+    part.pointer = el('line', { x1: cx, y1: cy - c.r * 0.72, x2: cx, y2: cy - c.r * 0.3, class: 'pointer jog-marker' }, g);
+  } else if (c.type === 'switch3') {
+    // A three-position slide switch: three boxes side by side, the chosen one lit.
+    el('rect', { x: cx - c.w / 2, y: cy - c.h / 2, width: c.w, height: c.h, rx: 3, class: 'track' }, g);
+    const third = c.w / 3;
+    part.segments = [0, 1, 2].map((i) =>
+      el('rect', { x: cx - c.w / 2 + i * third + 1, y: cy - c.h / 2 + 1, width: third - 2, height: c.h - 2, rx: 2, class: 'face segment' }, g));
   }
+
+  // The label
+  const where = c.labelAt || (c.type === 'jog' ? 'inside' : 'below');
+  const small = c.type === 'pad' || where === 'inside' ? (c.w && c.w < 50 && c.label.length > 2 ? 'tiny' : 'lbl') : 'small';
+  if (where === 'inside') text(g, cx, cy, c.label, small);
+  else if (where === 'above') text(g, cx, c.labelY ?? cy - halfHeight(c) - 9, c.label, 'small');
+  else if (where === 'below') text(g, cx, cy + halfHeight(c) + 10, c.label, 'small');
+  else if (where === 'right') text(g, cx + halfWidth(c) + 5, cy, c.label, 'small', 'start');
 
   parts.set(c.id, part);
   resetControl(c.id);
@@ -85,20 +110,27 @@ export function setValue(id, v) {
   const { c } = p;
   if (c.type === 'knob') {
     const angle = -135 + 270 * v; // knobs turn from -135° (left) to +135° (right)
-    p.pointer.setAttribute('transform', `rotate(${angle} ${c.x} ${c.y})`);
+    p.pointer.setAttribute('transform', `rotate(${angle} ${c.cx} ${c.cy})`);
   } else if (c.type === 'fader') {
-    p.cap.setAttribute('y', c.y + (1 - v) * (c.h - 16)); // 0 = bottom, 1 = top
+    p.cap.setAttribute('y', c.cy - c.h / 2 + (1 - v) * (c.h - 14)); // 0 = front (bottom), 1 = back (top)
   } else if (c.type === 'crossfader') {
-    p.cap.setAttribute('x', c.x + v * (c.w - 16)); // 0 = left, 1 = right
+    p.cap.setAttribute('x', c.cx - c.w / 2 + v * (c.w - 14)); // 0 = left, 1 = right
   }
 }
 
-// Spin the jog wheel marker by some number of degrees.
-export function turnJog(id, degrees) {
+// Spin the jog wheel marker (or the browse knob's dot) by some number of degrees.
+export function turn(id, degrees) {
   const p = parts.get(id);
   if (!p || !p.pointer) return;
   p.angle = (p.angle + degrees) % 360;
-  p.pointer.setAttribute('transform', `rotate(${p.angle} ${p.c.x} ${p.c.y})`);
+  p.pointer.setAttribute('transform', `rotate(${p.angle} ${p.c.cx} ${p.c.cy})`);
+}
+
+// Light one position of a three-position switch (0, 1 or 2).
+export function setPosition(id, position) {
+  const p = parts.get(id);
+  if (!p || !p.segments) return;
+  p.segments.forEach((s, i) => s.classList.toggle('on', i === position));
 }
 
 // Put a control back to how it looks at the start: not pressed, not glowing,
@@ -109,11 +141,14 @@ export function resetControl(id) {
   if (!p) return;
   p.g.classList.remove('pressed', 'moved');
   clearTimeout(flashTimers.get(id));
-  if (p.c.type === 'jog') {
+  const { type } = p.c;
+  if (type === 'jog' || type === 'encoder') {
     p.angle = 0;
     p.pointer.removeAttribute('transform');
+  } else if (type === 'switch3') {
+    setPosition(id, -1);
   } else {
-    setValue(id, p.c.type === 'fader' ? 0 : 0.5);
+    setValue(id, type === 'fader' ? 0 : 0.5);
   }
 }
 
@@ -134,6 +169,11 @@ export function flash(id) {
 // Dim a control that has not been learned yet.
 export function setLearned(id, learned) {
   parts.get(id)?.g.classList.toggle('unlearned', !learned);
+}
+
+// A control that sends no MIDI is shown as its label only (no shape).
+export function setNoMidi(id, noMidi) {
+  parts.get(id)?.g.classList.toggle('nomidi', noMidi);
 }
 
 // Pulse the control that Learn mode is asking about (or none).

@@ -11,7 +11,7 @@ import * as midi from './midi.js';
 import * as diagram from './diagram.js';
 import { createLearner } from './learn.js';
 import {
-  emptyProfile, loadProfile, saveProfile, clearProfile,
+  emptyProfile, loadProfile, saveProfile, clearProfile, isLearned, isNoMidi,
   buildLookup, isFinePart, exportProfile, importProfile,
 } from './profile.js';
 
@@ -22,6 +22,9 @@ let profile = loadProfile() || emptyProfile();
 let lookup = buildLookup(profile); // MIDI message key -> control id
 const seen = new Set(); // controls that have sent a message since the check started
 
+// Controls still to learn: not learned yet, and not found to send nothing.
+const missingIds = () => CONTROLS.filter((c) => !isLearned(profile, c.id) && !isNoMidi(profile, c.id)).map((c) => c.id);
+
 // ---------- Learn mode ----------
 const learner = createLearner({
   getProfile: () => profile,
@@ -30,7 +33,9 @@ const learner = createLearner({
     $('learn-bar').hidden = false;
     $('learn-step').textContent = `Step ${i + 1} of ${total}`;
     $('learn-name').textContent = control.name;
-    $('learn-hint').textContent = hint || LEARN_HINTS[control.type];
+    $('learn-hint').textContent = (hint || LEARN_HINTS[control.type]) +
+      (control.optional ? ' This one may send nothing at all: if so, wait a few seconds or press "Sends nothing".' : '');
+    $('learn-nothing-btn').hidden = !control.optional;
     diagram.setPrompt(control.id);
   },
 
@@ -38,11 +43,16 @@ const learner = createLearner({
   onLearned(control, keys, changedIds) {
     saveProfile(profile);
     lookup = buildLookup(profile);
-    for (const id of changedIds) {
-      diagram.resetControl(id); // clear any old "stuck" look
-      diagram.setLearned(id, Boolean(profile.controls[id]?.length));
-    }
+    for (const id of changedIds) drawState(id);
     $('learn-last').textContent = `✓ ${control.name} learned (${keys.map(describeKey).join(', ')})`;
+    renderChecklist();
+  },
+
+  onNoMidi(control) {
+    saveProfile(profile);
+    lookup = buildLookup(profile);
+    drawState(control.id);
+    $('learn-last').textContent = `✓ ${control.name} sends no MIDI, so it's shown as a label only.`;
     renderChecklist();
   },
 
@@ -73,20 +83,42 @@ function onMidiMessage(msg) {
   markSeen(id);
   diagram.flash(id);
 
-  if (msg.kind === 'note') {
+  if (control.type === 'switch3') {
+    diagram.setPosition(id, switchPosition(id, msg));
+  } else if (msg.kind === 'note') {
     // Buttons and pads: pressed while the value is above 0.
-    // The jog wheel also sends a note when you touch its top.
+    // The jog wheel and browse knob also send a note when touched or pressed.
     diagram.setPressed(id, msg.value > 0);
   } else if (msg.kind === 'cc') {
     if (control.type === 'jog') {
       // The jog wheel sends "how far it moved": 64 = still, above 64 = clockwise, below = back.
-      diagram.turnJog(id, (msg.value - 64) * 3);
+      diagram.turn(id, (msg.value - 64) * 3);
+    } else if (control.type === 'encoder') {
+      diagram.turn(id, encoderClicks(msg.value) * 15);
     } else if (control.type === 'button' || control.type === 'pad') {
       diagram.setPressed(id, msg.value > 0);
     } else if (!isFinePart(msg, profile.controls[id])) {
       diagram.setValue(id, msg.value / 127); // knobs and faders: 0-127 becomes 0-1
     }
   }
+}
+
+// The browse knob sends "clicks turned", not a position. Controllers write that
+// in one of two ways: around 64 (63 = one back, 65 = one forward), or around 0
+// (1 = one forward, 127 = one back). This handles both.
+function encoderClicks(value) {
+  if (value >= 56 && value <= 72) return value - 64;
+  return value < 64 ? value : value - 128;
+}
+
+// Which position (0, 1 or 2) a three-position switch is in.
+// If each position sends its own message, it's the order they were learned in.
+// If one message sends a different value per position, it's the order of the values.
+function switchPosition(id, msg) {
+  const values = profile.values[id] || [];
+  if (msg.kind === 'cc' && values.includes(msg.value)) return values.indexOf(msg.value);
+  if (msg.kind === 'cc') return Math.min(2, Math.floor(msg.value / 43)); // fallback: split 0-127 in thirds
+  return msg.value > 0 ? profile.controls[id].indexOf(msg.key) : -1;
 }
 
 // ---------- Connecting to the controller ----------
@@ -143,6 +175,7 @@ function setStatus(text, kind = '') {
 function setLearnButtons(on) {
   $('learn-all-btn').disabled = !on;
   $('learn-missing-btn').disabled = !on;
+  $('learn-new-btn').disabled = !on;
 }
 
 // ---------- Checklist ----------
@@ -162,17 +195,27 @@ function renderChecklist() {
     div.innerHTML = `<h3>${section}</h3><div class="check-items"></div>`;
     for (const c of CONTROLS.filter((x) => x.section === section)) {
       const chip = document.createElement('span');
-      const learned = Boolean(profile.controls[c.id]?.length);
-      chip.className = `chip ${learned ? 'learned' : ''} ${seen.has(c.id) ? 'seen' : ''}`;
+      const learned = isLearned(profile, c.id);
+      const noMidi = isNoMidi(profile, c.id);
+      chip.className = `chip ${learned ? 'learned' : ''} ${seen.has(c.id) ? 'seen' : ''} ${noMidi ? 'nomidi' : ''}`;
       chip.textContent = c.name.split(' · ')[1];
-      chip.title = learned ? c.name : `${c.name} (not learned yet)`;
+      chip.title = noMidi ? `${c.name} (sends no MIDI, not counted)` : learned ? c.name : `${c.name} (not learned yet)`;
       div.querySelector('.check-items').appendChild(chip);
     }
     box.appendChild(div);
   }
-  const learnedCount = CONTROLS.filter((c) => profile.controls[c.id]?.length).length;
-  $('checklist-count').textContent =
-    `${seen.size} of ${CONTROLS.length} working · ${learnedCount} learned`;
+  // Controls that send no MIDI can't be checked, so they're left out of the count.
+  const counted = CONTROLS.filter((c) => !isNoMidi(profile, c.id));
+  const learnedCount = counted.filter((c) => isLearned(profile, c.id)).length;
+  const working = counted.filter((c) => seen.has(c.id)).length;
+  $('checklist-count').textContent = `${working} of ${counted.length} working · ${learnedCount} learned`;
+
+  // If a saved setup is missing some controls (for example, after new controls
+  // were added to the app), offer to learn just those.
+  const missing = missingIds().length;
+  const hasSetup = CONTROLS.some((c) => isLearned(profile, c.id));
+  $('new-controls').hidden = !(hasSetup && missing > 0) || learner.isActive();
+  $('new-controls-count').textContent = missing;
 }
 
 // ---------- MIDI log ----------
@@ -190,13 +233,16 @@ function logMessage(msg, id) {
   while (log.children.length > 60) log.lastChild.remove(); // keep the list short
 }
 
-// ---------- Applying a whole profile to the drawing ----------
+// ---------- Drawing a control's saved state ----------
+function drawState(id) {
+  diagram.resetControl(id); // clear any old "stuck" look
+  diagram.setNoMidi(id, isNoMidi(profile, id));
+  diagram.setLearned(id, isLearned(profile, id) || isNoMidi(profile, id));
+}
+
 function applyProfile() {
   lookup = buildLookup(profile);
-  for (const c of CONTROLS) {
-    diagram.resetControl(c.id);
-    diagram.setLearned(c.id, Boolean(profile.controls[c.id]?.length));
-  }
+  for (const c of CONTROLS) drawState(c.id);
   renderChecklist();
 }
 
@@ -205,10 +251,11 @@ $('connect-btn').addEventListener('click', connectController);
 $('input-select').addEventListener('change', (e) => chooseInput(e.target.value));
 
 $('learn-all-btn').addEventListener('click', () => learner.start(CONTROLS.map((c) => c.id)));
-$('learn-missing-btn').addEventListener('click', () =>
-  learner.start(CONTROLS.filter((c) => !profile.controls[c.id]?.length).map((c) => c.id)));
+$('learn-missing-btn').addEventListener('click', () => learner.start(missingIds()));
+$('learn-new-btn').addEventListener('click', () => learner.start(missingIds()));
 $('learn-skip-btn').addEventListener('click', () => learner.skip());
 $('learn-back-btn').addEventListener('click', () => learner.back());
+$('learn-nothing-btn').addEventListener('click', () => learner.sendsNothing());
 $('learn-stop-btn').addEventListener('click', () => learner.stop());
 
 $('export-btn').addEventListener('click', () => exportProfile(profile));

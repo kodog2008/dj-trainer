@@ -3,7 +3,8 @@
 A free web app that teaches beginner DJs transitions on their controller. See `CLAUDE.md` for the full plan (Claude Code reads it automatically).
 
 **Current state:** Milestone 1 (live controller mirror) is done: 51 of 51 controls work on a real FLX4,
-with rekordbox running and playing audio at the same time.
+with rekordbox running and playing audio at the same time. The drawing was then redone to match a photo
+of the real controller, adding 26 more controls (77 in all); those new ones still need trying on the real FLX4.
 
 ## Run it on your Mac
 
@@ -23,9 +24,13 @@ JavaScript files from a double-clicked file, and Web MIDI only runs on "secure" 
 1. Plug in the FLX4. rekordbox can stay open; both can listen at once.
 2. Set both decks' pads to **HOT CUE** mode. Don't hold **SHIFT** during setup.
 3. Click **Learn all controls** and touch each control when the app asks.
+   Already have a saved setup? Click **Learn these controls** in the orange notice instead: it only asks for
+   controls your setup doesn't have yet. Some mixer knobs (like MASTER) send no MIDI: wait a few seconds or
+   press **Sends nothing**, and they're shown as a label only.
    Made a mistake? Press **Back**, or later click that control on the drawing to learn it again.
 4. Click **Export profile** to keep a backup copy of what it learned.
-5. Touch every control. The checklist says "51 of 51 working" when everything is seen.
+5. Touch every control. The checklist says "X of X working" when everything is seen
+   (controls that send no MIDI are left out of the count).
    Watch the drawing: does each control light up and move the right way?
 
 ## How it works (one file at a time)
@@ -36,7 +41,7 @@ JavaScript files from a double-clicked file, and Web MIDI only runs on "secure" 
 | `css/style.css` | Colours and layout. Blue glow = just moved; orange = held down; dashed = not learned yet. |
 | `js/main.js` | Connects the pieces. Every MIDI message goes through `onMidiMessage` here. |
 | `js/midi.js` | Asks Chrome for MIDI access, finds the FLX4, and turns raw messages (three numbers) into readable ones. |
-| `js/controls.js` | The list of the 51 controls and where each one is drawn. |
+| `js/controls.js` | The list of the 77 controls and where each one is drawn, measured from a photo of the real FLX4. |
 | `js/learn.js` | Setup mode: records which messages each control sends. |
 | `js/profile.js` | Saves that record in the browser and lets you export it to, or import it from, a file. |
 | `js/diagram.js` | Draws the controller (SVG shapes) and moves or lights the parts. |
@@ -59,6 +64,8 @@ just watches which names each control sends and remembers them.
 - **The jog wheel doesn't send a position.** It sends *how far it just moved*: 64 means
   still, above 64 means clockwise, below 64 means backwards. So the drawing adds up the moves.
 - **The pads send different messages in each pad mode.** That's why setup asks for HOT CUE mode.
+- **Some controls send nothing.** Knobs like MASTER LEVEL and the headphone knobs change the sound inside the
+  controller itself, so the computer never hears about them. The app shows those as labels only.
 - **The jog wheel's top and edge are different controls in MIDI.** Turning the edge sent
   `CC 33 ch 2` with values 63/65, and at first Learn stopped listening before the edge was turned,
   so those messages got learned as the *next* control (Deck 2 Cue). Now the jog is learned in two
