@@ -10,14 +10,27 @@
   <header>
     <div>
       <h1>DJ Trainer</h1>
-      <p class="sub">Milestone 1: live controller mirror</p>
+      <p class="sub">Practice decks: mix on your FLX4, the trainer plays the music</p>
     </div>
     <div class="connection">
+      <label class="output" id="output-box" hidden>Sound to
+        <select id="output-select"><option value="">Computer default</option></select>
+        <button id="output-names-btn" class="link" hidden>Show device names</button>
+      </label>
       <span id="midi-status" class="status">Not connected</span>
       <button id="connect-btn" class="primary">Connect controller</button>
       <select id="input-select" hidden></select>
     </div>
   </header>
+
+  <section class="notes">
+    <p class="note-rekordbox"><strong>Close rekordbox while you practice.</strong> The trainer plays the music itself,
+      and rekordbox would react to the same buttons and can keep the FLX4's sound output busy.</p>
+    <p id="sound-off" class="note-sound" hidden>🔇 Sound is off: browsers wait until you click the page once.
+      <button id="sound-on-btn" class="primary">Turn sound on</button></p>
+  </section>
+
+  <section id="decks" class="decks" aria-label="Practice decks"></section>
 
   <section class="toolbar">
     <button id="learn-all-btn" disabled>Learn all controls</button>

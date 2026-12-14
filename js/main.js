@@ -4,12 +4,18 @@
 //   learn.js    -> setup mode that records which control sends which message
 //   profile.js  -> saves that record in the browser
 //   diagram.js  -> the drawing that lights up and moves
+//   audio/      -> the practice decks and mixer that make the sound
+//   actions.js  -> what each control does to the practice decks
+//   ui/         -> the deck strips (waveforms, BPM) at the top of the page
 // and fills in the checklist and the MIDI message log.
 
 import { CONTROLS, CONTROLS_BY_ID, LEARN_HINTS } from './controls.js';
 import * as midi from './midi.js';
 import * as diagram from './diagram.js';
 import { createLearner } from './learn.js';
+import { createEngine } from './audio/engine.js';
+import { createActions } from './actions.js';
+import { createDeckStrips } from './ui/deckstrip.js';
 import {
   emptyProfile, loadProfile, saveProfile, clearProfile, isLearned, isNoMidi,
   buildLookup, isFinePart, exportProfile, importProfile,
@@ -21,6 +27,12 @@ const $ = (id) => document.getElementById(id);
 let profile = loadProfile() || emptyProfile();
 let lookup = buildLookup(profile); // MIDI message key -> control id
 const seen = new Set(); // controls that have sent a message since the check started
+
+// The practice decks: the sound engine, what the controls do, and the deck strips.
+const engine = createEngine();
+const act = createActions(engine);
+createDeckStrips($('decks'), engine, { onError: (text) => alert(text) });
+window.djTrainer = { engine }; // lets the tests (and curious people) look inside
 
 // Controls still to learn: not learned yet, and not found to send nothing.
 const missingIds = () => CONTROLS.filter((c) => !isLearned(profile, c.id) && !isNoMidi(profile, c.id)).map((c) => c.id);
@@ -83,24 +95,43 @@ function onMidiMessage(msg) {
   markSeen(id);
   diagram.flash(id);
 
+  // Turn the message into a simple event, show it on the drawing, and act on it.
   if (control.type === 'switch3') {
-    diagram.setPosition(id, switchPosition(id, msg));
-  } else if (msg.kind === 'note') {
+    const position = switchPosition(id, msg);
+    diagram.setPosition(id, position);
+    act(id, { position });
+  } else if (msg.kind === 'note' || control.type === 'button' || control.type === 'pad') {
     // Buttons and pads: pressed while the value is above 0.
     // The jog wheel and browse knob also send a note when touched or pressed.
-    diagram.setPressed(id, msg.value > 0);
-  } else if (msg.kind === 'cc') {
-    if (control.type === 'jog') {
-      // The jog wheel sends "how far it moved": 64 = still, above 64 = clockwise, below = back.
-      diagram.turn(id, (msg.value - 64) * 3);
-    } else if (control.type === 'encoder') {
-      diagram.turn(id, encoderClicks(msg.value) * 15);
-    } else if (control.type === 'button' || control.type === 'pad') {
-      diagram.setPressed(id, msg.value > 0);
-    } else if (!isFinePart(msg, profile.controls[id])) {
-      diagram.setValue(id, msg.value / 127); // knobs and faders: 0-127 becomes 0-1
-    }
+    const pressed = msg.value > 0;
+    diagram.setPressed(id, pressed);
+    act(id, { pressed });
+  } else if (control.type === 'jog') {
+    // The jog wheel sends "how far it moved": 64 = still, above 64 = clockwise, below = back.
+    diagram.turn(id, (msg.value - 64) * 3);
+    act(id, { delta: msg.value - 64 });
+  } else if (control.type === 'encoder') {
+    diagram.turn(id, encoderClicks(msg.value) * 15);
+    act(id, { delta: encoderClicks(msg.value) });
+  } else {
+    const value = readValue(id, msg); // knobs and faders: 0 to 1
+    diagram.setValue(id, value);
+    act(id, { value });
   }
+}
+
+// Knobs and faders: the FLX4 sends a coarse position (0-127) and then a fine one,
+// for extra precision ("14-bit"). Put them together: coarse × 128 + fine, out of 16,383.
+// That gives the tempo slider about 16,000 steps instead of 128.
+const coarse = {};
+const fine = {};
+function readValue(id, msg) {
+  if (isFinePart(msg, profile.controls[id])) fine[id] = msg.value;
+  else {
+    coarse[id] = msg.value;
+  }
+  if (coarse[id] === undefined) coarse[id] = 0;
+  return fine[id] === undefined ? coarse[id] / 127 : (coarse[id] * 128 + fine[id]) / 16383;
 }
 
 // The browse knob sends "clicks turned", not a position. Controllers write that
@@ -283,6 +314,52 @@ $('reset-seen-btn').addEventListener('click', () => {
   seen.clear();
   renderChecklist();
 });
+
+// ---------- Sound on/off and output ----------
+// Browsers keep sound off until the page is clicked once. Any click turns it on.
+function showSoundState() {
+  $('sound-off').hidden = engine.soundIsOn;
+}
+engine.ctx.onstatechange = showSoundState;
+document.addEventListener('pointerdown', () => engine.turnSoundOn(), { capture: true });
+document.addEventListener('keydown', () => engine.turnSoundOn(), { capture: true });
+$('sound-on-btn').addEventListener('click', () => engine.turnSoundOn());
+showSoundState();
+
+// Choose where the sound plays (speakers, the FLX4's output, headphones...).
+async function fillOutputs() {
+  const outputs = await engine.listOutputs();
+  const select = $('output-select');
+  const chosen = select.value;
+  select.innerHTML = '<option value="">Computer default</option>';
+  outputs.filter((o) => o.deviceId !== 'default').forEach((o, i) => {
+    const option = document.createElement('option');
+    option.value = o.deviceId;
+    option.textContent = o.label || `Output ${i + 1}`;
+    select.appendChild(option);
+  });
+  select.value = chosen;
+  // Browsers hide device names until the page has been allowed to use a microphone.
+  $('output-names-btn').hidden = outputs.every((o) => o.label);
+}
+if (engine.canChooseOutput) {
+  $('output-box').hidden = false;
+  fillOutputs();
+  navigator.mediaDevices.addEventListener('devicechange', fillOutputs);
+  $('output-select').addEventListener('change', (e) => engine.setOutput(e.target.value).catch((err) => alert(err.message)));
+  $('output-names-btn').addEventListener('click', async (e) => {
+    e.preventDefault();
+    // Asking for the microphone is the only way a browser will show device names.
+    // Nothing is recorded: the microphone is switched off again straight away.
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((t) => t.stop());
+    } catch {
+      alert('Without microphone permission the browser only shows numbered outputs. They still work.');
+    }
+    fillOutputs();
+  });
+}
 
 // ---------- Start up ----------
 // Clicking a control on the drawing learns just that one again.

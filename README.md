@@ -6,6 +6,12 @@ A free web app that teaches beginner DJs transitions on their controller. See `C
 with rekordbox running and playing audio at the same time. The drawing was then redone to match a photo
 of the real controller, adding 26 more controls (77 in all); those new ones still need trying on the real FLX4.
 
+**Plan change (Dec 13):** the trainer now plays the music itself on two built-in **practice decks**,
+instead of running next to rekordbox. Milestone 2 (practice decks v1) is being built in three stages:
+1. **Done:** loading tracks, BPM and beat grid, waveforms, PLAY/PAUSE, CUE, tempo, the full mixer, sound output.
+2. Next: hot cues, loops, jog wheel, SYNC.
+3. Then: the Echo effect.
+
 ## Run it on your Mac
 
 1. Open Terminal and go to this folder: `cd ~/Desktop/dj-trainer`
@@ -21,7 +27,7 @@ JavaScript files from a double-clicked file, and Web MIDI only runs on "secure" 
 
 ## Milestone 1 check (with the real FLX4)
 
-1. Plug in the FLX4. rekordbox can stay open; both can listen at once.
+1. Plug in the FLX4 and **close rekordbox** (the trainer plays the music itself now).
 2. Set both decks' pads to **HOT CUE** mode. Don't hold **SHIFT** during setup.
 3. Click **Learn all controls** and touch each control when the app asks.
    Already have a saved setup? Click **Learn these controls** in the orange notice instead: it only asks for
@@ -32,6 +38,15 @@ JavaScript files from a double-clicked file, and Web MIDI only runs on "secure" 
 5. Touch every control. The checklist says "X of X working" when everything is seen
    (controls that send no MIDI are left out of the count).
    Watch the drawing: does each control light up and move the right way?
+
+## Practice decks check (stage 1, with the real FLX4)
+
+1. Close rekordbox. Open the site in Chrome and connect the controller.
+2. Under **Sound to**, pick where to listen (for speakers plugged into the FLX4, choose the FLX4).
+3. Load a track on each deck: drag a music file onto a deck strip, or press **Practice beat**.
+4. Check the BPM and the beat lines. If they're off: type the BPM, use ×2 / ÷2 or **Tap**,
+   and use **Set bar 1** then click where bar 1 starts.
+5. Try PLAY/PAUSE, CUE, the tempo slider, TRIM, the EQs, CFX, the channel faders and the crossfader.
 
 ## How it works (one file at a time)
 
@@ -45,7 +60,15 @@ JavaScript files from a double-clicked file, and Web MIDI only runs on "secure" 
 | `js/learn.js` | Setup mode: records which messages each control sends. |
 | `js/profile.js` | Saves that record in the browser and lets you export it to, or import it from, a file. |
 | `js/diagram.js` | Draws the controller (SVG shapes) and moves or lights the parts. |
-| `tests/fake_controller_test.py` | Tests the app in a hidden Chrome with a pretend FLX4. |
+| `js/actions.js` | What each FLX4 control *does* to the practice decks ("PLAY pressed → play deck 1"). |
+| `js/audio/engine.js` | The sound engine: the browser's AudioContext with two decks plugged into the mixer. Loads files (on your computer only) and picks the sound output. |
+| `js/audio/deck.js` | One practice deck: plays a track faster or slower, PLAY/PAUSE, CUE (the CDJ way), and the beat grid (BPM + bar 1). |
+| `js/audio/mixer.js` | The mixer: TRIM → HI/MID/LOW EQ (−26 to +6 dB) → CFX filter → channel fader → crossfader → master. |
+| `js/audio/analyze.js` | Works out the waveform, the BPM and where the beats are, from the sound itself. |
+| `js/audio/testbeats.js` | Makes practice beats and click tracks in code, so no copyrighted music is ever needed. |
+| `js/ui/deckstrip.js` | The deck strips: scrolling waveform with beat, bar and phrase lines, the whole-track overview, and the BPM tools. |
+| `tests/fake_controller_test.py` | Tests the controller drawing and Learn mode in a hidden Chrome with a pretend FLX4. |
+| `tests/practice_decks_test.py` | Tests the practice decks: BPM detection, loading files, the FLX4 controls, and the mixer's actual sound. |
 
 ### The key idea: a MIDI message is three numbers
 
@@ -71,10 +94,21 @@ just watches which names each control sends and remembers them.
   so those messages got learned as the *next* control (Deck 2 Cue). Now the jog is learned in two
   steps (top, then edge), and buttons refuse in-between values: a button only ever sends 127 or 0.
 
-## Run the test
+### How the practice decks work
+- **Playing a track:** the file is decoded into raw sound inside the browser. A Web Audio "source"
+  plays it; making it faster also makes it higher, like a record (key lock comes later).
+- **Knowing where the track is:** the deck notes "at this moment the track was here, moving at this
+  speed" and works the position out from the clock. Every tempo change notes a new moment.
+- **Finding the BPM:** cut the sound into 5 ms slices, mark every sudden jump in loudness (a drum hit),
+  find the gap that repeats most, then fine-tune until the hits line up with an even grid.
+- **Faders in high detail:** the FLX4 sends each fader position as a coarse and a fine number.
+  Together they give about 16,000 steps, so the tempo slider can move by hundredths of a BPM.
+
+## Run the tests
 
 ```
 pip3 install playwright && python3 -m playwright install chromium   # once
 python3 -m http.server 8000 &                                          # app must be running
 python3 tests/fake_controller_test.py
+python3 tests/practice_decks_test.py
 ```

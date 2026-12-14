@@ -21,7 +21,7 @@ body {
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-header, .toolbar, main, .panels, .learn-bar, .new-controls {
+header, .toolbar, main, .panels, .learn-bar, .new-controls, .notes, .decks {
   max-width: 1240px;
   margin: 0 auto;
   padding: 0 20px;
@@ -168,3 +168,34 @@ main { margin-top: 16px; }
 .log li { border-bottom: 1px solid #222632; padding: 1px 0; }
 .log .who { color: var(--accent); }
 .log .unknown { color: var(--muted); }
+
+/* ---------- Notes under the header ---------- */
+.notes p { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
+.note-rekordbox { background: #2a2210; border: 1px solid #5c4a17; color: #f3dfa8; }
+.note-sound { background: #2a1416; border: 1px solid var(--danger); display: flex; align-items: center; gap: 12px; }
+.note-sound[hidden] { display: none; }
+.output { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.output[hidden] { display: none; }
+.output select { padding: 5px 8px; max-width: 220px; }
+
+/* ---------- Deck strips ---------- */
+.decks { display: grid; gap: 10px; margin-top: 14px; }
+.deck-strip { background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 12px; padding: 10px 12px; }
+.deck-strip.drop-here { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.strip-head { display: flex; align-items: baseline; gap: 12px; }
+.deck-badge { color: #08131a; font-weight: 800; border-radius: 6px; padding: 0 8px; }
+.track-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
+.where { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tempo { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.bpm { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bpm-unit { color: var(--muted); font-size: 12px; }
+.strip-tools { display: flex; align-items: center; gap: 6px; margin: 6px 0 8px; flex-wrap: wrap; font-size: 13px; }
+.small-btn { padding: 3px 10px; font-size: 13px; border-radius: 6px; }
+.sep { width: 1px; height: 18px; background: var(--panel-edge); margin: 0 4px; }
+.bpm-edit { color: var(--muted); display: flex; align-items: center; gap: 4px; }
+.bpm-edit input { width: 76px; background: #0b0d11; color: var(--text); border: 1px solid var(--panel-edge); border-radius: 6px; padding: 3px 6px; font: inherit; }
+.strip-msg { color: var(--accent); }
+.deck-strip canvas { display: block; width: 100%; border-radius: 6px; }
+.deck-strip .wave { height: 96px; }
+.deck-strip .overview { height: 28px; margin-top: 4px; cursor: pointer; }
+.deck-strip.setting-bar1 .wave { cursor: crosshair; outline: 2px dashed var(--accent); }

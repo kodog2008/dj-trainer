@@ -1,0 +1,60 @@
+// engine.js
+// The sound engine: the browser's AudioContext (its built-in sound system),
+// with two decks plugged into the mixer.
+//
+//   Deck 1 -> mixer channel 1 ┐
+//                             ├-> master -> the output you choose (speakers, FLX4, headphones...)
+//   Deck 2 -> mixer channel 2 ┘
+//
+// It also loads music files. A file is read and decoded on your computer, inside
+// the browser. It is never uploaded anywhere.
+
+import { Deck } from './deck.js';
+import { Mixer } from './mixer.js';
+import { analyzeTrack } from './analyze.js';
+import { makeTestBeat, PRACTICE_BEATS } from './testbeats.js';
+
+export function createEngine(ctx = new AudioContext({ latencyHint: 'interactive' })) {
+  const mixer = new Mixer(ctx);
+  const decks = [new Deck(ctx, mixer.input(1), 1), new Deck(ctx, mixer.input(2), 2)];
+
+  return {
+    ctx,
+    mixer,
+    decks,
+    deck: (n) => decks[n - 1],
+
+    // Read a music file from your computer and put it on a deck.
+    async loadFile(n, file) {
+      const bytes = await file.arrayBuffer(); // read the file (stays on this computer)
+      const buffer = await ctx.decodeAudioData(bytes); // turn MP3/WAV/etc. into raw sound
+      const analysis = analyzeTrack(buffer);
+      decks[n - 1].load(buffer, analysis, file.name.replace(/\.[^.]+$/, ''));
+    },
+
+    // Put one of the app's own practice beats on a deck.
+    loadPracticeBeat(n, which = n - 1) {
+      const info = PRACTICE_BEATS[which];
+      const buffer = makeTestBeat({ bpm: info.bpm, variant: info.variant, sampleRate: ctx.sampleRate });
+      decks[n - 1].load(buffer, analyzeTrack(buffer), info.name);
+    },
+
+    // ---------- Sound output ----------
+    // Browsers start with sound switched off until you click the page once.
+    get soundIsOn() {
+      return ctx.state === 'running';
+    },
+    turnSoundOn: () => ctx.resume(),
+
+    // Can this browser choose the output? (Chrome and Edge can.)
+    canChooseOutput: typeof ctx.setSinkId === 'function',
+
+    async listOutputs() {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      return devices.filter((d) => d.kind === 'audiooutput');
+    },
+
+    // deviceId '' = the computer's default output.
+    setOutput: (deviceId) => ctx.setSinkId(deviceId),
+  };
+}
