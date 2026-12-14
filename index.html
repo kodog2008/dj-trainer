@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DJ Trainer</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>DJ Trainer</h1>
+      <p class="sub">Milestone 1: live controller mirror</p>
+    </div>
+    <div class="connection">
+      <span id="midi-status" class="status">Not connected</span>
+      <button id="connect-btn" class="primary">Connect controller</button>
+      <select id="input-select" hidden></select>
+    </div>
+  </header>
+
+  <section class="toolbar">
+    <button id="learn-all-btn" disabled>Learn all controls</button>
+    <button id="learn-missing-btn" disabled>Learn missing controls</button>
+    <span class="spacer"></span>
+    <button id="export-btn">Export profile</button>
+    <label class="file-btn">Import profile<input id="import-input" type="file" accept=".json,application/json" hidden></label>
+    <button id="reset-btn" class="danger">Reset profile</button>
+  </section>
+
+  <!-- Shown only while Learn mode is running -->
+  <section id="learn-bar" class="learn-bar" hidden>
+    <div>
+      <div class="learn-step" id="learn-step"></div>
+      <div class="learn-name">Touch: <strong id="learn-name"></strong></div>
+      <div class="learn-hint" id="learn-hint"></div>
+      <div class="learn-last" id="learn-last"></div>
+    </div>
+    <div class="learn-actions">
+      <button id="learn-back-btn">Back</button>
+      <button id="learn-skip-btn">Skip</button>
+      <button id="learn-stop-btn" class="danger">Stop</button>
+    </div>
+  </section>
+
+  <main>
+    <svg id="controller" role="img" aria-label="FLX4 layout: a live drawing of the controller"></svg>
+    <p class="note">Original diagram, not affiliated with Pioneer DJ. Click any control to learn it again.</p>
+  </main>
+
+  <section class="panels">
+    <div class="card">
+      <h2>Checklist <span id="checklist-count" class="count"></span></h2>
+      <p class="help">Touch every control. Each one turns green when the app has seen it working.
+        <button id="reset-seen-btn" class="link">Start the check again</button></p>
+      <div id="checklist"></div>
+    </div>
+    <div class="card">
+      <h2>MIDI messages</h2>
+      <p class="help">The raw messages the controller is sending, newest at the top.</p>
+      <ol id="midi-log" class="log"></ol>
+    </div>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
