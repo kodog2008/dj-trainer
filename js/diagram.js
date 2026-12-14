@@ -75,7 +75,7 @@ function drawOne(svg, c, onControlClick) {
   }
 
   parts.set(c.id, part);
-  setValue(c.id, c.type === 'fader' ? 0 : 0.5); // starting positions until the real control moves
+  resetControl(c.id);
 }
 
 // Move a knob, fader or crossfader to a position between 0 and 1.
@@ -99,6 +99,22 @@ export function turnJog(id, degrees) {
   if (!p || !p.pointer) return;
   p.angle = (p.angle + degrees) % 360;
   p.pointer.setAttribute('transform', `rotate(${p.angle} ${p.c.x} ${p.c.y})`);
+}
+
+// Put a control back to how it looks at the start: not pressed, not glowing,
+// knobs centred, faders at the bottom, jog marker at the top.
+// Used when a control is learned again, so an old "stuck" look doesn't stay.
+export function resetControl(id) {
+  const p = parts.get(id);
+  if (!p) return;
+  p.g.classList.remove('pressed', 'moved');
+  clearTimeout(flashTimers.get(id));
+  if (p.c.type === 'jog') {
+    p.angle = 0;
+    p.pointer.removeAttribute('transform');
+  } else {
+    setValue(id, p.c.type === 'fader' ? 0 : 0.5);
+  }
 }
 
 // The control is being held down (button pressed, jog wheel touched).

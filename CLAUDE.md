@@ -1,6 +1,6 @@
 # DJ Trainer: Project Plan
 
-This file describes the project for Claude Code. Keep it in the top folder of the project. Update it when decisions change.
+This file (CLAUDE.md) describes the project for Claude Code, which reads it automatically at the start of every session. Keep it in the top folder of the project. Update it when decisions change.
 
 ## What this is
 
@@ -87,3 +87,4 @@ Write down as we go:
 ## Progress log
 
 - **2026-12-13: Milestone 1 built.** Plain HTML, CSS and JavaScript with no framework and no build step, so every file is easy to explain (see README.md, "How it works"). Learn mode records *every* new message a control sends within a short window (0.7 s for buttons, 1.2 s for knobs and faders, 3 s for the jog wheel), which handles button press and release, 14-bit faders, and the jog wheel's top and edge. Messages that already belong to another control are ignored. Tested with a pretend FLX4 (`tests/fake_controller_test.py`): all 51 controls learn, light up, and survive a reload. **Still to do:** the real-FLX4 check on the owner's controller (README, "Milestone 1 check").
+- **2026-12-13: Real-FLX4 check passed: 51 of 51**, with rekordbox running and playing audio. Two bugs found and fixed: (1) the Deck 2 jog wheel's edge (`CC 33 ch 2`, values 63/65) was learned as Deck 2 Cue, because Learn's 3-second window closed before the edge was turned. Fix: the jog is learned in two steps (top, then edge); buttons refuse in-between values (a button only sends 127 or 0); and relearning the jog takes back a message that was stuck on a button by mistake. (2) Deck 2 Cue stayed lit after relearning. Fix: a control's drawing is reset whenever it is learned again. The test now replays both bugs; it fails 11 checks on the old code and passes on the new.

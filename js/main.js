@@ -26,24 +26,28 @@ const seen = new Set(); // controls that have sent a message since the check sta
 const learner = createLearner({
   getProfile: () => profile,
 
-  onPrompt(control, i, total) {
+  onPrompt(control, i, total, hint) {
     $('learn-bar').hidden = false;
-    $('learn-step').textContent = `Control ${i + 1} of ${total}`;
+    $('learn-step').textContent = `Step ${i + 1} of ${total}`;
     $('learn-name').textContent = control.name;
-    $('learn-hint').textContent = LEARN_HINTS[control.type];
+    $('learn-hint').textContent = hint || LEARN_HINTS[control.type];
     diagram.setPrompt(control.id);
   },
 
-  onLearned(control, keys) {
+  // changedIds = this control, plus any control that lost a message it had by mistake.
+  onLearned(control, keys, changedIds) {
     saveProfile(profile);
     lookup = buildLookup(profile);
-    diagram.setLearned(control.id, true);
+    for (const id of changedIds) {
+      diagram.resetControl(id); // clear any old "stuck" look
+      diagram.setLearned(id, Boolean(profile.controls[id]?.length));
+    }
     $('learn-last').textContent = `✓ ${control.name} learned (${keys.map(describeKey).join(', ')})`;
     renderChecklist();
   },
 
-  onIgnored(msg, ownerId) {
-    $('learn-last').textContent = `(Ignored ${describeKey(msg.key)}: that is already ${CONTROLS_BY_ID[ownerId].name})`;
+  onIgnored(msg, reason) {
+    $('learn-last').textContent = `(Ignored ${describeKey(msg.key)}: ${reason})`;
   },
 
   onFinished() {
@@ -189,7 +193,10 @@ function logMessage(msg, id) {
 // ---------- Applying a whole profile to the drawing ----------
 function applyProfile() {
   lookup = buildLookup(profile);
-  for (const c of CONTROLS) diagram.setLearned(c.id, Boolean(profile.controls[c.id]?.length));
+  for (const c of CONTROLS) {
+    diagram.resetControl(c.id);
+    diagram.setLearned(c.id, Boolean(profile.controls[c.id]?.length));
+  }
   renderChecklist();
 }
 

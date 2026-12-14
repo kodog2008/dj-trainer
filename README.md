@@ -1,9 +1,9 @@
 # DJ Trainer
 
-A free web app that teaches beginner DJs transitions on their controller. See `DJ.md` for the full plan.
+A free web app that teaches beginner DJs transitions on their controller. See `CLAUDE.md` for the full plan (Claude Code reads it automatically).
 
-**Current state:** Milestone 1 (live controller mirror) is built and tested with a pretend controller.
-It still needs the real-FLX4 check (see "Milestone 1 check" below).
+**Current state:** Milestone 1 (live controller mirror) is done: 51 of 51 controls work on a real FLX4,
+with rekordbox running and playing audio at the same time.
 
 ## Run it on your Mac
 
@@ -59,6 +59,10 @@ just watches which names each control sends and remembers them.
 - **The jog wheel doesn't send a position.** It sends *how far it just moved*: 64 means
   still, above 64 means clockwise, below 64 means backwards. So the drawing adds up the moves.
 - **The pads send different messages in each pad mode.** That's why setup asks for HOT CUE mode.
+- **The jog wheel's top and edge are different controls in MIDI.** Turning the edge sent
+  `CC 33 ch 2` with values 63/65, and at first Learn stopped listening before the edge was turned,
+  so those messages got learned as the *next* control (Deck 2 Cue). Now the jog is learned in two
+  steps (top, then edge), and buttons refuse in-between values: a button only ever sends 127 or 0.
 
 ## Run the test
 

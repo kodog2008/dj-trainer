@@ -109,5 +109,5 @@ export const LEARN_HINTS = {
   knob: 'Turn it a little.',
   fader: 'Slide it up and down a little.',
   crossfader: 'Slide it left and right a little.',
-  jog: 'Turn it by the top surface, then by the outer edge.',
+  jog: 'Turn it by the top surface, then by the outer edge (two steps).',
 };
