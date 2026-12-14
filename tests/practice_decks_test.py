@@ -65,6 +65,7 @@ def main():
         page.click('[data-deck="1"] .practice')
         page.click('[data-deck="2"] .practice')
         page.wait_for_timeout(300)
+        page.wait_for_timeout(100)  # one screen redraw
         check(page.inner_text('[data-deck="1"] .bpm') == "124.00" and page.inner_text('[data-deck="2"] .bpm') == "120.00",
               "practice beats load on both decks with the right BPM")
         # Drop a WAV file (made in the page) onto deck 2, and watch for any network use.
@@ -137,7 +138,13 @@ def main():
         move("d1.tempo", 8192)  # middle
         jump = abs(deck(1, "d.position()") - before)
         check(deck(1, "d.effectiveBpm()") == 124 and jump < 0.05, f"tempo middle = exactly 124.00, and the track didn't jump ({jump * 1000:.0f} ms)")
-        check(page.inner_text('[data-deck="1"] .bpm') == "124.00", "the deck strip shows the BPM")
+        # The strip's text is updated on the next screen redraw, so give it a moment.
+        try:
+            page.wait_for_function("() => document.querySelector('[data-deck=\"1\"] .bpm').textContent === '124.00'", timeout=2000)
+            shown = True
+        except Exception:
+            shown = False
+        check(shown, "the deck strip shows the BPM")
 
         press("d1.cue"); press("d1.cue", False)
         check(not deck(1, "d.playing") and deck(1, "d.position() === d.cuePoint"), "CUE while playing: back to the cue point, paused")
