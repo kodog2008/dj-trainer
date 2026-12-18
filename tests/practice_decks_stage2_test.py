@@ -224,6 +224,40 @@ def main():
         check(drift["after"] == 0, "the wheel stops: back to normal speed")
         tap("d1.play")
 
+        # Scratching: the TOP of the jog (touch note + turning) while playing.
+        def jog_top(value, times):
+            for _ in range(times):
+                send([0xB0 + ch, n, value])  # the pretend jog's top is on number n
+
+        tap("d1.play")
+        page.wait_for_timeout(200)
+        send([0x90 + ch, n, 127])  # touch the top
+        p0 = deck(1, "d.position()")
+        page.wait_for_timeout(200)
+        check(not deck(1, "d.playing") and deck(1, "d.position()") == p0 and deck(1, "d.scratch !== null"),
+              "touching the top while playing stops the track under your hand")
+        jog_top(63, 40)  # 40 ticks backwards
+        state = deck(1, "{ pos: d.position(), backwards: d.source?.buffer === d.reversedBuffer, rate: d.source?.playbackRate.value }")
+        check(abs(state["pos"] - (p0 - 0.1)) < 0.001, f"turning the top backwards moves the track back ({(state['pos'] - p0) * 1000:.0f} ms)")
+        check(state["backwards"] and state["rate"] and state["rate"] > 0, "...and plays the reversed copy, so you hear it backwards")
+        reversed_ok = deck(1, "d.reversedBuffer.getChannelData(0)[1000] === d.buffer.getChannelData(0)[d.buffer.length - 1001]")
+        check(reversed_ok, "the reversed copy really is the track backwards")
+        jog_top(65, 20)
+        check(deck(1, "d.source?.buffer === d.buffer"), "turning forwards again plays the track forwards")
+        page.wait_for_timeout(200)
+        check(deck(1, "d.source === null"), "hand still on the top but not moving: silence, like a held record")
+        here = deck(1, "d.position()")
+        send([0x90 + ch, n, 0])  # let go
+        page.wait_for_timeout(300)
+        after = deck(1, "{ playing: d.playing, pos: d.position() }")
+        check(after["playing"] and here + 0.2 < after["pos"] < here + 0.45, "let go: it plays on from where your hand left it")
+        tap("d1.play")
+        stopped = deck(1, "d.position()")
+        send([0x90 + ch, n, 127]); jog_top(65, 40); send([0x90 + ch, n, 0])
+        page.wait_for_timeout(200)
+        after = deck(1, "{ playing: d.playing, pos: d.position() }")
+        check(not after["playing"] and abs(after["pos"] - stopped - 0.1) < 0.001, "scratching while paused: moves 100 ms and stays paused")
+
         # ---- 4. SYNC ----
         print("SYNC")
         phase_gap = """() => {

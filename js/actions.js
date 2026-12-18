@@ -38,7 +38,9 @@ export function createActions(engine) {
           if (event.pressed) deck.toggleSync();
           return;
         case 'jog':
-          if (event.delta) deck.jog(event.delta); // touching the top (a note) does nothing yet
+          // Touching the top sends a note (pressed / let go); turning sends ticks.
+          if ('pressed' in event) deck.jogTouch(event.pressed);
+          else if (event.delta) deck.jog(event.delta);
           return;
         case 'loopIn':
           if (event.pressed) deck.loopIn();

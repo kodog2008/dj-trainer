@@ -11,7 +11,7 @@ This file (CLAUDE.md) describes the project for Claude Code, which reads it auto
 - **Layout redo done (Dec 13):** the drawing matches the real FLX4 (owner confirmed every button is in the right place). 26 controls added (77 total). The 26 new controls were learned on the real FLX4 on Dec 18 and work.
 - **Big decision (Dec 13): the trainer plays the music itself, using built-in "practice decks."** See "Why practice decks" below.
 - **Practice decks stage 1 done (Dec 13), checked on the real FLX4 Dec 18 (everything works):** load your own music file (stays on your computer) or a practice beat the app generates; automatic BPM and beat grid with manual fixes (bar 1 now within 1 ms on house beats, down from up to 85 ms); scrolling waveforms with phrase lines; PLAY, CUE and tempo slider; full mixer (trim, EQ, filter, channel faders, crossfader). The practice decks test checks 41 things and passes. Testing steps are in the README under "Practice decks check."
-- **Practice decks stage 2 built (Dec 18), not yet tried on the real FLX4:** 8 hot cues per deck (SHIFT + pad deletes), loops (IN/OUT, 4 BEAT/EXIT, ◀ ▶ halve/double), jog wheel (scrub when paused, nudge when playing), SYNC (BPM + beats, follows the other deck's tempo). Everything snaps to the beat grid. tests/practice_decks_stage2_test.py: 39 checks pass, including SYNC rendered offline for 32+ bars (worst gap 0.02 ms). Testing steps: README, "Practice decks check (stage 2)".
+- **Practice decks stage 2 built (Dec 18), first FLX4 try Dec 18: mostly works, but the hot cue pads did nothing (cause not found yet; maybe the pads were learned in another pad mode); scratching added after that try:** 8 hot cues per deck (SHIFT + pad deletes), loops (IN/OUT, 4 BEAT/EXIT, ◀ ▶ halve/double), jog wheel (top = vinyl scratch, edge = nudge when playing / scrub when paused), SYNC (BPM + beats, follows the other deck's tempo). Everything snaps to the beat grid. tests/practice_decks_stage2_test.py: 47 checks pass, including SYNC rendered offline for 32+ bars (worst gap 0.02 ms). Testing steps: README, "Practice decks check (stage 2)".
 - **Setup:** code is written in Claude Code on the Mac Studio (~/Desktop/dj-trainer); DJing and testing happen on the MacBook with the FLX4, from the Vercel link. Courses (AI Fluency, Claude 101) completed.
 
 ## What this is
@@ -96,7 +96,7 @@ Plan: build practice decks now. "Coach over rekordbox" (a small always-on-top Ch
 **Stage 2 (built Dec 18, needs FLX4 test):**
 - 8 hot cues per deck (set and jump; SHIFT + pad deletes).
 - Loop IN/OUT, 4-beat loop, CUE/LOOP CALL ◀ ▶ to halve or double a loop.
-- Jog wheel: edge nudges the tempo while playing; top scrubs when paused. (Built: any turn nudges while playing and scrubs while paused; the top doesn't scratch.)
+- Jog wheel: edge nudges the tempo while playing; top scrubs when paused. (Built Dec 18, changed the same day at the owner's request: touching the TOP is vinyl mode, scratching forwards and backwards with sound, using a reversed copy of the track because Chrome can't play backwards; the EDGE nudges while playing and scrubs while paused.)
 - Built the FLX4 way: SHIFT + pad sends the pad's note one MIDI channel up, so the app recognises that while SHIFT is held. Hot cues, loops and CUE snap to the beat (quantize).
 - SYNC: match the other deck's BPM and line up the beats, staying locked for 32+ bars.
 

@@ -62,9 +62,11 @@ Put the pads in **HOT CUE** mode first. Load a track or practice beat on both de
 4. **◀ ▶ (CUE/LOOP CALL):** during a loop, ◀ halves it and ▶ doubles it. Listen for a clean, gapless loop.
 5. **IN / OUT:** press IN, wait a bar or two, press OUT: it loops between them, both on the beat.
 6. **Jog wheel, paused:** turning it moves through the track. Check one full turn feels about right.
-7. **Jog wheel, playing:** turning the edge speeds the track up or slows it down a little, then it
+7. **Scratching (vinyl mode):** while playing, put your hand on the TOP of the jog: the track stops.
+   Turn it back and forth: you hear it go backwards and forwards. Let go: it plays on.
+8. **Jog wheel, playing:** turning the edge speeds the track up or slows it down a little, then it
    goes back to normal when you stop. Check the nudge isn't too strong or too weak.
-8. **SYNC:** play both decks, then press SYNC on deck 2: its BPM jumps to deck 1's, the beats line
+9. **SYNC:** play both decks, then press SYNC on deck 2: its BPM jumps to deck 1's, the beats line
    up (listen: the kicks should hit together), SYNC lights, and it stays together for at least 32 bars.
    Move deck 1's tempo slider: deck 2 follows. Move deck 2's own slider: SYNC turns off.
 
@@ -127,7 +129,9 @@ just watches which names each control sends and remembers them.
 - **Loops without gaps:** the Web Audio source has a built-in loop that repeats the exact same
   samples. The deck only has to keep its idea of "where am I" in step: past OUT, it's back after IN.
 - **The jog wheel:** paused, each tick moves 2.5 ms (a full turn is about 1.8 s, like a record).
-  Playing, it bends the speed while it turns (the faster you turn, the bigger the nudge, up to 15%).
+  Touching the TOP grabs the track like vinyl: it follows your hand, forwards or backwards. Chrome
+  can't play sound backwards, so the first scratch makes a reversed copy of the track, and going
+  backwards plays that copy from the matching spot. Playing, the EDGE bends the speed while it turns (the faster you turn, the bigger the nudge, up to 15%).
 - **SYNC:** sets this deck's tempo so its BPM equals the other deck's, then restarts it a fraction of a
   beat earlier or later so the beats line up. Both decks are worked out for the same moment 10 ms
   ahead, and the sound is scheduled for exactly then, so the beats land together to within a sample.

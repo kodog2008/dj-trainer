@@ -17,7 +17,9 @@
 // rekordbox with QUANTIZE on, so a beginner's presses still land on the beat):
 //   - 8 hot cues: a pad saves a spot; pressing it again jumps there.
 //   - Loops: IN / OUT, a 4-beat loop, and halving or doubling the loop.
-//   - The jog wheel: nudges the speed while playing, moves through the track while paused.
+//   - The jog wheel: the TOP grabs the track like a record (vinyl mode: scratch forwards
+//     and backwards, with sound); the EDGE nudges the speed while playing, or moves
+//     through the track while paused.
 //   - SYNC: matches the other deck's BPM and lines up the beats.
 
 const FADE = 0.004; // 4 ms fade in/out when starting or stopping, so there's no click
@@ -26,6 +28,9 @@ const SCRUB_PER_TICK = 0.0025; // paused jog: each tick moves 2.5 ms (a turn ≈
 const NUDGE_PER_TICK = 0.004; // playing jog: each tick in the last 0.1 s speeds up by 0.4%
 const NUDGE_MAX = 0.15; // never bend the speed by more than 15%
 const NUDGE_WINDOW_MS = 100; // the jog "counts" ticks from the last 0.1 s
+const SCRATCH_WINDOW = 0.05; // scratching: the hand's speed is measured over the last 0.05 s
+const SCRATCH_MAX_RATE = 4; // scratching never plays faster than 4× normal speed
+const SCRATCH_DRIFT = 0.03; // if the sound gets 30 ms away from the hand, restart it where the hand is
 const LOOP_BEATS_MIN = 1 / 8; // the shortest loop ◀ can make
 const LOOP_BEATS_MAX = 64; // the longest loop ▶ can make
 const SYNC_RANGE = 50; // SYNC may move the tempo up to ±50% (beyond the slider's ±10%)
@@ -59,6 +64,8 @@ export class Deck {
     this.previewPad = null; // which hot cue pad is being held, if it's a pad and not CUE
     this.hotCues = new Array(8).fill(null); // the time saved on each of the 8 pads (null = empty)
     this.loop = null; // { in, out, on }: the loop's start and end times, and whether it's looping now
+    this.scratch = null; // while the jog's top is touched: { wasPlaying, ticks, direction }
+    this.reversedBuffer = null; // the track backwards, made the first time it's scratched
     this.source = null;
   }
 
@@ -150,7 +157,7 @@ export class Deck {
 
   // ---------- Transport: play, pause, seek ----------
   play() {
-    if (!this.loaded || this.playing) return;
+    if (!this.loaded || this.playing || this.scratch) return; // under the hand, a record doesn't play
     if (this.pausedAt >= this.duration - 0.01) this.pausedAt = this.cuePoint; // at the end: start again from the cue
     const lead = this.other;
     if (this.synced && lead?.playing) {
@@ -201,7 +208,7 @@ export class Deck {
   //   Paused somewhere else -> set a new cue point here (snapped to the nearest beat).
   //   Paused on the cue point -> play while CUE is held; let go to jump back.
   cueDown() {
-    if (!this.loaded) return;
+    if (!this.loaded || this.scratch) return; // hand on the jog: CUE waits
     if (this.playing) {
       this.pause();
       this._leaveLoopIfOutside(this.cuePoint);
@@ -236,7 +243,7 @@ export class Deck {
   //                              just like CUE (let go to jump back, PLAY to keep going).
   //   SHIFT + pad        -> delete it (see actions.js).
   hotCueDown(i) {
-    if (!this.loaded) return;
+    if (!this.loaded || this.scratch) return;
     const pos = this.position();
     const saved = this.hotCues[i];
     if (saved === null) {
@@ -361,12 +368,17 @@ export class Deck {
 
   // ---------- The jog wheel ----------
   // It sends "ticks": how far it just turned (+ forwards, − backwards).
+  //   Top touched -> scratch (see "Scratching" below).
   //   Paused  -> move through the track (to find a spot, then set CUE or a hot cue).
   //   Playing -> nudge: speed up or slow down a little while it turns, to line up beats
   //              by hand. The faster you turn it, the bigger the nudge. Let go and the
   //              speed goes straight back to normal.
   jog(delta) {
     if (!this.loaded || !delta) return;
+    if (this.scratch) {
+      this._scratchMove(delta); // the top is touched: scratch
+      return;
+    }
     if (!this.playing) {
       this.seek(this.pausedAt + delta * SCRUB_PER_TICK);
       return;
@@ -384,6 +396,101 @@ export class Deck {
       this.nudge = 0;
       this._speedChanged();
     }, NUDGE_WINDOW_MS);
+  }
+
+  // ---------- Scratching: the jog wheel's TOP (vinyl mode) ----------
+  // Touch the top: the track stops under your hand, like a record.
+  // Turn it: the track follows your hand, forwards or BACKWARDS, and you hear it.
+  // Let go: if it was playing, it carries on playing from where your hand left it.
+  //
+  // How backwards sound works: Chrome can't play a sound backwards, so the first time
+  // a track is scratched the deck makes a reversed copy of it. Going backwards plays
+  // that copy forwards, starting from the matching spot (the track's length minus where we are).
+  jogTouch(on) {
+    if (!this.loaded) return;
+    if (on && !this.scratch) {
+      const wasPlaying = this.playing;
+      this.cuePreview = false;
+      this.previewPad = null;
+      this.pause();
+      this._reversed(); // make the backwards copy now, before the hand starts moving
+      this.scratch = { wasPlaying, ticks: [], direction: 0, timer: null };
+      this._changed();
+    } else if (!on && this.scratch) {
+      clearTimeout(this.scratch.timer);
+      this._stopSource();
+      const { wasPlaying } = this.scratch;
+      this.scratch = null;
+      if (wasPlaying) this.play();
+      this._changed();
+    }
+  }
+
+  // One movement of the top while it's touched.
+  _scratchMove(delta) {
+    const sc = this.scratch;
+    // The track position follows the hand exactly: each tick is SCRUB_PER_TICK seconds.
+    this.pausedAt = Math.max(0, Math.min(this.duration - 0.001, this.pausedAt + delta * SCRUB_PER_TICK));
+    // How fast is the hand moving? Ticks in the last 0.05 s → seconds of track per second.
+    const now = this.ctx.currentTime;
+    sc.ticks = sc.ticks.filter((t) => now - t.at < SCRATCH_WINDOW);
+    sc.ticks.push({ at: now, delta });
+    const ticks = sc.ticks.reduce((sum, t) => sum + t.delta, 0);
+    const speed = Math.max(-SCRATCH_MAX_RATE, Math.min(SCRATCH_MAX_RATE, (ticks * SCRUB_PER_TICK) / SCRATCH_WINDOW));
+    const direction = Math.sign(delta);
+
+    // Where does the sound think it is? If it has wandered from the hand, or the hand
+    // changed direction, start the sound again from the hand's spot.
+    const heard = this.source ? this.anchor.pos + (now - this.anchor.time) * this.anchor.rate : null;
+    if (!this.source || direction !== sc.direction || Math.abs(heard - this.pausedAt) > SCRATCH_DRIFT) {
+      this._startScratchSource(this.pausedAt, direction, Math.abs(speed));
+      sc.direction = direction;
+    } else {
+      this.source.playbackRate.setValueAtTime(Math.max(0.05, Math.abs(speed)), now);
+      this.anchor = { time: now, pos: this.pausedAt, rate: direction * Math.max(0.05, Math.abs(speed)) };
+    }
+    // The hand stopped moving (but is still on the top): silence, like a held record.
+    clearTimeout(sc.timer);
+    sc.timer = setTimeout(() => {
+      if (this.scratch !== sc) return;
+      this._stopSource();
+      sc.direction = 0;
+    }, SCRATCH_WINDOW * 1000);
+    this._changed();
+  }
+
+  _startScratchSource(pos, direction, speed) {
+    this._stopSource();
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const rate = Math.max(0.05, speed);
+    const source = ctx.createBufferSource();
+    const fade = ctx.createGain();
+    source.buffer = direction < 0 ? this._reversed() : this.buffer;
+    source.playbackRate.value = rate;
+    fade.gain.setValueAtTime(0, now);
+    fade.gain.linearRampToValueAtTime(1, now + FADE);
+    source.connect(fade).connect(this.output);
+    // Backwards: the same spot in the reversed copy is (length − position).
+    source.start(now, direction < 0 ? Math.max(0, this.duration - pos) : pos);
+    this.source = source;
+    this.fade = fade;
+    this.anchor = { time: now, pos, rate: direction * rate };
+  }
+
+  // The track backwards (made once, then kept).
+  _reversed() {
+    if (!this.reversedBuffer) {
+      const b = this.buffer;
+      const r = new AudioBuffer({ numberOfChannels: b.numberOfChannels, length: b.length, sampleRate: b.sampleRate });
+      for (let c = 0; c < b.numberOfChannels; c++) {
+        const copy = b.getChannelData(c).slice();
+        copy.reverse();
+        r.copyToChannel(copy, c);
+      }
+      this.reversedBuffer = r;
+    }
+    return this.reversedBuffer;
   }
 
   // ---------- SYNC ----------
