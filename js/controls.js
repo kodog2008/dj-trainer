@@ -166,7 +166,7 @@ export const TEXT_LABELS = [
 // What to tell the user to do with each kind of control during setup ("Learn").
 export const LEARN_HINTS = {
   button: 'Press it once.',
-  pad: 'Check the pad mode is HOT CUE, then press the pad once.',
+  pad: 'First press HOT CUE above the pads on this deck (each deck has its own pad mode), then press the pad once.',
   knob: 'Turn it a little.',
   fader: 'Slide it up and down a little.',
   crossfader: 'Slide it left and right a little.',

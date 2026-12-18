@@ -50,7 +50,8 @@ JavaScript files from a double-clicked file, and Web MIDI only runs on "secure" 
 
 ## Practice decks check (stage 2, with the real FLX4)
 
-Put the pads in **HOT CUE** mode first. Load a track or practice beat on both decks.
+Put the pads in **HOT CUE** mode first (each deck has its own HOT CUE button). Load a track or practice beat on both decks.
+If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press HOT CUE on each deck before its pads.
 
 1. **Hot cues:** press an empty pad: a green numbered flag appears on the waveform and the pad
    lights on the drawing. While playing, press it again: the track jumps there and stays on the beat.

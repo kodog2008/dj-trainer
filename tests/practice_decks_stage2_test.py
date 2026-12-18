@@ -4,6 +4,8 @@ Tests stage 2 of the practice decks (hot cues, loops, jog wheel, SYNC) without a
 real controller or any real music. All sound is generated in code.
 
 It checks:
+  0. The Dec 18 bug: deck 2's pads were learned in another pad mode, so in HOT CUE
+     mode they sent "(not learned)" messages. "Relearn pads" fixes it.
   1. Hot cues: a pad saves a spot on the beat, jumps there in step while playing,
      plays while held when paused, and SHIFT + pad deletes it. On the real FLX4,
      SHIFT + pad sends the same note one MIDI channel up, so the test does the same.
@@ -53,9 +55,11 @@ def main():
                    "controls": {c["id"]: expected_keys(c, index[c["id"]]) for c in controls if c["id"] not in SENDS_NOTHING},
                    "noMidi": sorted(SENDS_NOTHING), "values": {"fx.channel": [0, 1, 2]}}
         pad_note = lambda d, k: (d - 1) * 8 + (k - 1)
+        WRONG_MODE_CHANNEL = 13  # deck 2's pads start out learned in the wrong pad mode
         for d in (1, 2):
             for k in range(1, 9):
-                profile["controls"][f"d{d}.pad{k}"] = [f"note:{PAD_CHANNEL}:{pad_note(d, k)}"]
+                channel = PAD_CHANNEL if d == 1 else WRONG_MODE_CHANNEL
+                profile["controls"][f"d{d}.pad{k}"] = [f"note:{channel}:{pad_note(d, k)}"]
         js(f"p => localStorage.setItem('{PROFILE_KEY}', JSON.stringify(p))", profile)
         page.reload()
         page.click("#connect-btn")
@@ -87,6 +91,26 @@ def main():
         deck = lambda n, expr: js(f"() => {{ const d = window.djTrainer.engine.deck({n}); return {expr}; }}")
         lit = lambda cid: "lit" in (page.get_attribute(f'[data-id="{cid}"]', "class") or "")
         beat = 60 / 124
+
+        # ---- 0. Relearn pads (the Dec 18 bug) ----
+        print("Relearn pads")
+        pad(2, 1); pad(2, 1, False)
+        check(deck(2, "d.hotCues[0]") is None and "(not learned)" in page.inner_text("#midi-log li"),
+              "(setup) deck 2's pads in HOT CUE mode: '(not learned)', nothing happens")
+        page.click("#learn-pads-btn")
+        check("HOT CUE" in page.inner_text("#learn-hint"), "the Learn hint says to press HOT CUE first")
+        for d in (1, 2):
+            for k in range(1, 9):
+                pad(d, k); pad(d, k, False)
+                page.wait_for_timeout(80)  # Learn's listening window (shortened in the test)
+        page.wait_for_selector("#learn-bar", state="hidden", timeout=3000)
+        saved = js(f"() => JSON.parse(localStorage.getItem('{PROFILE_KEY}')).controls")
+        ok = all(saved[f"d{d}.pad{k}"] == [f"note:{PAD_CHANNEL}:{pad_note(d, k)}"] for d in (1, 2) for k in range(1, 9))
+        check(ok, "Relearn pads asks for all 16 pads and saves the HOT CUE messages (old ones gone)")
+        check(saved["d1.play"] == profile["controls"]["d1.play"], "...and leaves every other control alone")
+        pad(2, 1); pad(2, 1, False)
+        check(deck(2, "d.hotCues[0]") is not None, "deck 2 pad 1 now sets a hot cue")
+        js("() => window.djTrainer.engine.deck(2).deleteHotCue(0)")
 
         # ---- 1. Hot cues ----
         print("Hot cues")

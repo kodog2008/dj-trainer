@@ -228,6 +228,7 @@ function setStatus(text, kind = '') {
 function setLearnButtons(on) {
   $('learn-all-btn').disabled = !on;
   $('learn-missing-btn').disabled = !on;
+  $('learn-pads-btn').disabled = !on;
   $('learn-new-btn').disabled = !on;
 }
 
@@ -305,6 +306,9 @@ $('input-select').addEventListener('change', (e) => chooseInput(e.target.value))
 
 $('learn-all-btn').addEventListener('click', () => learner.start(CONTROLS.map((c) => c.id)));
 $('learn-missing-btn').addEventListener('click', () => learner.start(missingIds()));
+// Each pad mode makes the pads send different messages, and each deck has its own pad
+// mode. If the pads were learned in the wrong mode, this learns all 16 again.
+$('learn-pads-btn').addEventListener('click', () => learner.start(CONTROLS.filter((c) => c.type === 'pad').map((c) => c.id)));
 $('learn-new-btn').addEventListener('click', () => learner.start(missingIds()));
 $('learn-skip-btn').addEventListener('click', () => learner.skip());
 $('learn-back-btn').addEventListener('click', () => learner.back());
