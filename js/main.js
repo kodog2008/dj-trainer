@@ -32,6 +32,18 @@ const seen = new Set(); // controls that have sent a message since the check sta
 const engine = createEngine();
 const act = createActions(engine);
 createDeckStrips($('decks'), engine, { onError: (text) => alert(text) });
+// Light up the drawing like the FLX4's own lights: SYNC when it's on, the loop
+// buttons while looping, and each pad that has a hot cue saved on it.
+for (const deck of engine.decks) {
+  deck.onChange(() => {
+    const d = `d${deck.number}`;
+    diagram.setLit(`${d}.sync`, deck.synced);
+    const looping = Boolean(deck.loop?.on);
+    for (const name of ['loopIn', 'loopOut', 'loop4']) diagram.setLit(`${d}.${name}`, looping);
+    if (!looping && deck.loop && deck.loop.out === null) diagram.setLit(`${d}.loopIn`, true); // IN set, waiting for OUT
+    deck.hotCues.forEach((cue, i) => diagram.setLit(`${d}.pad${i + 1}`, cue !== null));
+  });
+}
 window.djTrainer = { engine }; // lets the tests (and curious people) look inside
 
 // Controls still to learn: not learned yet, and not found to send nothing.
@@ -82,7 +94,7 @@ const learner = createLearner({
 
 // ---------- What happens to every MIDI message ----------
 function onMidiMessage(msg) {
-  const id = lookup.get(msg.key);
+  const id = lookup.get(msg.key) || shiftedPad(msg);
   logMessage(msg, id);
 
   if (learner.isActive()) {
@@ -118,6 +130,16 @@ function onMidiMessage(msg) {
     diagram.setValue(id, value);
     act(id, { value });
   }
+}
+
+// Holding SHIFT changes what the FLX4's pads send: the same note number, one MIDI
+// channel up (pad 1 = note 0 ch 8, SHIFT + pad 1 = note 0 ch 9). Learn only records the
+// normal messages, so while SHIFT is held, an unknown note is checked for that pattern.
+// (actions.js sees SHIFT is held and deletes the hot cue.)
+function shiftedPad(msg) {
+  if (msg.kind !== 'note' || !act.shiftHeld()) return undefined;
+  const id = lookup.get(`note:${msg.channel - 1}:${msg.number}`);
+  return id && CONTROLS_BY_ID[id].type === 'pad' ? id : undefined;
 }
 
 // Knobs and faders: the FLX4 sends a coarse position (0-127) and then a fine one,

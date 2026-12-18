@@ -48,6 +48,26 @@ JavaScript files from a double-clicked file, and Web MIDI only runs on "secure" 
    and use **Set bar 1** then click where bar 1 starts.
 5. Try PLAY/PAUSE, CUE, the tempo slider, TRIM, the EQs, CFX, the channel faders and the crossfader.
 
+## Practice decks check (stage 2, with the real FLX4)
+
+Put the pads in **HOT CUE** mode first. Load a track or practice beat on both decks.
+
+1. **Hot cues:** press an empty pad: a green numbered flag appears on the waveform and the pad
+   lights on the drawing. While playing, press it again: the track jumps there and stays on the beat.
+   While paused, hold it: it plays while held and jumps back when you let go (PLAY while holding
+   keeps it playing).
+2. **Delete a hot cue:** hold **SHIFT** and press the pad. The flag disappears.
+   (The FLX4 sends a different message for SHIFT + pad. If nothing happens, send a screenshot of the MIDI log.)
+3. **4 BEAT/EXIT:** while playing, press it: a 4-beat loop (shaded yellow, "LOOP 4" badge). Press again to leave it.
+4. **◀ ▶ (CUE/LOOP CALL):** during a loop, ◀ halves it and ▶ doubles it. Listen for a clean, gapless loop.
+5. **IN / OUT:** press IN, wait a bar or two, press OUT: it loops between them, both on the beat.
+6. **Jog wheel, paused:** turning it moves through the track. Check one full turn feels about right.
+7. **Jog wheel, playing:** turning the edge speeds the track up or slows it down a little, then it
+   goes back to normal when you stop. Check the nudge isn't too strong or too weak.
+8. **SYNC:** play both decks, then press SYNC on deck 2: its BPM jumps to deck 1's, the beats line
+   up (listen: the kicks should hit together), SYNC lights, and it stays together for at least 32 bars.
+   Move deck 1's tempo slider: deck 2 follows. Move deck 2's own slider: SYNC turns off.
+
 ## How it works (one file at a time)
 
 | File | What it does |
@@ -62,13 +82,14 @@ JavaScript files from a double-clicked file, and Web MIDI only runs on "secure" 
 | `js/diagram.js` | Draws the controller (SVG shapes) and moves or lights the parts. |
 | `js/actions.js` | What each FLX4 control *does* to the practice decks ("PLAY pressed → play deck 1"). |
 | `js/audio/engine.js` | The sound engine: the browser's AudioContext with two decks plugged into the mixer. Loads files (on your computer only) and picks the sound output. |
-| `js/audio/deck.js` | One practice deck: plays a track faster or slower, PLAY/PAUSE, CUE (the CDJ way), and the beat grid (BPM + bar 1). |
+| `js/audio/deck.js` | One practice deck: plays a track faster or slower, PLAY/PAUSE, CUE (the CDJ way), the beat grid (BPM + bar 1), hot cues, loops, the jog wheel and SYNC. |
 | `js/audio/mixer.js` | The mixer: TRIM → HI/MID/LOW EQ (−26 to +6 dB) → CFX filter → channel fader → crossfader → master. |
 | `js/audio/analyze.js` | Works out the waveform, the BPM and where the beats are, from the sound itself. |
 | `js/audio/testbeats.js` | Makes practice beats and click tracks in code, so no copyrighted music is ever needed. |
 | `js/ui/deckstrip.js` | The deck strips: scrolling waveform with beat, bar and phrase lines, the whole-track overview, and the BPM tools. |
 | `tests/fake_controller_test.py` | Tests the controller drawing and Learn mode in a hidden Chrome with a pretend FLX4. |
 | `tests/practice_decks_test.py` | Tests the practice decks: BPM detection, loading files, the FLX4 controls, and the mixer's actual sound. |
+| `tests/practice_decks_stage2_test.py` | Tests hot cues, loops, the jog wheel and SYNC, including 32+ bars of SYNC rendered offline. |
 
 ### The key idea: a MIDI message is three numbers
 
@@ -101,6 +122,18 @@ just watches which names each control sends and remembers them.
   speed" and works the position out from the clock. Every tempo change notes a new moment.
 - **Finding the BPM:** cut the sound into 5 ms slices, mark every sudden jump in loudness (a drum hit),
   find the gap that repeats most, then fine-tune until the hits line up with an even grid.
+- **Quantize:** hot cues, loops and CUE snap to the nearest beat, like rekordbox with QUANTIZE on.
+  A hot cue pressed while playing keeps the same place in the beat, so the music never stumbles.
+- **Loops without gaps:** the Web Audio source has a built-in loop that repeats the exact same
+  samples. The deck only has to keep its idea of "where am I" in step: past OUT, it's back after IN.
+- **The jog wheel:** paused, each tick moves 2.5 ms (a full turn is about 1.8 s, like a record).
+  Playing, it bends the speed while it turns (the faster you turn, the bigger the nudge, up to 15%).
+- **SYNC:** sets this deck's tempo so its BPM equals the other deck's, then restarts it a fraction of a
+  beat earlier or later so the beats line up. Both decks are worked out for the same moment 10 ms
+  ahead, and the sound is scheduled for exactly then, so the beats land together to within a sample.
+  Both decks run on the same audio clock, so once matched they can't drift apart.
+- **SHIFT + pad:** SHIFT makes the FLX4's pads send the same note one MIDI channel up. Learn doesn't
+  record those, so while SHIFT is held the app recognises that pattern.
 - **Faders in high detail:** the FLX4 sends each fader position as a coarse and a fine number.
   Together they give about 16,000 steps, so the tempo slider can move by hundredths of a BPM.
 
@@ -111,4 +144,5 @@ pip3 install playwright && python3 -m playwright install chromium   # once
 python3 -m http.server 8000 &                                          # app must be running
 python3 tests/fake_controller_test.py
 python3 tests/practice_decks_test.py
+python3 tests/practice_decks_stage2_test.py
 ```

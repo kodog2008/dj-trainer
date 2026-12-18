@@ -8,9 +8,10 @@ This file (CLAUDE.md) describes the project for Claude Code, which reads it auto
 - Built with plain HTML, CSS and JavaScript, no framework. Learn mode with Back, Skip and click-to-relearn; the jog wheel and browse knob are learned in two steps. The setup is saved in the browser and can be exported/imported as a file. Live drawing, a "working" checklist and a raw MIDI message log.
 - **Tested on the real FLX4 from the live site:** the original 51 controls all work, and the app works with rekordbox open and playing audio.
 - **Bugs found in real-hardware testing, now fixed:** (1) Deck 2's jog wheel edge (CC 33 ch 2, values 63/65) was learned as Deck 2 Cue, because learn mode's 3-second window closed between the top and edge messages. Fixed with two-step jog learning, and buttons now refuse in-between values. (2) Deck 2 CUE stayed lit after relearning; relearned controls now reset their display. The pretend-controller test replays both bugs.
-- **Layout redo done (Dec 13):** the drawing matches the real FLX4 (owner confirmed every button is in the right place). 26 controls added (77 total). **The 26 new controls haven't been learned on the real FLX4 yet.**
+- **Layout redo done (Dec 13):** the drawing matches the real FLX4 (owner confirmed every button is in the right place). 26 controls added (77 total). The 26 new controls were learned on the real FLX4 on Dec 18 and work.
 - **Big decision (Dec 13): the trainer plays the music itself, using built-in "practice decks."** See "Why practice decks" below.
-- **Practice decks stage 1 done (Dec 13), not yet tried on the real FLX4:** load your own music file (stays on your computer) or a practice beat the app generates; automatic BPM and beat grid with manual fixes (bar 1 now within 1 ms on house beats, down from up to 85 ms); scrolling waveforms with phrase lines; PLAY, CUE and tempo slider; full mixer (trim, EQ, filter, channel faders, crossfader). The practice decks test checks 41 things and passes. Testing steps are in the README under "Practice decks check."
+- **Practice decks stage 1 done (Dec 13), checked on the real FLX4 Dec 18 (everything works):** load your own music file (stays on your computer) or a practice beat the app generates; automatic BPM and beat grid with manual fixes (bar 1 now within 1 ms on house beats, down from up to 85 ms); scrolling waveforms with phrase lines; PLAY, CUE and tempo slider; full mixer (trim, EQ, filter, channel faders, crossfader). The practice decks test checks 41 things and passes. Testing steps are in the README under "Practice decks check."
+- **Practice decks stage 2 built (Dec 18), not yet tried on the real FLX4:** 8 hot cues per deck (SHIFT + pad deletes), loops (IN/OUT, 4 BEAT/EXIT, ◀ ▶ halve/double), jog wheel (scrub when paused, nudge when playing), SYNC (BPM + beats, follows the other deck's tempo). Everything snaps to the beat grid. tests/practice_decks_stage2_test.py: 39 checks pass, including SYNC rendered offline for 32+ bars (worst gap 0.02 ms). Testing steps: README, "Practice decks check (stage 2)".
 - **Setup:** code is written in Claude Code on the Mac Studio (~/Desktop/dj-trainer); DJing and testing happen on the MacBook with the FLX4, from the Vercel link. Courses (AI Fluency, Claude 101) completed.
 
 ## What this is
@@ -85,20 +86,21 @@ Plan: build practice decks now. "Coach over rekordbox" (a small always-on-top Ch
 
 ### Milestone 2: Practice decks (in three stages)
 
-**Stage 1 (done Dec 13, needs FLX4 test):**
+**Stage 1 (done Dec 13, checked on the FLX4 Dec 18):**
 - Load tracks: drag a file onto a deck or pick one, or load a generated practice beat. Read and decoded in the browser only.
 - BPM and beat grid: detected automatically, with manual fixes and setting bar 1.
 - Scrolling waveforms with beat, bar and 8/16-bar phrase lines, plus an overview.
 - PLAY/PAUSE, CUE, tempo slider.
 - Mixer: TRIM, 3-band EQ (−26 dB to +6 dB, matching the knob markings), CFX filter (left cuts highs, right cuts lows), channel faders, crossfader.
 
-**Stage 2 (next):**
+**Stage 2 (built Dec 18, needs FLX4 test):**
 - 8 hot cues per deck (set and jump; SHIFT + pad deletes).
 - Loop IN/OUT, 4-beat loop, CUE/LOOP CALL ◀ ▶ to halve or double a loop.
-- Jog wheel: edge nudges the tempo while playing; top scrubs when paused.
+- Jog wheel: edge nudges the tempo while playing; top scrubs when paused. (Built: any turn nudges while playing and scrubs while paused; the top doesn't scratch.)
+- Built the FLX4 way: SHIFT + pad sends the pad's note one MIDI channel up, so the app recognises that while SHIFT is held. Hot cues, loops and CUE snap to the beat (quantize).
 - SYNC: match the other deck's BPM and line up the beats, staying locked for 32+ bars.
 
-**Stage 3:**
+**Stage 3 (next):**
 - Echo, locked to the beat, using FX SELECT, BEAT ◀ ▶ (1/4 to 4 beats), LEVEL/DEPTH, ON/OFF and the channel switch.
 - Choose where sound plays (laptop speakers, the FLX4's own output, headphones or another device), if not already done.
 - Later: import the user's rekordbox library file (File → Export Collection in xml format; confirm on the owner's version) for BPM, beat grid and hot cues.

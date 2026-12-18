@@ -30,7 +30,7 @@ A running record of how DJ Trainer was built, for my Claude Corps application (C
 | # | Milestone | Status | Date done |
 |---|---|---|---|
 | 1 | Live controller mirror | Done, live | Dec 13, 2026 |
-| 2 | Practice decks v1 (the trainer plays the music) | In progress: stage 1 of 3 done | |
+| 2 | Practice decks v1 (the trainer plays the music) | In progress: stages 1 and 2 of 3 built; stage 1 checked on the FLX4, stage 2 not yet | |
 | 3 | Grading and progress | Not started | |
 | 4 | AI coach | Not started | |
 | 5 | Song-based transitions | Not started | |
@@ -41,7 +41,7 @@ Update these as they change. Real numbers make the application stronger.
 
 | What | Count |
 |---|---|
-| Controls working on the FLX4 | 51 of 51 checked; 26 more added in the layout redo, not yet tried on the FLX4 |
+| Controls working on the FLX4 | All 77: the 26 new ones learned Dec 18, and I found everything working |
 | Lessons built | 0 of 6 |
 | Bugs found and fixed | 2 |
 | People who have tried it | 0 |
@@ -57,6 +57,7 @@ The best material for the "time you used AI to get something real done" answer a
 | Dec 13 | The Deck 2 jog wheel was saved as the CUE button, so spinning the jog lit up CUE. | Testing on my real FLX4. The pretend controller test had passed. | Claude worked out that learn mode only listened to the jog for 3 seconds, so the jog's edge messages arrived during the next step (CUE). It split jog learning into two steps (top, then edge) and made buttons refuse jog-style values. It also updated the test to replay the bug, and showed the old code fails it. | Automated tests can't replace real hardware. A bug report is most useful with the exact messages (I sent a screenshot of the MIDI log). |
 | Dec 13 | CUE stayed lit on screen after relearning it. | Same real-hardware test. | Relearning a control now resets how it's drawn. | Small display bugs confuse users, so they matter. |
 | Dec 13 | The on-screen controller didn't look like the real FLX4, which would confuse beginners. | I compared it with my controller. | I sent Claude a photo of my FLX4 and listed where each control is. Claude measured positions from the photo, redrew it (still an original drawing, no logos), and added 26 controls. My saved setup was kept, so I only had to learn the new ones. Knobs that send no MIDI are shown as labels only. | A photo plus a clear list beats describing a layout in words. Plan for upgrades: changing the app shouldn't make users redo their setup. |
+| Dec 18 | The new loop test said loops weren't seamless: the sound after one loop differed from the first time through (only 29 dB apart; the goal was 40). | The automated test for stage 2. | Claude worked out that the app was fine and the test was wrong. A 4-beat loop at 124 BPM is 85,354.8 samples long, so the test compared samples a fraction of a sample apart, and sharp sounds like hi-hats change a lot in that time. It changed the test to loop a click track and time every click: all 12 clicks were exactly one beat apart across 3 loop jumps (worst 0.016 ms off). | A failing test isn't always a bug in the app. Check what the test really measures. |
 | Dec 13 | BPM detection found the right tempo, but bar 1 was up to 85 ms off on house beats. | The practice-deck test measures bar 1 against beats with a known start. | Claude worked out that averaging all the drum hits let the hi-hats and bass notes between beats pull the answer away from the kick. It switched to finding where the hits pile up most (the kick), then added a straight-line fit for short tracks. Bar 1 is now within 1 ms. | A test with a known right answer shows how far off you are, not just whether it "looks fine". |
 | Dec 13 | My plan (CLAUDE.md) and the test file were readable on the live site, because Vercel publishes every file in the repo. | Claude Code warned me before I deployed, then checked the live site after I deployed and found them public. | Added a `.vercelignore` file listing what to keep off the site, pushed it, and checked both addresses returned "not found." They were public for a few minutes, before anyone had the link. | Everything in the repo is public on the website unless you say otherwise. Check the live site, not just the code. |
 | Dec 13 | My work email was in the code's history, which would be public once the repo was. | Claude Code warned me before making the repo public. | Switched to GitHub's private email and rewrote the history while it was safe (one commit, private repo). | Check what's being shared before making anything public. |
@@ -69,13 +70,22 @@ The best material for the "time you used AI to get something real done" answer a
 
 ## Log
 
-### Dec 18, 2026: Updated project plan
+### Dec 18, 2026: Stage 1 checked on my FLX4, stage 2 built, updated plan
 
 **What I did**
+- Tested on my FLX4 from the live site with rekordbox closed: learned the 26 new controls, then went through the practice decks check (loading, BPM and bar 1, PLAY, CUE, tempo, the whole mixer). Everything works.
+- Built practice decks **stage 2** with Claude:
+  - **8 hot cues per deck:** an empty pad saves the spot (on the nearest beat), pressing it jumps there and stays on the beat, holding it while paused plays from it, and SHIFT + pad deletes it. Saved pads light up green on the drawing, with numbered flags on the waveform.
+  - **Loops:** 4 BEAT/EXIT, IN and OUT, and ◀ ▶ to halve or double (from 1/8 beat up to 64 beats). The loop is shaded on the waveform with a "LOOP 4" badge.
+  - **Jog wheel:** paused, it moves through the track; playing, it nudges the speed while it turns.
+  - **SYNC:** matches the other deck's BPM and lines up the beats, follows the other deck's tempo slider, and starts in step when I press PLAY on a synced deck. Moving my own tempo slider turns it off.
+- New test `tests/practice_decks_stage2_test.py`: 39 checks, all passing. The main one plays two click tracks (124 and 120 BPM) offline, presses SYNC, and checks the clicks still land together after more than 32 bars: worst gap 0.02 ms. The stage 1 test and the controller test still pass.
 - Replaced CLAUDE.md with my updated plan. It now covers the practice decks decision (and the options I compared), what the user sees (controller tour, Learning and Playground modes, Guided → Hints only → Test levels), legal guardrails (music never uploaded, no YouTube downloading), and the new milestone order: practice decks, controller tour and lessons, grading, AI coach, Playground. Stage 1 is marked done.
 - Kept the parts of the old plan the new one didn't cover: the end-of-session PROGRESS.md rule, and letting users mark a lesson as mastered themselves.
 
-**Next:** On the live site, with rekordbox closed: learn the 26 new controls, then go through the README's "Practice decks check" on my FLX4. Then stage 2: hot cues, loops, jog wheel and SYNC.
+**What I learned:** "quantize" means snapping every press to the beat grid, which is why a beginner's slightly early or late press still sounds right. SYNC works by matching the tempo, then shifting one track by less than half a beat. Both decks run on the same audio clock, so once they match they can't drift.
+
+**Next:** Go through the README's "Practice decks check (stage 2)" on my FLX4. The things most likely to need fixing: SHIFT + pad (the FLX4 sends a different message for it, and the app makes an educated guess) and how strong the jog nudge and scrub feel. Then stage 3: Echo.
 
 ### Dec 13, 2026: Idea to live app in one evening
 

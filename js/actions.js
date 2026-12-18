@@ -3,6 +3,7 @@
 // main.js turns MIDI messages into simple events and hands them here:
 //   { pressed: true / false }  a button or pad went down / up
 //   { value: 0..1 }            a knob or fader moved (0 = fully left / down)
+//   { delta: number }          the jog wheel turned (+ forwards, − backwards)
 // This file decides which deck or mixer function to call. It's the place to look
 // when you want to know "what happens when I press X?"
 
@@ -10,7 +11,7 @@ export function createActions(engine) {
   const { mixer } = engine;
   const shiftHeld = { 1: false, 2: false };
 
-  return function handle(id, event) {
+  function handle(id, event) {
     const [part, name] = id.split('.'); // e.g. "d1.play" -> "d1", "play"
 
     // ---------- Decks (d1 = deck 1, d2 = deck 2) ----------
@@ -33,9 +34,38 @@ export function createActions(engine) {
           // with a small dead zone in the middle so 0% is easy to find.
           deck.setTempo(Math.abs(event.value - 0.5) < 0.01 ? 0 : (0.5 - event.value) * 2 * deck.tempoRange);
           return;
+        case 'sync':
+          if (event.pressed) deck.toggleSync();
+          return;
+        case 'jog':
+          if (event.delta) deck.jog(event.delta); // touching the top (a note) does nothing yet
+          return;
+        case 'loopIn':
+          if (event.pressed) deck.loopIn();
+          return;
+        case 'loopOut':
+          if (event.pressed) deck.loopOut();
+          return;
+        case 'loop4':
+          if (event.pressed) deck.loop4();
+          return;
+        case 'callLeft':
+          if (event.pressed) deck.resizeLoop(0.5); // during a loop: halve it
+          return;
+        case 'callRight':
+          if (event.pressed) deck.resizeLoop(2); // during a loop: double it
+          return;
         default:
-          return; // hot cues, loops, jog and SYNC come in the next stage
+          break;
       }
+      // The 8 pads (in HOT CUE mode): "pad1" ... "pad8" -> hot cue 0 ... 7.
+      if (name.startsWith('pad')) {
+        const i = Number(name.slice(3)) - 1;
+        if (event.pressed && shiftHeld[n]) deck.deleteHotCue(i);
+        else if (event.pressed) deck.hotCueDown(i);
+        else deck.hotCueUp(i);
+      }
+      return;
     }
 
     // ---------- Mixer channels (m1 = channel 1, m2 = channel 2) ----------
@@ -53,5 +83,8 @@ export function createActions(engine) {
     }
 
     if (id === 'mx.crossfader') mixer.setCrossfader(event.value);
-  };
+  }
+
+  handle.shiftHeld = () => shiftHeld[1] || shiftHeld[2];
+  return handle;
 }

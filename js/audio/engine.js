@@ -17,6 +17,9 @@ import { makeTestBeat, PRACTICE_BEATS } from './testbeats.js';
 export function createEngine(ctx = new AudioContext({ latencyHint: 'interactive' })) {
   const mixer = new Mixer(ctx);
   const decks = [new Deck(ctx, mixer.input(1), 1), new Deck(ctx, mixer.input(2), 2)];
+  // Each deck knows the other one, for SYNC.
+  decks[0].other = decks[1];
+  decks[1].other = decks[0];
 
   return {
     ctx,

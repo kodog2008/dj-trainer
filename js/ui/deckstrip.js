@@ -5,6 +5,7 @@
 //   - a scrolling waveform (the playhead stays in the middle, the music moves past it)
 //     with beat lines, bar lines and 8- and 16-bar phrase markers,
 //   - an overview of the whole track. Click it to jump.
+//   - hot cues (numbered green flags), the loop (shaded yellow), and SYNC / LOOP badges.
 //
 // The drawing uses <canvas>: a box on the page you can draw pixels into with code.
 // It is redrawn about 60 times a second, so the waveform scrolls smoothly.
@@ -35,6 +36,8 @@ function buildStrip(container, engine, deck, onError) {
       <span class="track-name">No track loaded</span>
       <span class="where"></span>
       <span class="spacer"></span>
+      <span class="state-badge loop" hidden></span>
+      <span class="state-badge sync" hidden>SYNC</span>
       <span class="tempo"></span>
       <span class="bpm">—</span><span class="bpm-unit">BPM</span>
     </div>
@@ -181,6 +184,10 @@ function buildStrip(container, engine, deck, onError) {
     const beatInBar = (((Math.floor(beat) % 4) + 4) % 4) + 1;
     $('.where').textContent = `${formatTime(pos)} / ${formatTime(deck.duration)} · ${beat < 0 ? 'before bar 1' : `bar ${bar}.${beatInBar}`}`;
     $('.bpm').textContent = deck.effectiveBpm().toFixed(2);
+    $('.sync').hidden = !deck.synced;
+    const loopBadge = $('.state-badge.loop');
+    loopBadge.hidden = !deck.loop?.on;
+    if (deck.loop?.on) loopBadge.textContent = `LOOP ${formatBeats(deck.loopBeats())}`;
     const pct = deck.tempoPct;
     $('.tempo').textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`;
   }
@@ -220,6 +227,18 @@ function buildStrip(container, engine, deck, onError) {
       g.fillRect(x, mid - l * mid * 0.95, 1, l * H * 0.95);
     }
 
+    const xOf = (t) => W / 2 + (t - pos) / perPixel;
+
+    // The loop: a yellow shaded area between IN and OUT (just a line at IN while waiting for OUT).
+    if (deck.loop) {
+      const a = xOf(deck.loop.in);
+      g.fillStyle = deck.loop.on ? 'rgba(255,210,63,0.22)' : 'rgba(255,210,63,0.12)';
+      if (deck.loop.out !== null) g.fillRect(a, 0, xOf(deck.loop.out) - a, H);
+      g.fillStyle = '#ffd23f';
+      g.fillRect(a - px, 0, 2 * px, H);
+      if (deck.loop.out !== null) g.fillRect(xOf(deck.loop.out) - px, 0, 2 * px, H);
+    }
+
     // The beat grid.
     const first = Math.ceil(deck.beatAt(pos - (W / 2) * perPixel));
     const last = Math.floor(deck.beatAt(pos + (W / 2) * perPixel));
@@ -254,6 +273,20 @@ function buildStrip(container, engine, deck, onError) {
       g.fill();
     }
 
+    // Hot cues: a green line with its pad number in a little flag at the bottom.
+    g.font = `bold ${10 * px}px system-ui`;
+    g.textAlign = 'center';
+    deck.hotCues.forEach((t, i) => {
+      if (t === null) return;
+      const x = xOf(t);
+      if (x < -20 * px || x > W + 20 * px) return;
+      g.fillStyle = '#3ecf8e';
+      g.fillRect(x - px / 2, 0, px, H);
+      g.fillRect(x, H - 14 * px, 14 * px, 14 * px);
+      g.fillStyle = '#06140d';
+      g.fillText(String(i + 1), x + 7 * px, H - 3.5 * px);
+    });
+
     // The playhead: the line in the middle is "now".
     g.fillStyle = '#ffffff';
     g.fillRect(W / 2 - px, 0, 2 * px, H);
@@ -273,7 +306,14 @@ function buildStrip(container, engine, deck, onError) {
     const x = (deck.position() / deck.duration) * W;
     g.fillStyle = 'rgba(15,17,21,0.55)';
     g.fillRect(0, 0, x, H);
-    // Cue point and playhead.
+    // Loop, hot cues, cue point and playhead.
+    if (deck.loop?.out) {
+      g.fillStyle = 'rgba(255,210,63,0.5)';
+      const a = (deck.loop.in / deck.duration) * W;
+      g.fillRect(a, 0, Math.max(2, ((deck.loop.out - deck.loop.in) / deck.duration) * W), H);
+    }
+    g.fillStyle = '#3ecf8e';
+    for (const t of deck.hotCues) if (t !== null) g.fillRect((t / deck.duration) * W, 0, devicePixelRatio, H);
     g.fillStyle = '#ffb020';
     g.fillRect((deck.cuePoint / deck.duration) * W - devicePixelRatio, 0, 2 * devicePixelRatio, H);
     g.fillStyle = '#ffffff';
@@ -304,6 +344,12 @@ function buildStrip(container, engine, deck, onError) {
   }
 
   return { el, draw };
+}
+
+// Loop lengths the way DJs say them: 4, 1/2, 1/8 ...
+function formatBeats(b) {
+  if (b >= 1) return String(Math.round(b * 100) / 100);
+  return `1/${Math.round(1 / b)}`;
 }
 
 function formatTime(t, precise = false) {

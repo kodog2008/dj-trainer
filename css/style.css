@@ -10,6 +10,7 @@
   --press: #ffb020; /* "this control is held down" */
   --good: #3ecf8e; /* "checked and working" */
   --danger: #ff5c5c;
+  --lit: #3ecf8e; /* "this is switched on" (SYNC, a loop, a saved hot cue) */
 }
 
 * { box-sizing: border-box; }
@@ -130,6 +131,9 @@ main { margin-top: 16px; }
 /* Just sent a message: blue glow */
 .control.moved .face { stroke: var(--accent); fill: #1d4257; filter: drop-shadow(0 0 6px var(--accent)); }
 
+/* Lit (SYNC on, looping, a hot cue on a pad): green, like the FLX4's own lights */
+.control.lit .face { stroke: var(--lit); fill: #163a26; }
+
 /* Held down: orange */
 .control.pressed .face { fill: var(--press); stroke: var(--press); filter: drop-shadow(0 0 8px var(--press)); }
 .control.pressed .lbl { fill: #2a1a00; }
@@ -189,6 +193,8 @@ main { margin-top: 16px; }
 .tempo { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .bpm { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bpm-unit { color: var(--muted); font-size: 12px; }
+.state-badge { font-size: 11px; font-weight: 800; letter-spacing: 0.5px; padding: 1px 6px; border-radius: 4px; color: #06140d; background: var(--lit); }
+.state-badge.loop { background: #ffd23f; color: #1f1800; }
 .strip-tools { display: flex; align-items: center; gap: 6px; margin: 6px 0 8px; flex-wrap: wrap; font-size: 13px; }
 .small-btn { padding: 3px 10px; font-size: 13px; border-radius: 6px; }
 .sep { width: 1px; height: 18px; background: var(--panel-edge); margin: 0 4px; }

@@ -157,6 +157,11 @@ export function setPressed(id, on) {
   parts.get(id)?.g.classList.toggle('pressed', on);
 }
 
+// Lit, like a light on the FLX4 that stays on (SYNC on, looping, a hot cue saved on a pad).
+export function setLit(id, on) {
+  parts.get(id)?.g.classList.toggle('lit', on);
+}
+
 // A quick glow to show "this control just sent something".
 export function flash(id) {
   const p = parts.get(id);
