@@ -30,7 +30,7 @@ A running record of how DJ Trainer was built, for my Claude Corps application (C
 | # | Milestone | Status | Date done |
 |---|---|---|---|
 | 1 | Live controller mirror | Done, live | Dec 13, 2026 |
-| 2 | Practice decks v1 (the trainer plays the music) | In progress: stages 1 and 2 of 3 built; stage 1 checked on the FLX4, stage 2 not yet | |
+| 2 | Practice decks v1 (the trainer plays the music) | In progress: stages 1 and 2 of 3 built and checked on the FLX4; stage 3 (built-in practice tracks, Echo) next | |
 | 3 | Grading and progress | Not started | |
 | 4 | AI coach | Not started | |
 | 5 | Song-based transitions | Not started | |
@@ -72,7 +72,7 @@ The best material for the "time you used AI to get something real done" answer a
 
 ## Log
 
-### Dec 18, 2026: Stage 1 checked on my FLX4, stage 2 built, updated plan
+### Dec 18, 2026: 26 new controls learned, stages 1 and 2 working on my FLX4, Spotify finding changes the plan
 
 **What I did**
 - Tested on my FLX4 from the live site with rekordbox closed: learned the 26 new controls, then went through the practice decks check (loading, BPM and bar 1, PLAY, CUE, tempo, the whole mixer). Everything works.
@@ -87,10 +87,18 @@ The best material for the "time you used AI to get something real done" answer a
 - New test `tests/practice_decks_stage2_test.py`: 52 checks, all passing (39 at first, plus 8 for scratching and 5 replaying the pad bug). The main one plays two click tracks (124 and 120 BPM) offline, presses SYNC, and checks the clicks still land together after more than 32 bars: worst gap 0.02 ms. The stage 1 test and the controller test still pass.
 - Replaced CLAUDE.md with my updated plan. It now covers the practice decks decision (and the options I compared), what the user sees (controller tour, Learning and Playground modes, Guided → Hints only → Test levels), legal guardrails (music never uploaded, no YouTube downloading), and the new milestone order: practice decks, controller tour and lessons, grading, AI coach, Playground. Stage 1 is marked done.
 - Kept the parts of the old plan the new one didn't cover: the end-of-session PROGRESS.md rule, and letting users mark a lesson as mastered themselves.
+- Learned the **26 new controls** on my FLX4 today (all 77 now set up).
+- Pressed Relearn pads, tried scratching and the rest of stage 2 on my FLX4: **it all works.**
+- **Big finding:** most beginners mix from **Spotify inside rekordbox** and have no music files of their own. Rekordbox can play Spotify through a special partnership, but my app can't: Spotify's Developer Policy bans mixing its songs, and its audio is locked so apps can't add EQ or effects. Beginners also won't buy tracks just to try a free app. So I changed the plan:
+  - **Built-in practice tracks** (stage 3): full house tracks the app makes in code (kick, bass line, hi-hats, chords; intro, breakdown, drop, outro) at a few tempos and keys. Original, so legal; anyone can start straight away; and the app knows every phrase exactly, so grading is exact.
+  - **Coach mode over rekordbox** (planned for mid-January, was "only if time allows"): a small window that floats over rekordbox and shows the countdown and next step while people mix their own Spotify songs.
+  - Merged the updated plan into CLAUDE.md (new "Music sources" section, Milestone 4b, and a legal rule that the app never plays or connects to Spotify audio).
 
 **What I learned:** "quantize" means snapping every press to the beat grid, which is why a beginner's slightly early or late press still sounds right. SYNC works by matching the tempo, then shifting one track by less than half a beat. Both decks run on the same audio clock, so once they match they can't drift.
 
-**Next:** Press **Relearn pads** (HOT CUE on each deck first) and check the deck 2 pads work. Try scratching on the FLX4. Then finish the README's "Practice decks check (stage 2)". The things most likely to need fixing: SHIFT + pad (the FLX4 sends a different message for it, and the app makes an educated guess) and how strong the jog nudge and scrub feel. Then stage 3: Echo.
+**What I learned (product):** check how real beginners actually get their music before building around it. A feature that depends on files they don't have won't get used.
+
+**Next:** Stage 3: built-in practice tracks (at least 4, 122 to 128 BPM, compatible keys, the default on an empty deck, with a note on why Spotify songs can't load), then Echo.
 
 ### Dec 13, 2026: Idea to live app in one evening
 

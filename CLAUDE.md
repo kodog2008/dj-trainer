@@ -11,12 +11,13 @@ This file (CLAUDE.md) describes the project for Claude Code, which reads it auto
 - **Layout redo done (Dec 13):** the drawing matches the real FLX4 (owner confirmed every button is in the right place). 26 controls added (77 total). The 26 new controls were learned on the real FLX4 on Dec 18 and work.
 - **Big decision (Dec 13): the trainer plays the music itself, using built-in "practice decks."** See "Why practice decks" below.
 - **Practice decks stage 1 done (Dec 13), checked on the real FLX4 Dec 18 (everything works):** load your own music file (stays on your computer) or a practice beat the app generates; automatic BPM and beat grid with manual fixes (bar 1 now within 1 ms on house beats, down from up to 85 ms); scrolling waveforms with phrase lines; PLAY, CUE and tempo slider; full mixer (trim, EQ, filter, channel faders, crossfader). The practice decks test checks 41 things and passes. Testing steps are in the README under "Practice decks check."
-- **Practice decks stage 2 built (Dec 18), first FLX4 try Dec 18: mostly works, deck 2's hot cue pads did nothing: they had been learned in another pad mode (MIDI log said "(not learned)"); fixed with a "Relearn pads" button. Scratching added after that try:** 8 hot cues per deck (SHIFT + pad deletes), loops (IN/OUT, 4 BEAT/EXIT, ◀ ▶ halve/double), jog wheel (top = vinyl scratch, edge = nudge when playing / scrub when paused), SYNC (BPM + beats, follows the other deck's tempo). Everything snaps to the beat grid. tests/practice_decks_stage2_test.py: 52 checks pass, including SYNC rendered offline for 32+ bars (worst gap 0.02 ms). Testing steps: README, "Practice decks check (stage 2)".
+- **Practice decks stage 2 built and checked on the real FLX4 (Dec 18, owner: "it all works and is functional").** The first try found two problems, both fixed the same day: deck 2's hot cue pads had been learned in another pad mode (MIDI log said "(not learned)"), fixed with a "Relearn pads" button; and the jog couldn't go backwards while playing, fixed by adding scratching. Stage 2 has: 8 hot cues per deck (SHIFT + pad deletes), loops (IN/OUT, 4 BEAT/EXIT, ◀ ▶ halve/double), jog wheel (top = vinyl scratch, edge = nudge when playing / scrub when paused), SYNC (BPM + beats, follows the other deck's tempo). Everything snaps to the beat grid. tests/practice_decks_stage2_test.py: 52 checks pass, including SYNC rendered offline for 32+ bars (worst gap 0.02 ms). Testing steps: README, "Practice decks check (stage 2)".
+- **Big finding (Dec 18): most beginners mix from Spotify inside rekordbox and have no music files.** Rekordbox plays Spotify through a special partnership; the trainer can't (Spotify's developer rules ban mixing, and its audio is locked against EQ and effects). Beginners won't buy tracks to try a free app. Plan changes: built-in practice tracks the app creates itself (stage 3), and "Coach over rekordbox" moves from optional to planned. See "Music sources" below.
 - **Setup:** code is written in Claude Code on the Mac Studio (~/Desktop/dj-trainer); DJing and testing happen on the MacBook with the FLX4, from the Vercel link. Courses (AI Fluency, Claude 101) completed.
 
 ## What this is
 
-A free web app that teaches beginner DJs how to perform transitions on their controller. It has two practice decks that play the user's own music files, shows both tracks with waveforms above a drawing of the controller, tells the user which control to touch and when, watches what they actually do, and grades the transition. An AI coach explains each step and gives feedback. A Playground mode suggests songs that mix well with a song you like and teaches you a transition between them.
+A free web app that teaches beginner DJs how to perform transitions on their controller. It has two practice decks that play built-in practice tracks (or the user's own music files), shows both tracks with waveforms above a drawing of the controller, tells the user which control to touch and when, watches what they actually do, and grades the transition. An AI coach explains each step and gives feedback. A Playground mode suggests songs that mix well with a song you like and teaches you a transition between them.
 
 Built by a DJ with a few months' experience who kept having to learn transitions from YouTube videos that never showed which buttons to press, or when. It's also a portfolio project for the Claude Corps fellowship application (deadline February 28, 2027).
 
@@ -34,7 +35,19 @@ The owner found it hard to keep rekordbox and the trainer open together. Rekordb
 2. **Coach over rekordbox:** real rekordbox sound, less to build, but timing is a guess (typed BPM, pressing PLAY on bar 1), no waveforms, harder for testers.
 3. **Both:** too much to build and test before February.
 
-Plan: build practice decks now. "Coach over rekordbox" (a small always-on-top Chrome window over rekordbox, using a typed-BPM beat clock) is an optional extra if time allows.
+Plan: build practice decks now. "Coach over rekordbox" was first an optional extra; after the Spotify finding (below) it's planned for mid-January.
+
+## Music sources (decided Dec 18)
+
+Testing showed that most beginners stream from Spotify inside rekordbox (supported since late 2025 for Spotify Premium users) and own no music files. The trainer can't play Spotify: Spotify's Developer Policy says "Do not permit any device or system to segue, mix, re-mix, or overlap any Spotify Content with any other audio content," and its audio is locked so apps can't apply EQ or effects. So the app supports three sources:
+
+1. **Built-in practice tracks (the default):** full house tracks the app creates in code: kick, bass line, hi-hats, chords, with real house structure (16-bar intro, breakdown, drop, outro), at several tempos and keys. Original, so fully legal; the app knows every phrase exactly, so grading is perfect; anyone can start immediately. Designed to teach (for example, a clear bass line so cutting the LOW is obvious), not to sound like hit songs.
+2. **Coach over rekordbox (for Spotify users):** the user mixes their own Spotify songs in rekordbox while a small always-on-top trainer window shows the countdown and next step, using a typed-BPM beat clock. Less exact timing.
+3. **Your own music files:** for DJs who buy music. Read in the browser, never uploaded.
+
+**Learning path for a typical beginner:** learn a transition on the built-in practice tracks with exact grading → then do it in rekordbox with your own Spotify songs, with the floating coach.
+
+The app should explain on screen why Spotify songs can't be loaded, and point to the practice tracks and the coach mode.
 
 ## How it works (the plain-words version)
 
@@ -73,6 +86,7 @@ Plan: build practice decks now. "Coach over rekordbox" (a small always-on-top Ch
 - Music files are loaded from the user's own computer and played in their browser only. **Never upload, store on a server, share or stream users' music.**
 - The app doesn't include or download any copyrighted songs. Tests use generated sounds (for example a click track made in code). Any demo songs must be royalty-free with a license that allows it.
 - The app doesn't help anyone rip music from YouTube, Spotify or anywhere else. Copy-protected files (for example from streaming services) won't play, and that's fine.
+- The app never plays, streams or connects to Spotify audio (Spotify's Developer Policy bans mixing its content). Coach over rekordbox only watches the controller; rekordbox does the playing.
 - Playground shows song names, BPM and key only. Never links to ripped audio or downloads.
 - **Don't download or scrape YouTube videos** (against YouTube's terms). A user can type in a timestamp they found themselves.
 - Saying the app works with an FLX4 is fine as long as it doesn't look official or endorsed.
@@ -93,7 +107,7 @@ Plan: build practice decks now. "Coach over rekordbox" (a small always-on-top Ch
 - PLAY/PAUSE, CUE, tempo slider.
 - Mixer: TRIM, 3-band EQ (−26 dB to +6 dB, matching the knob markings), CFX filter (left cuts highs, right cuts lows), channel faders, crossfader.
 
-**Stage 2 (built Dec 18, needs FLX4 test):**
+**Stage 2 (done Dec 18, checked on the FLX4 Dec 18):**
 - 8 hot cues per deck (set and jump; SHIFT + pad deletes).
 - Loop IN/OUT, 4-beat loop, CUE/LOOP CALL ◀ ▶ to halve or double a loop.
 - Jog wheel: edge nudges the tempo while playing; top scrubs when paused. (Built Dec 18, changed the same day at the owner's request: touching the TOP is vinyl mode, scratching forwards and backwards with sound, using a reversed copy of the track because Chrome can't play backwards; the EDGE nudges while playing and scrubs while paused.)
@@ -101,6 +115,7 @@ Plan: build practice decks now. "Coach over rekordbox" (a small always-on-top Ch
 - SYNC: match the other deck's BPM and line up the beats, staying locked for 32+ bars.
 
 **Stage 3 (next):**
+- **Built-in practice tracks:** upgrade the practice beat into full generated house tracks (kick, bass line, hi-hats, chords; intro, breakdown, drop, outro), at least 4 tracks across a few tempos (for example 122 to 128 BPM) and compatible keys, so two can be mixed together. Make them the default when a deck is empty, with a short note on why Spotify songs can't be loaded.
 - Echo, locked to the beat, using FX SELECT, BEAT ◀ ▶ (1/4 to 4 beats), LEVEL/DEPTH, ON/OFF and the channel switch.
 - Choose where sound plays (laptop speakers, the FLX4's own output, headphones or another device), if not already done.
 - Later: import the user's rekordbox library file (File → Export Collection in xml format; confirm on the owner's version) for BPM, beat grid and hot cues.
@@ -129,16 +144,16 @@ Plan: build practice decks now. "Coach over rekordbox" (a small always-on-top Ch
 4. Claude picks a technique that suits the two songs and explains why.
 5. Opens the lesson engine with those songs and that bar.
 
-### Optional extra: Coach over rekordbox
-A small always-on-top Chrome window that floats over rekordbox with the bar count, next step and countdown, using a typed-BPM beat clock. Only if time allows.
+### Milestone 4b: Coach over rekordbox (planned, mid-January)
+For Spotify users. A small always-on-top Chrome window (test that Chrome's pop-out window works on the owner's MacBook first) that floats over rekordbox with the bar count, next step and countdown. The user types the BPM shown in rekordbox, and the clock starts at bar 1 when they press PLAY from a hot cue on the first beat. Reuses the lessons and controller tracking; grading is looser because timing is estimated. Rekordbox plays the music; the trainer only watches the controller.
 
 ## Schedule (target: submit by February 21, 2027, a week before the deadline)
 
 | Dates | Goal |
 |---|---|
-| Dec 14 to 20 | ~~Practice decks stage 1~~ (done Dec 13). Test stage 1 on the FLX4, learn the 26 new controls, build stage 2. Start a social account for the app. |
-| Dec 21 to Jan 3 | Practice decks stage 3 (Echo). Controller tour and Lessons 1 to 3. Rough drafts of both short answers. |
-| Jan 4 to 17 | Grading and progress, remaining lessons, Delay and Reverb. |
+| Dec 14 to 20 | ~~Practice decks stage 1~~ (done Dec 13). ~~Learn the 26 new controls~~ (done Dec 18). ~~Test stage 1 on the FLX4~~ (done Dec 18). ~~Build stage 2~~ (done and checked on the FLX4 Dec 18). Start a social account for the app. |
+| Dec 21 to Jan 3 | Practice decks stage 3 (built-in practice tracks and Echo). Controller tour and Lessons 1 to 3. Rough drafts of both short answers. |
+| Jan 4 to 17 | Grading and progress, remaining lessons, Delay and Reverb. Coach over rekordbox. |
 | Jan 18 to 31 | AI coach. Post clips and find testers. Make the GitHub repo public. |
 | Feb 1 to 14 | Playground (simple version first). Changes from tester feedback. Record a 1 to 2 minute demo video. |
 | Feb 15 to 21 | Write and submit the application. |
@@ -153,6 +168,7 @@ Write these down in PROGRESS.md as we go:
 - Fixed the drawing to match the real controller so beginners can find each button.
 - Made beat detection precise: bar 1 went from up to 85 ms off to within 1 ms.
 - Design decisions made for real users: a controller tour; three help levels; switching to built-in practice decks after finding two windows too awkward, and comparing the options before deciding; staying legal by never uploading music or touching YouTube videos.
+- Testing my own app, I realized most beginners mix from Spotify, which the app legally can't play, so I redesigned it around built-in practice tracks plus a coach mode that works alongside rekordbox.
 - How many people tried it, and what they said.
 - One change made because of tester feedback.
 
