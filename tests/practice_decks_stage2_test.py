@@ -64,8 +64,8 @@ def main():
         page.reload()
         page.click("#connect-btn")
         page.wait_for_selector("#midi-status.ok")
-        page.click('[data-deck="1"] .practice')  # practice beat A: 124 BPM, bar 1 at 0.25 s
-        page.click('[data-deck="2"] .practice')  # practice beat B: 120 BPM
+        page.select_option('[data-deck="1"] .track-pick', 'beat-0')  # practice beat A: 124 BPM, bar 1 at 0.25 s
+        page.select_option('[data-deck="2"] .track-pick', 'beat-1')  # practice beat B: 120 BPM
         page.wait_for_timeout(300)
 
         def press(cid, down=True):

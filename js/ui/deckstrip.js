@@ -1,7 +1,8 @@
 // deckstrip.js
 // The deck strips at the top of the page: one per deck, with
 //   - the track name, BPM, tempo change and where you are (bar and beat),
-//   - buttons to load a track, load a practice beat, and fix the BPM and bar 1,
+//   - a menu of built-in practice tracks, a button to load your own file, and tools to fix
+//     the BPM and bar 1,
 //   - a scrolling waveform (the playhead stays in the middle, the music moves past it)
 //     with beat lines, bar lines and 8- and 16-bar phrase markers,
 //   - an overview of the whole track. Click it to jump.
@@ -11,6 +12,8 @@
 // It is redrawn about 60 times a second, so the waveform scrolls smoothly.
 
 import { snapToHit } from '../audio/analyze.js';
+import { PRACTICE_TRACKS } from '../audio/housetracks.js';
+import { PRACTICE_BEATS } from '../audio/testbeats.js';
 
 const BEATS_ON_SCREEN = 16; // the scrolling waveform shows 4 bars
 const COLOURS = { 1: '#36c5f0', 2: '#f05fa6' };
@@ -38,12 +41,21 @@ function buildStrip(container, engine, deck, onError) {
       <span class="spacer"></span>
       <span class="state-badge loop" hidden></span>
       <span class="state-badge sync" hidden>SYNC</span>
+      <span class="key" title="Key on the Camelot wheel: neighbours (like 8A, 7A, 9A and 8B) mix well"></span>
       <span class="tempo"></span>
       <span class="bpm">—</span><span class="bpm-unit">BPM</span>
     </div>
     <div class="strip-tools">
-      <label class="file-btn small-btn">Load track…<input type="file" accept="audio/*" hidden></label>
-      <button class="small-btn practice">Practice beat</button>
+      <select class="track-pick" title="Practice tracks made by the app">
+        <option value="">Choose a practice track…</option>
+        <optgroup label="Practice tracks (made by the app)">
+          ${PRACTICE_TRACKS.map((t) => `<option value="${t.id}">${t.name} · ${t.bpm} BPM · ${t.key} (${t.keyName})</option>`).join('')}
+        </optgroup>
+        <optgroup label="Simple beats (a plain loop)">
+          ${PRACTICE_BEATS.map((b, i) => `<option value="beat-${i}">${b.name.replace(' (made by the app)', '')} · ${b.bpm} BPM</option>`).join('')}
+        </optgroup>
+      </select>
+      <label class="file-btn small-btn">Your own file…<input type="file" accept="audio/*" hidden></label>
       <span class="sep"></span>
       <label class="bpm-edit">Track BPM <input type="number" step="0.01" min="40" max="250" disabled></label>
       <button class="small-btn double" disabled title="Double the BPM">×2</button>
@@ -71,6 +83,7 @@ function buildStrip(container, engine, deck, onError) {
     message(`Reading ${file.name}… (it stays on your computer)`);
     try {
       await engine.loadFile(n, file);
+      $('.track-pick').value = '';
       message('');
     } catch (err) {
       message('');
@@ -78,7 +91,22 @@ function buildStrip(container, engine, deck, onError) {
     }
   }
   $('input[type=file]').addEventListener('change', (e) => loadFile(e.target.files[0]));
-  $('.practice').addEventListener('click', () => engine.loadPracticeBeat(n));
+  // Practice tracks are made on the spot. Show a message first, so the page doesn't
+  // look frozen for the half second it takes.
+  async function loadPractice(id) {
+    if (!id) return;
+    $('.track-pick').value = id;
+    if (id.startsWith('beat-')) {
+      engine.loadPracticeBeat(n, Number(id.slice(5)));
+      return;
+    }
+    message('Making the track…');
+    await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+    if ($('.track-pick').value !== id) return; // something else was chosen meanwhile
+    engine.loadPracticeTrack(n, id);
+    message('');
+  }
+  $('.track-pick').addEventListener('change', (e) => loadPractice(e.target.value));
   // Drag and drop a file onto the strip.
   el.addEventListener('dragover', (e) => {
     e.preventDefault();
@@ -130,6 +158,8 @@ function buildStrip(container, engine, deck, onError) {
   deck.onChange(() => {
     const loaded = deck.loaded;
     $('.track-name').textContent = loaded ? deck.name : 'No track loaded';
+    $('.key').textContent = loaded && deck.analysis.key ? deck.analysis.key : '';
+    $('.key').hidden = !(loaded && deck.analysis.key);
     for (const b of el.querySelectorAll('.bpm-edit input, .double, .half, .tap, .set-bar1')) b.disabled = !loaded;
     const input = $('.bpm-edit input');
     if (document.activeElement !== input) input.value = loaded ? deck.bpm.toFixed(2) : '';
@@ -203,7 +233,7 @@ function buildStrip(container, engine, deck, onError) {
       g.fillStyle = '#8b93a7';
       g.font = `${13 * px}px system-ui`;
       g.textAlign = 'center';
-      g.fillText('Drop a music file here, or press "Practice beat"', W / 2, H / 2 + 4 * px);
+      g.fillText('Choose a practice track above, or drop a music file here', W / 2, H / 2 + 4 * px);
       return;
     }
     const { pos, perPixel } = view();
@@ -239,7 +269,8 @@ function buildStrip(container, engine, deck, onError) {
       if (deck.loop.out !== null) g.fillRect(xOf(deck.loop.out) - px, 0, 2 * px, H);
     }
 
-    // The beat grid.
+    // The beat grid. Built-in tracks also name their sections (Intro, Breakdown...).
+    const sectionAt = new Map((deck.analysis.sections || []).map((s) => [s.startBar * 4, s.name]));
     const first = Math.ceil(deck.beatAt(pos - (W / 2) * perPixel));
     const last = Math.floor(deck.beatAt(pos + (W / 2) * perPixel));
     g.font = `${10 * px}px system-ui`;
@@ -254,6 +285,7 @@ function buildStrip(container, engine, deck, onError) {
       } else if (k % 4 === 0) {
         colour = 'rgba(255,255,255,0.55)'; text = k >= 0 ? `${k / 4 + 1}` : null; // bar line
       }
+      if (sectionAt.has(k)) text = `${sectionAt.get(k).toUpperCase()} · bar ${k / 4 + 1}`;
       g.fillStyle = colour;
       g.fillRect(x - Math.floor((lineWidth * px) / 2), 0, lineWidth * px, H);
       if (text) {
@@ -340,10 +372,19 @@ function buildStrip(container, engine, deck, onError) {
     for (let k = 0; deck.timeOfBeat(k) < deck.duration; k += 64) {
       g.fillRect((deck.timeOfBeat(k) / deck.duration) * W, H - 4 * devicePixelRatio, devicePixelRatio, 4 * devicePixelRatio);
     }
+    // Built-in tracks: a line and a name where each section starts.
+    g.font = `${10 * devicePixelRatio}px system-ui`;
+    g.textAlign = 'left';
+    for (const s of deck.analysis.sections || []) {
+      const x = (deck.timeOfBeat(s.startBar * 4) / deck.duration) * W;
+      g.fillStyle = 'rgba(255,255,255,0.7)';
+      g.fillRect(x, 0, devicePixelRatio, H);
+      g.fillText(s.name, x + 3 * devicePixelRatio, 10 * devicePixelRatio);
+    }
     return image;
   }
 
-  return { el, draw };
+  return { el, draw, loadPractice };
 }
 
 // Loop lengths the way DJs say them: 4, 1/2, 1/8 ...

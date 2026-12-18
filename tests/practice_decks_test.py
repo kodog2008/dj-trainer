@@ -62,8 +62,8 @@ def main():
         # ---- 2. Loading ----
         print("Loading")
         check(page.is_visible(".note-rekordbox"), "the 'close rekordbox' note is shown")
-        page.click('[data-deck="1"] .practice')
-        page.click('[data-deck="2"] .practice')
+        page.select_option('[data-deck="1"] .track-pick', 'beat-0')
+        page.select_option('[data-deck="2"] .track-pick', 'beat-1')
         page.wait_for_timeout(300)
         page.wait_for_timeout(100)  # one screen redraw
         check(page.inner_text('[data-deck="1"] .bpm') == "124.00" and page.inner_text('[data-deck="2"] .bpm') == "120.00",
@@ -91,7 +91,7 @@ def main():
         d2 = js("() => { const d = window.djTrainer.engine.deck(2); return { bpm: d.bpm, bar1: d.bar1 }; }")
         check(abs(d2["bpm"] - 126) < 0.01 and abs(d2["bar1"] - 0.5) < 0.002, f"dropped WAV file loads: {d2['bpm']} BPM, bar 1 at {d2['bar1']:.4f} s")
         check(not requests, f"nothing was sent over the network while reading the file {requests or ''}")
-        page.click('[data-deck="2"] .practice')  # back to practice beat B
+        page.select_option('[data-deck="2"] .track-pick', 'beat-1')  # back to practice beat B
         page.wait_for_timeout(200)
 
         # ---- 3. The FLX4 controls ----
@@ -106,8 +106,8 @@ def main():
         page.reload()
         page.click("#connect-btn")
         page.wait_for_selector("#midi-status.ok")
-        page.click('[data-deck="1"] .practice')
-        page.click('[data-deck="2"] .practice')
+        page.select_option('[data-deck="1"] .track-pick', 'beat-0')
+        page.select_option('[data-deck="2"] .track-pick', 'beat-1')
         page.wait_for_timeout(300)
 
         def press(cid, down=True):

@@ -11,7 +11,7 @@
 
 // A random-number maker that always gives the same numbers, so the beat sounds
 // the same every time (and tests are repeatable).
-function randomGenerator(seed) {
+export function randomGenerator(seed) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);

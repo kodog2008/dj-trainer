@@ -4,13 +4,17 @@ A free web app that teaches beginner DJs transitions on their controller. See `C
 
 **Current state:** Milestone 1 (live controller mirror) is done: 51 of 51 controls work on a real FLX4,
 with rekordbox running and playing audio at the same time. The drawing was then redone to match a photo
-of the real controller, adding 26 more controls (77 in all); those new ones still need trying on the real FLX4.
+of the real controller, adding 26 more controls (77 in all), all learned and working on the real FLX4 (Dec 18).
 
 **Plan change (Dec 13):** the trainer now plays the music itself on two built-in **practice decks**,
 instead of running next to rekordbox. Milestone 2 (practice decks v1) is being built in three stages:
 1. **Done:** loading tracks, BPM and beat grid, waveforms, PLAY/PAUSE, CUE, tempo, the full mixer, sound output.
-2. Next: hot cues, loops, jog wheel, SYNC.
-3. Then: the Echo effect.
+2. **Done:** hot cues, loops, jog wheel (with scratching), SYNC. Both stages checked on the real FLX4.
+3. **In progress:** built-in practice tracks (built Dec 18, being listened to), then the Echo effect.
+
+**Music (Dec 18):** most beginners mix Spotify songs inside rekordbox, which this app can't play
+(Spotify's rules ban mixing its songs). So the app makes its own **practice tracks**, and both decks
+start with one. Your own music files work too, and they never leave your computer.
 
 ## Run it on your Mac
 
@@ -43,10 +47,25 @@ JavaScript files from a double-clicked file, and Web MIDI only runs on "secure" 
 
 1. Close rekordbox. Open the site in Chrome and connect the controller.
 2. Under **Sound to**, pick where to listen (for speakers plugged into the FLX4, choose the FLX4).
-3. Load a track on each deck: drag a music file onto a deck strip, or press **Practice beat**.
+3. Each deck starts with a practice track. To change it, pick one from the menu on the deck, or drag a music file onto the deck strip.
 4. Check the BPM and the beat lines. If they're off: type the BPM, use ×2 / ÷2 or **Tap**,
    and use **Set bar 1** then click where bar 1 starts.
 5. Try PLAY/PAUSE, CUE, the tempo slider, TRIM, the EQs, CFX, the channel faders and the crossfader.
+
+## Practice tracks check (listen on the MacBook)
+
+Both decks start with a track: **Night Shift** (122 BPM, 8A) on deck 1 and **Copper Lines** (124 BPM, 9A)
+on deck 2. The menu on each deck also has **Low Tide** (126 BPM, 7A) and **Open Window** (128 BPM, 8B).
+Each track is: drums-only **Intro** → **Groove** (bass and chords) → **Breakdown** (no kick) → **Drop** → drums-only **Outro**.
+The section names show on the overview and on the waveform where each one starts.
+
+1. **Listen to each track from the start:** does it sound like house? Kick punchy, offbeat open hat, groovy bass?
+   Anything harsh, too quiet, too loud, clicking or out of tune? Note the track, bar number and what you hear.
+2. **Phrasing:** click the overview just before each section line. Does the change land right on the section line, and
+   do you hear a crash every 16 bars?
+3. **EQs:** in the Groove or Drop, turn each EQ fully down: **LOW** should take away the kick and bass,
+   **MID** the chords and melody, **HI** the hats, claps and cymbals. Which ones don't feel clear enough?
+4. **Mix two:** play Night Shift's outro and bring in Copper Lines' intro with SYNC. Swap the bass with the LOW knobs.
 
 ## Practice decks check (stage 2, with the real FLX4)
 
@@ -88,11 +107,13 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
 | `js/audio/deck.js` | One practice deck: plays a track faster or slower, PLAY/PAUSE, CUE (the CDJ way), the beat grid (BPM + bar 1), hot cues, loops, the jog wheel and SYNC. |
 | `js/audio/mixer.js` | The mixer: TRIM → HI/MID/LOW EQ (−26 to +6 dB) → CFX filter → channel fader → crossfader → master. |
 | `js/audio/analyze.js` | Works out the waveform, the BPM and where the beats are, from the sound itself. |
-| `js/audio/testbeats.js` | Makes practice beats and click tracks in code, so no copyrighted music is ever needed. |
+| `js/audio/housetracks.js` | Makes the four built-in practice tracks in code: house tracks with real structure (intro, groove, breakdown, drop, outro), each part kept in one EQ band. No samples, no downloads. |
+| `js/audio/testbeats.js` | Makes simple practice beats and click tracks in code, so no copyrighted music is ever needed. |
 | `js/ui/deckstrip.js` | The deck strips: scrolling waveform with beat, bar and phrase lines, the whole-track overview, and the BPM tools. |
 | `tests/fake_controller_test.py` | Tests the controller drawing and Learn mode in a hidden Chrome with a pretend FLX4. |
 | `tests/practice_decks_test.py` | Tests the practice decks: BPM detection, loading files, the FLX4 controls, and the mixer's actual sound. |
 | `tests/practice_decks_stage2_test.py` | Tests hot cues, loops, the jog wheel and SYNC, including 32+ bars of SYNC rendered offline. |
+| `tests/practice_tracks_test.py` | Tests the practice tracks: BPM, key, length, sections on 8-bar phrases, drums-only intro and outro, no kick in the breakdown, and each EQ knob removing its part. |
 
 ### The key idea: a MIDI message is three numbers
 
@@ -139,6 +160,13 @@ just watches which names each control sends and remembers them.
   Both decks run on the same audio clock, so once matched they can't drift apart.
 - **SHIFT + pad:** SHIFT makes the FLX4's pads send the same note one MIDI channel up. Learn doesn't
   record those, so while SHIFT is held the app recognises that pattern.
+- **Practice tracks:** a track is a list of sections, each saying which layers play (kick, clap, hats,
+  bass, chords...). Each layer has a 16-step pattern per bar, like a drum machine. Every sound is made
+  once from sine waves, saw waves and noise, run through filters, then copied wherever the pattern
+  says, so a whole track takes under a second. Because the app places every beat itself, the beat grid
+  is exact (bar 1 at 0.1 s) with no detection needed. Bass and chords "duck" on every kick (sidechain),
+  which gives house its pumping feel. Bass is kept below ~300 Hz (LOW), chords and melody between
+  ~450 Hz and ~3 kHz (MID), hats, claps and cymbals above ~1.5 kHz (HI).
 - **Faders in high detail:** the FLX4 sends each fader position as a coarse and a fine number.
   Together they give about 16,000 steps, so the tempo slider can move by hundredths of a BPM.
 
@@ -150,4 +178,5 @@ python3 -m http.server 8000 &                                          # app mus
 python3 tests/fake_controller_test.py
 python3 tests/practice_decks_test.py
 python3 tests/practice_decks_stage2_test.py
+python3 tests/practice_tracks_test.py
 ```

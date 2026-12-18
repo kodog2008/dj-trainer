@@ -176,6 +176,7 @@ main { margin-top: 16px; }
 /* ---------- Notes under the header ---------- */
 .notes p { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
 .note-rekordbox { background: #2a2210; border: 1px solid #5c4a17; color: #f3dfa8; }
+.note-music { background: #141c2a; border: 1px solid #2c3d5c; color: #c9d6ee; }
 .note-sound { background: #2a1416; border: 1px solid var(--danger); display: flex; align-items: center; gap: 12px; }
 .note-sound[hidden] { display: none; }
 .output { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 6px; }
@@ -193,6 +194,9 @@ main { margin-top: 16px; }
 .tempo { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .bpm { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bpm-unit { color: var(--muted); font-size: 12px; }
+.key { font-size: 12px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: #2a3142; color: #c9d6ee; }
+.key[hidden] { display: none; }
+.track-pick { padding: 3px 6px; font-size: 13px; border-radius: 6px; max-width: 320px; }
 .state-badge { font-size: 11px; font-weight: 800; letter-spacing: 0.5px; padding: 1px 6px; border-radius: 4px; color: #06140d; background: var(--lit); }
 .state-badge.loop { background: #ffd23f; color: #1f1800; }
 .strip-tools { display: flex; align-items: center; gap: 6px; margin: 6px 0 8px; flex-wrap: wrap; font-size: 13px; }

@@ -28,7 +28,7 @@ export function analyzeTrack(buffer) {
 }
 
 // Step 1 and 2: loudness per slice, and onsets.
-function measureSlices(buffer) {
+export function measureSlices(buffer) {
   const sampleRate = buffer.sampleRate;
   const hop = Math.round(sampleRate * SLICE_SECONDS); // samples per slice
   const count = Math.floor(buffer.length / hop);

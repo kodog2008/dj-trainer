@@ -31,7 +31,15 @@ const seen = new Set(); // controls that have sent a message since the check sta
 // The practice decks: the sound engine, what the controls do, and the deck strips.
 const engine = createEngine();
 const act = createActions(engine);
-createDeckStrips($('decks'), engine, { onError: (text) => alert(text) });
+const strips = createDeckStrips($('decks'), engine, { onError: (text) => alert(text) });
+// Start with two practice tracks that mix well (122 and 124 BPM, keys 8A and 9A), so a
+// beginner can press PLAY straight away. Done just after the page appears, and only on
+// a deck that's still empty.
+setTimeout(async () => {
+  for (const [i, id] of [[0, 'night-shift'], [1, 'copper-lines']]) {
+    if (!engine.decks[i].loaded) await strips[i].loadPractice(id);
+  }
+});
 // Light up the drawing like the FLX4's own lights: SYNC when it's on, the loop
 // buttons while looping, and each pad that has a hot cue saved on it.
 for (const deck of engine.decks) {

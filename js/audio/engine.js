@@ -11,8 +11,9 @@
 
 import { Deck } from './deck.js';
 import { Mixer } from './mixer.js';
-import { analyzeTrack } from './analyze.js';
+import { analyzeTrack, measureSlices } from './analyze.js';
 import { makeTestBeat, PRACTICE_BEATS } from './testbeats.js';
+import { makePracticeTrack, PRACTICE_TRACKS } from './housetracks.js';
 
 export function createEngine(ctx = new AudioContext({ latencyHint: 'interactive' })) {
   const mixer = new Mixer(ctx);
@@ -35,7 +36,26 @@ export function createEngine(ctx = new AudioContext({ latencyHint: 'interactive'
       decks[n - 1].load(buffer, analysis, file.name.replace(/\.[^.]+$/, ''));
     },
 
-    // Put one of the app's own practice beats on a deck.
+    // Make one of the built-in practice tracks (see housetracks.js) and put it on a deck.
+    // The track comes with its own beat grid, so there's nothing to detect: we only
+    // measure the waveform picture.
+    loadPracticeTrack(n, id) {
+      const track = PRACTICE_TRACKS.find((t) => t.id === id);
+      const made = makePracticeTrack(track, { sampleRate: ctx.sampleRate });
+      const analysis = {
+        ...measureSlices(made.buffer),
+        bpm: made.bpm,
+        bar1: made.bar1,
+        detected: true,
+        builtIn: true,
+        key: track.key,
+        keyName: track.keyName,
+        sections: made.sections,
+      };
+      decks[n - 1].load(made.buffer, analysis, track.name);
+    },
+
+    // Put one of the app's simple practice beats on a deck (a plain loop, used by the tests too).
     loadPracticeBeat(n, which = n - 1) {
       const info = PRACTICE_BEATS[which];
       const buffer = makeTestBeat({ bpm: info.bpm, variant: info.variant, sampleRate: ctx.sampleRate });

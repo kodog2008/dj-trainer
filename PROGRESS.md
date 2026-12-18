@@ -30,7 +30,7 @@ A running record of how DJ Trainer was built, for my Claude Corps application (C
 | # | Milestone | Status | Date done |
 |---|---|---|---|
 | 1 | Live controller mirror | Done, live | Dec 13, 2026 |
-| 2 | Practice decks v1 (the trainer plays the music) | In progress: stages 1 and 2 of 3 built and checked on the FLX4; stage 3 (built-in practice tracks, Echo) next | |
+| 2 | Practice decks v1 (the trainer plays the music) | In progress: stages 1 and 2 built and checked on the FLX4; stage 3: built-in practice tracks built (I haven't listened yet), Echo next | |
 | 3 | Grading and progress | Not started | |
 | 4 | AI coach | Not started | |
 | 5 | Song-based transitions | Not started | |
@@ -59,6 +59,7 @@ The best material for the "time you used AI to get something real done" answer a
 | Dec 13 | The on-screen controller didn't look like the real FLX4, which would confuse beginners. | I compared it with my controller. | I sent Claude a photo of my FLX4 and listed where each control is. Claude measured positions from the photo, redrew it (still an original drawing, no logos), and added 26 controls. My saved setup was kept, so I only had to learn the new ones. Knobs that send no MIDI are shown as labels only. | A photo plus a clear list beats describing a layout in words. Plan for upgrades: changing the app shouldn't make users redo their setup. |
 | Dec 18 | The hot cue pads on the right (deck 2) did nothing; the left ones worked. | Testing stage 2 on my FLX4. Claude asked me to check the MIDI log, which said "(not learned)". | Each deck has its own pad mode, and each mode sends different messages, so deck 2's pads had been learned in another mode on Dec 13. Claude added a "Relearn pads" button and a clearer hint (press HOT CUE on that deck first), plus a test that replays the bug. | The MIDI log finds the cause faster than guessing: "(not learned)" pointed straight at the setup, not the hot cue code. |
 | Dec 18 | I couldn't make the beat go backwards with the jog wheel while a track was playing. | Testing stage 2 on my FLX4. | I asked for it to work like rekordbox's vinyl mode. Claude found that Chrome can't play sound backwards (a backwards speed just freezes it), so the first time a track is scratched the app makes a reversed copy, and going backwards plays that copy from the matching spot. Touching the top stops the track, turning it follows my hand with sound, and letting go plays on. | How scratching works on a computer, and that "the browser can't do it" usually has a workaround. |
+| Dec 18 | Turning MID fully down only took the chords down 10 dB, and LOW also took 3 to 4 dB off them, so MID didn't clearly remove them. | The new practice tracks test plays each part through the app's mixer with each EQ knob down. | Claude worked out that the chords' lowest notes (around 330 Hz) sat where the LOW and MID knobs overlap. It moved the chords up (G4 to F#5) and cut everything below 450 Hz. MID now takes them down 12 to 14 dB, and LOW under 3 dB. | An EQ knob isn't a wall between sounds. Each part has to be written to sit in its own band. |
 | Dec 18 | The new loop test said loops weren't seamless: the sound after one loop differed from the first time through (only 29 dB apart; the goal was 40). | The automated test for stage 2. | Claude worked out that the app was fine and the test was wrong. A 4-beat loop at 124 BPM is 85,354.8 samples long, so the test compared samples a fraction of a sample apart, and sharp sounds like hi-hats change a lot in that time. It changed the test to loop a click track and time every click: all 12 clicks were exactly one beat apart across 3 loop jumps (worst 0.016 ms off). | A failing test isn't always a bug in the app. Check what the test really measures. |
 | Dec 13 | BPM detection found the right tempo, but bar 1 was up to 85 ms off on house beats. | The practice-deck test measures bar 1 against beats with a known start. | Claude worked out that averaging all the drum hits let the hi-hats and bass notes between beats pull the answer away from the kick. It switched to finding where the hits pile up most (the kick), then added a straight-line fit for short tracks. Bar 1 is now within 1 ms. | A test with a known right answer shows how far off you are, not just whether it "looks fine". |
 | Dec 13 | My plan (CLAUDE.md) and the test file were readable on the live site, because Vercel publishes every file in the repo. | Claude Code warned me before I deployed, then checked the live site after I deployed and found them public. | Added a `.vercelignore` file listing what to keep off the site, pushed it, and checked both addresses returned "not found." They were public for a few minutes, before anyone had the link. | Everything in the repo is public on the website unless you say otherwise. Check the live site, not just the code. |
@@ -72,7 +73,7 @@ The best material for the "time you used AI to get something real done" answer a
 
 ## Log
 
-### Dec 18, 2026: 26 new controls learned, stages 1 and 2 working on my FLX4, Spotify finding changes the plan
+### Dec 18, 2026: 26 new controls learned, stages 1 and 2 working on my FLX4, Spotify finding, built-in practice tracks
 
 **What I did**
 - Tested on my FLX4 from the live site with rekordbox closed: learned the 26 new controls, then went through the practice decks check (loading, BPM and bar 1, PLAY, CUE, tempo, the whole mixer). Everything works.
@@ -96,9 +97,19 @@ The best material for the "time you used AI to get something real done" answer a
 
 **What I learned:** "quantize" means snapping every press to the beat grid, which is why a beginner's slightly early or late press still sounds right. SYNC works by matching the tempo, then shifting one track by less than half a beat. Both decks run on the same audio clock, so once they match they can't drift.
 
+- Built the **built-in practice tracks** with Claude: four original house tracks the app makes in code, right in the browser (no downloads, no samples): **Night Shift** (122 BPM, 8A), **Copper Lines** (124, 9A), **Low Tide** (126, 7A) and **Open Window** (128, 8B). Each one is made in 0.3 to 0.8 seconds.
+  - Real house structure to teach phrasing: a 16 or 32-bar drums-only intro, the groove with bass and chords, a 16-bar breakdown with no kick (with a filter opening and a riser), the drop, and a 16-bar drums-only outro. 3:35 to 4:02 long. A crash every 16 bars, a fill every 8, and a new sound halfway through most sections.
+  - Each track feels different: deep stabs and a rolling bass, bouncy organ stabs with congas, a driving bass with a shaker, bright piano chords with a ride cymbal.
+  - Built for the EQs: bass under ~300 Hz, chords and melody between ~450 Hz and ~3 kHz, hats, claps and cymbals above ~1.5 kHz. Bass and chords duck on every kick (sidechain), like real house.
+  - The beat grid comes from the track itself, so bar 1 and every phrase line are exact. The section names show on the waveforms.
+  - Both decks now start with Night Shift and Copper Lines (they mix: 2 BPM apart, neighbouring keys). A menu on each deck picks another track, and a note explains why Spotify songs can't be loaded.
+- New test `tests/practice_tracks_test.py`: 55 checks, all passing. It checks each track's BPM, key, exact length and sections, and that the app's own BPM detector (which doesn't know how the track was made) finds the same BPM and bar 1 (within 0.4 ms). It checks from the sound that the intro and outro have no bass or chords and the breakdown has no kick. It plays each part through the app's real mixer: LOW takes the bass down 22 to 24 dB and HI the hats and claps 21 to 22 dB, but MID only takes the chords down 12 to 14 dB. The other three test files still pass.
+
+**What I learned (practice tracks):** a track can be built like a drum machine: a pattern of 16 steps per bar for each sound, and a list of sections saying which sounds play. An EQ knob isn't a wall: the MID knob is one wide filter, so the chords had to sit higher (G4 to F#5) for MID to remove them clearly.
+
 **What I learned (product):** check how real beginners actually get their music before building around it. A feature that depends on files they don't have won't get used.
 
-**Next:** Stage 3: built-in practice tracks (at least 4, 122 to 128 BPM, compatible keys, the default on an empty deck, with a note on why Spotify songs can't load), then Echo.
+**Next:** Listen to all four practice tracks on the MacBook (README, "Practice tracks check") and tell Claude what sounds off, with the track and bar number. Then Echo.
 
 ### Dec 13, 2026: Idea to live app in one evening
 
