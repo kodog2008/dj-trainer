@@ -49,7 +49,7 @@ function buildStrip(container, engine, deck, onError) {
       <select class="track-pick" title="Practice tracks made by the app">
         <option value="">Choose a practice track…</option>
         <optgroup label="Practice tracks (made by the app)">
-          ${PRACTICE_TRACKS.map((t) => `<option value="${t.id}">${t.name} · ${t.bpm} BPM · ${t.key} (${t.keyName})</option>`).join('')}
+          ${PRACTICE_TRACKS.map((t) => `<option value="${t.id}" title="${t.about}">${t.name} · ${t.style} · ${t.bpm} BPM · ${t.key}</option>`).join('')}
         </optgroup>
         <optgroup label="Simple beats (a plain loop)">
           ${PRACTICE_BEATS.map((b, i) => `<option value="beat-${i}">${b.name.replace(' (made by the app)', '')} · ${b.bpm} BPM</option>`).join('')}
@@ -157,7 +157,7 @@ function buildStrip(container, engine, deck, onError) {
   // When the deck changes (new track, new BPM...), update the text and buttons.
   deck.onChange(() => {
     const loaded = deck.loaded;
-    $('.track-name').textContent = loaded ? deck.name : 'No track loaded';
+    $('.track-name').textContent = !loaded ? 'No track loaded' : deck.analysis.style ? `${deck.name} · ${deck.analysis.style}` : deck.name;
     $('.key').textContent = loaded && deck.analysis.key ? deck.analysis.key : '';
     $('.key').hidden = !(loaded && deck.analysis.key);
     for (const b of el.querySelectorAll('.bpm-edit input, .double, .half, .tap, .set-bar1')) b.disabled = !loaded;

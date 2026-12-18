@@ -4,7 +4,9 @@ Tests the built-in practice tracks (js/audio/housetracks.js): house tracks the a
 in code, so beginners who only use Spotify have something to mix.
 
 What it checks, for every track:
-  1. The details: BPM (122, 124, 126, 128), a key that mixes with the others, an original name.
+  1. The details: BPM (122, 124, 126, 128), a key that mixes with the others, an original name,
+     and four different styles of house (deep, disco, tech, piano) that really sound different:
+     each track's rhythm in the lows, mids and highs is compared with every other track's.
   2. Length: exactly the bars it's made of (3 to 4 minutes).
   3. Structure: Intro, Groove, Breakdown, Drop, Outro, each starting on an 8-bar phrase,
      with a 16 or 32-bar intro and outro and a 16-bar breakdown.
@@ -30,6 +32,7 @@ from fake_controller_test import FAKE_MIDI
 
 URL = "http://localhost:8000/index.html"
 EXPECTED = [("Night Shift", 122, "8A"), ("Copper Lines", 124, "9A"), ("Low Tide", 126, "7A"), ("Open Window", 128, "8B")]
+STYLES = ["Deep house", "Disco house", "Tech house", "Piano house"]
 
 
 def camelot_neighbours(a, b):
@@ -118,6 +121,39 @@ def main():
         check(all(camelot_neighbours(r["key"], "8A") for r in report),
               "every key is 8A or next to it on the Camelot wheel, so they mix together")
 
+        # How alike are they? For 8 bars of each drop, measure how loud each of the 16 steps is in
+        # the lows, mids and highs: that's the track's rhythm "fingerprint". Then compare every pair
+        # (1.00 = the same pattern). The first version of these tracks scored 0.99 for every pair.
+        styles = js("""async () => {
+          const { PRACTICE_TRACKS, makePracticeTrack } = await import('./js/audio/housetracks.js');
+          const sr = 44100;
+          const prints = PRACTICE_TRACKS.map((t) => {
+            const m = makePracticeTrack(t, { sampleRate: sr });
+            const drop = m.sections.find((s) => s.name === 'Drop');
+            const x = m.buffer.getChannelData(0), step = 60 / t.bpm / 4;
+            const a = Math.round(drop.time * sr), n = Math.round(8 * 16 * step * sr);
+            const bands = [new Float64Array(16), new Float64Array(16), new Float64Array(16)];
+            const k1 = 1 - Math.exp(-2 * Math.PI * 200 / sr), k2 = 1 - Math.exp(-2 * Math.PI * 2500 / sr);
+            let lo = 0, below = 0;
+            for (let i = a; i < a + n; i++) {
+              lo += (x[i] - lo) * k1; below += (x[i] - below) * k2; // simple low-pass filters
+              const st = Math.floor((i - a) / sr / step) % 16;
+              bands[0][st] += lo * lo; bands[1][st] += (below - lo) ** 2; bands[2][st] += (x[i] - below) ** 2;
+            }
+            return bands.map((v) => { const len = Math.hypot(...v); return [...v].map((q) => q / len); });
+          });
+          const same = (p, q) => p.reduce((sum, band, b) => sum + band.reduce((s2, v, i) => s2 + v * q[b][i], 0), 0) / 3;
+          const pairs = [];
+          for (let i = 0; i < prints.length; i++)
+            for (let j = i + 1; j < prints.length; j++)
+              pairs.push([PRACTICE_TRACKS[i].name, PRACTICE_TRACKS[j].name, same(prints[i], prints[j])]);
+          return { styles: PRACTICE_TRACKS.map((t) => t.style), pairs };
+        }""")
+        check(styles["styles"] == STYLES, "four styles: " + ", ".join(styles["styles"]))
+        worst = max(styles["pairs"], key=lambda q: q[2])
+        check(worst[2] < 0.97, "every pair has a different rhythm (1.00 = identical; the first version scored 0.99): "
+              + ", ".join(f"{a.split()[0]}/{b.split()[0]} {v:.2f}" for a, b, v in styles["pairs"]))
+
         for r in report:
             print(r["name"])
             minutes = r["duration"] / 60
@@ -152,7 +188,7 @@ def main():
             out[t.name] = {};
             for (const [part, layers] of Object.entries(parts)) {
               const made = makePracticeTrack(t, { sampleRate, only: layers });
-              const start = made.sections[drop].time + 16 * 4 * 60 / t.bpm; // second half of the drop (the lead plays)
+              const start = made.sections[drop].time + 8 * 4 * 60 / t.bpm; // bar 9 of the drop (every track's lead plays by then)
               const level = async (knob) => {
                 const ctx = new OfflineAudioContext(2, sampleRate * 4, sampleRate);
                 const e = createEngine(ctx);
@@ -190,8 +226,8 @@ def main():
         check(page.inner_text('[data-deck="1"] .key') == "8A" and page.inner_text('[data-deck="2"] .bpm') == "124.00",
               "the deck shows the key (8A) and the BPM (124.00)")
         options = js("() => [...document.querySelectorAll('[data-deck=\"1\"] .track-pick option')].map(o => o.textContent)")
-        check(all(any(n in o and f"{bpm} BPM" in o and key in o for o in options) for n, bpm, key in EXPECTED),
-              "the menu lists all 4 tracks with BPM and key: " + " | ".join(o for o in options if "·" in o and "beat" not in o))
+        check(all(any(n in o and f"{bpm} BPM" in o and key in o and st in o for o in options) for (n, bpm, key), st in zip(EXPECTED, STYLES)),
+              "the menu lists all 4 tracks with style, BPM and key: " + " | ".join(o for o in options if "·" in o and "beat" not in o))
         note = page.inner_text(".note-music")
         check(page.is_visible(".note-music") and "Spotify" in note and "rules" in note, "the note explains why Spotify songs can't be loaded")
 

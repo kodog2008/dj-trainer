@@ -49,6 +49,7 @@ export function createEngine(ctx = new AudioContext({ latencyHint: 'interactive'
         detected: true,
         builtIn: true,
         key: track.key,
+        style: track.style,
         keyName: track.keyName,
         sections: made.sections,
       };

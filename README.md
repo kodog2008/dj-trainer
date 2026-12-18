@@ -54,12 +54,19 @@ JavaScript files from a double-clicked file, and Web MIDI only runs on "secure" 
 
 ## Practice tracks check (listen on the MacBook)
 
-Both decks start with a track: **Night Shift** (122 BPM, 8A) on deck 1 and **Copper Lines** (124 BPM, 9A)
-on deck 2. The menu on each deck also has **Low Tide** (126 BPM, 7A) and **Open Window** (128 BPM, 8B).
+Four tracks, each a different style of house:
+
+| Track | Style | BPM | Key | What to listen for |
+|---|---|---|---|---|
+| **Night Shift** (deck 1) | Deep house | 122 | 8A | soft kick, lazy swing, electric piano with long echoes, smooth sub bass, breathy flute in the drop |
+| **Copper Lines** (deck 2) | Disco house | 124 | 9A | octave-jumping bass, pumping strings, funky muted guitar, tambourine, congas |
+| **Low Tide** | Tech house | 126 | 7A | heavy kick, rolling bass between the kicks, one dark echoing stab, chopped "oh/ah" vocal sounds, shaker |
+| **Open Window** | Piano house | 128 | 8B | 90s piano riff, organ bass, big clap, ride cymbal, piano melody in the drop |
+
 Each track is: drums-only **Intro** → **Groove** (bass and chords) → **Breakdown** (no kick) → **Drop** → drums-only **Outro**.
 The section names show on the overview and on the waveform where each one starts.
 
-1. **Listen to each track from the start:** does it sound like house? Kick punchy, offbeat open hat, groovy bass?
+1. **Listen to each track from the start:** does each one sound like its style, and different from the others? Kick punchy, offbeat open hat, groovy bass?
    Anything harsh, too quiet, too loud, clicking or out of tune? Note the track, bar number and what you hear.
 2. **Phrasing:** click the overview just before each section line. Does the change land right on the section line, and
    do you hear a crash every 16 bars?
@@ -107,13 +114,13 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
 | `js/audio/deck.js` | One practice deck: plays a track faster or slower, PLAY/PAUSE, CUE (the CDJ way), the beat grid (BPM + bar 1), hot cues, loops, the jog wheel and SYNC. |
 | `js/audio/mixer.js` | The mixer: TRIM → HI/MID/LOW EQ (−26 to +6 dB) → CFX filter → channel fader → crossfader → master. |
 | `js/audio/analyze.js` | Works out the waveform, the BPM and where the beats are, from the sound itself. |
-| `js/audio/housetracks.js` | Makes the four built-in practice tracks in code: house tracks with real structure (intro, groove, breakdown, drop, outro), each part kept in one EQ band. No samples, no downloads. |
+| `js/audio/housetracks.js` | Makes the four built-in practice tracks in code, one per style of house (deep, disco, tech, piano), each with its own sounds, patterns and swing; real structure (intro, groove, breakdown, drop, outro), each part kept in one EQ band. No samples, no downloads. |
 | `js/audio/testbeats.js` | Makes simple practice beats and click tracks in code, so no copyrighted music is ever needed. |
 | `js/ui/deckstrip.js` | The deck strips: scrolling waveform with beat, bar and phrase lines, the whole-track overview, and the BPM tools. |
 | `tests/fake_controller_test.py` | Tests the controller drawing and Learn mode in a hidden Chrome with a pretend FLX4. |
 | `tests/practice_decks_test.py` | Tests the practice decks: BPM detection, loading files, the FLX4 controls, and the mixer's actual sound. |
 | `tests/practice_decks_stage2_test.py` | Tests hot cues, loops, the jog wheel and SYNC, including 32+ bars of SYNC rendered offline. |
-| `tests/practice_tracks_test.py` | Tests the practice tracks: BPM, key, length, sections on 8-bar phrases, drums-only intro and outro, no kick in the breakdown, and each EQ knob removing its part. |
+| `tests/practice_tracks_test.py` | Tests the practice tracks: BPM, key, style (and that the four really differ), length, sections on 8-bar phrases, drums-only intro and outro, no kick in the breakdown, and each EQ knob removing its part. |
 
 ### The key idea: a MIDI message is three numbers
 
@@ -163,7 +170,9 @@ just watches which names each control sends and remembers them.
 - **Practice tracks:** a track is a list of sections, each saying which layers play (kick, clap, hats,
   bass, chords...). Each layer has a 16-step pattern per bar, like a drum machine. Every sound is made
   once from sine waves, saw waves and noise, run through filters, then copied wherever the pattern
-  says, so a whole track takes under a second. Because the app places every beat itself, the beat grid
+  says, so a whole track takes about a second. Each style has its own "kit": the electric piano uses
+  FM (one sine wave wobbling another), the guitar is a plucked-string trick (noise fed round a short
+  loop), and the vocal sounds are a buzzy tone shaped like a mouth saying "ah" or "oh". Because the app places every beat itself, the beat grid
   is exact (bar 1 at 0.1 s) with no detection needed. Bass and chords "duck" on every kick (sidechain),
   which gives house its pumping feel. Bass is kept below ~300 Hz (LOW), chords and melody between
   ~450 Hz and ~3 kHz (MID), hats, claps and cymbals above ~1.5 kHz (HI).
