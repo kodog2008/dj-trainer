@@ -158,6 +158,11 @@ export function setPressed(id, on) {
 }
 
 // Lit, like a light on the FLX4 that stays on (SYNC on, looping, a hot cue saved on a pad).
+// Add or remove a class on a control (the tour uses it to outline controls).
+export function mark(id, cls, on) {
+  parts.get(id)?.g.classList.toggle(cls, on);
+}
+
 export function setLit(id, on) {
   parts.get(id)?.g.classList.toggle('lit', on);
 }

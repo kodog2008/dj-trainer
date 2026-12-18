@@ -41,6 +41,7 @@
     <button id="learn-all-btn" disabled>Learn all controls</button>
     <button id="learn-missing-btn" disabled>Learn missing controls</button>
     <button id="learn-pads-btn" disabled title="Learn the 16 pads again, in HOT CUE mode">Relearn pads</button>
+    <button id="tour-start-btn">Controller tour</button>
     <span class="spacer"></span>
     <button id="export-btn">Export profile</button>
     <label class="file-btn">Import profile<input id="import-input" type="file" accept=".json,application/json" hidden></label>
@@ -69,9 +70,45 @@
     </div>
   </section>
 
+  <!-- The controller tour: touch any control and a card explains it -->
+  <section id="tour" class="tour" aria-label="Controller tour">
+    <div id="tour-offer" class="tour-offer" hidden>
+      <span><strong>New to the FLX4?</strong> Take the controller tour: touch any control and the app explains
+        what it does, why DJs use it, and something to try.</span>
+      <button id="tour-offer-start" class="primary">Start the tour</button>
+      <button id="tour-offer-later" class="link">Not now</button>
+    </div>
+    <div id="tour-progress" class="tour-progress" hidden>
+      <div class="tour-head">
+        <strong>Controller tour</strong>
+        <span id="tour-count"></span>
+        <span class="spacer"></span>
+        <button id="tour-reset-btn" class="link">Start again</button>
+        <button id="tour-end-btn" class="small-btn">End the tour</button>
+      </div>
+      <p class="help">Touch each control on your FLX4. Purple outline = still to try, green = tried. Still to try:</p>
+      <div id="tour-left" class="tour-left"></div>
+      <p id="tour-finished" class="tour-finished" hidden>🎉 You've tried every control the trainer uses. Next: the lessons.</p>
+    </div>
+    <article id="tour-card" class="tour-card" hidden>
+      <div class="tour-card-head">
+        <span id="tour-card-control" class="tour-card-control"></span>
+        <span id="tour-card-tried" class="tour-card-tried" hidden>✓ tried</span>
+        <span class="spacer"></span>
+        <button id="tour-relearn" class="link" title="If this control doesn't work, learn it again">Learn this control again</button>
+        <button id="tour-close" class="link" aria-label="Close the card">✕</button>
+      </div>
+      <h3 id="tour-card-title"></h3>
+      <p><strong>What it does:</strong> <span id="tour-card-what"></span></p>
+      <p><strong>Why DJs use it:</strong> <span id="tour-card-why"></span></p>
+      <p class="tour-try"><strong>Try it:</strong> <span id="tour-card-try"></span></p>
+      <p id="tour-card-note" class="tour-card-note"></p>
+    </article>
+  </section>
+
   <main>
     <svg id="controller" role="img" aria-label="FLX4 layout: a live drawing of the controller"></svg>
-    <p class="note">Original diagram, not affiliated with Pioneer DJ. Click any control to learn it again.</p>
+    <p class="note">Original diagram, not affiliated with Pioneer DJ. Click any control to see what it does (and to learn it again).</p>
   </main>
 
   <section class="panels">

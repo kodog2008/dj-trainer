@@ -17,6 +17,7 @@ import { createEngine } from './audio/engine.js';
 import { createActions } from './actions.js';
 import { createDeckStrips } from './ui/deckstrip.js';
 import { formatBeats as formatFxBeats } from './audio/echo.js';
+import { createTour } from './tour.js';
 import {
   emptyProfile, loadProfile, saveProfile, clearProfile, isLearned, isNoMidi,
   buildLookup, isFinePart, exportProfile, importProfile,
@@ -128,6 +129,7 @@ function onMidiMessage(msg) {
   const control = CONTROLS_BY_ID[id];
   markSeen(id);
   diagram.flash(id);
+  tour.touched(id); // the controller tour explains it (only while the tour is on)
 
   // Turn the message into a simple event, show it on the drawing, and act on it.
   if (control.type === 'switch3') {
@@ -411,9 +413,13 @@ if (engine.canChooseOutput) {
 
 // ---------- Start up ----------
 // Clicking a control on the drawing learns just that one again.
-diagram.drawController($('controller'), CONTROLS, (id) => {
-  if ($('learn-all-btn').disabled) return; // not connected yet
-  learner.start([id]);
+// Clicking a control on the drawing shows its card (what it does, why DJs use it).
+// The card has a "Learn this control again" button.
+diagram.drawController($('controller'), CONTROLS, (id) => tour.clicked(id));
+const tour = createTour({
+  diagram,
+  canRelearn: () => !$('learn-all-btn').disabled, // only once the controller is connected
+  onRelearn: (id) => learner.start([id]),
 });
 applyProfile();
 

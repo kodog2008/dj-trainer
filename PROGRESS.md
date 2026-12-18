@@ -30,10 +30,12 @@ A running record of how DJ Trainer was built, for my Claude Corps application (C
 | # | Milestone | Status | Date done |
 |---|---|---|---|
 | 1 | Live controller mirror | Done, live | Dec 13, 2026 |
-| 2 | Practice decks v1 (the trainer plays the music) | In progress: stages 1 and 2 built and checked on the FLX4; stage 3 built: practice tracks (4 styles, they sound better) and Echo (needs the FLX4 check) | |
-| 3 | Grading and progress | Not started | |
-| 4 | AI coach | Not started | |
-| 5 | Song-based transitions | Not started | |
+| 2 | Practice decks v1 (the trainer plays the music) | Done: all 3 stages built and checked on my FLX4 (decks, mixer, hot cues, loops, jog, SYNC, 4 practice tracks, Echo) | Dec 18, 2026 |
+| 3 | Controller tour and lessons | In progress: controller tour built (needs my FLX4 check); lessons not started | |
+| 4 | Grading, progress and more effects | Not started | |
+| 4b | Coach over rekordbox (for Spotify users) | Not started (planned mid-January) | |
+| 5 | AI coach | Not started | |
+| 6 | Playground (song-based transitions) | Not started | |
 
 ## Numbers
 
@@ -75,7 +77,7 @@ The best material for the "time you used AI to get something real done" answer a
 
 ## Log
 
-### Dec 18, 2026: 26 new controls learned, stages 1 and 2 working on my FLX4, Spotify finding, practice tracks, Echo
+### Dec 18, 2026: 26 new controls learned, practice decks finished and checked on my FLX4, Spotify finding, practice tracks, Echo, controller tour
 
 **What I did**
 - Tested on my FLX4 from the live site with rekordbox closed: learned the 26 new controls, then went through the practice decks check (loading, BPM and bar 1, PLAY, CUE, tempo, the whole mixer). Everything works.
@@ -126,6 +128,16 @@ The best material for the "time you used AI to get something real done" answer a
   - A line under the decks shows the settings, for example "1 beat (492 ms at 122.0 BPM) · channel 1 · level 50% · ON".
 - New test `tests/echo_test.py`: 28 checks, all passing. It renders clicks with Echo offline: the echoes land within 0.2 ms of the beat at every length (1/4 to 4 beats) and after a tempo change. It also checks LEVEL, the channel switch, OFF, echo out, and the FLX4 controls. All the other test files still pass.
 
+- Tried Echo on my FLX4: it works. That finishes **Milestone 2** (practice decks): all three stages built and checked on my controller.
+- Started **Milestone 3** with the **controller tour**, the first thing a new user does:
+  - Touch any control on the FLX4 and a card explains it: what it does, why DJs use it, and something to try ("During a track's groove, turn LOW fully left: the kick and bass disappear").
+  - 32 cards cover all 77 controls (deck 1's and deck 2's PLAY share one, all 16 pads share one). 23 are for controls the trainer uses. The other 9 (like MIC LEVEL or LOAD) say honestly that the trainer doesn't use them yet.
+  - While the tour is on, each control I touch on my FLX4 counts as tried. A purple outline on the drawing shows what's left, it turns green once tried, and a list of buttons shows what's still to try. Progress is saved, so the tour picks up where I left off.
+  - Clicking a control on the drawing shows its card too, but only touching the real FLX4 counts, because the point is learning where things are on the controller.
+  - New visitors are offered the tour; "Not now" hides the offer, and the Controller tour button is always there.
+  - Clicking a control used to relearn it straight away. Now it shows the card, which has a "Learn this control again" button.
+- New test `tests/tour_test.py`: 26 checks, all passing. All six test files pass.
+
 **What I learned (practice tracks):** a track can be built like a drum machine: a pattern of 16 steps per bar for each sound, and a list of sections saying which sounds play. An EQ knob isn't a wall: the MID knob is one wide filter, so the chords had to sit higher (G4 to F#5) for MID to remove them clearly.
 
 **What I learned (sound):** what makes styles of house different is mostly the sounds and the groove (swing, how hard it pumps, what plays between the kicks), not the chords. Synths can copy real instruments with tricks: FM for an electric piano, a plucked-string loop for a guitar, mouth-shaped filters for a voice. And "sounds too similar" can be measured, so we could prove the fix worked.
@@ -134,7 +146,9 @@ The best material for the "time you used AI to get something real done" answer a
 
 **What I learned (product):** check how real beginners actually get their music before building around it. A feature that depends on files they don't have won't get used.
 
-**Next:** Try Echo on the FLX4 (README, "Echo check"), starting with the channel switch: check the screen says 1, 2 and 1&2 in the same order as the switch. Then Milestone 3: the controller tour and the first lessons.
+**What I learned (tour):** writing for a beginner means saying what a control does in *this* app, and being honest when it does nothing yet. A card that says "Not in the trainer yet" is better than one that leaves you wondering why nothing happened.
+
+**Next:** Take the controller tour on my FLX4 (README, "Controller tour check") and note any card that's wrong, unclear or too long. Then Lesson 1: prep a track with hot cues.
 
 ### Dec 13, 2026: Idea to live app in one evening
 

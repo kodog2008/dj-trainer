@@ -226,6 +226,11 @@ def main():
         check(all(after["controls"][cid] == before["controls"][cid] for cid in old_ids), "all 51 old controls kept exactly as saved")
         check(not page.is_visible("#new-controls"), "notice goes away once the new controls are learned")
 
+        # Relearn one control: click it on the drawing, then "Learn this control again" on its card.
+        def relearn(cid):
+            page.click(f'[data-id="{cid}"]')
+            page.click("#tour-relearn")
+
         # ---- 5a. Bug: jog edge leaking into Deck 2 Cue ----
         cue2 = index["d2.cue"]
         profile = saved()
@@ -233,10 +238,10 @@ def main():
         store(profile)
         page.reload()
         connect()
-        page.click('[data-id="d2.jog"]')
+        relearn("d2.jog")
         send_all(messages_for(controls[jog2], jog2))  # top step
         page.click("#learn-skip-btn")  # edge step skipped
-        page.click('[data-id="d2.cue"]')
+        relearn("d2.cue")
         send_all(second_step(controls[jog2], jog2), wait=10)  # edge still turning
         check("can't be this button" in page.inner_text("#learn-last"), "Cue step explains why it refused 63/65")
         send_all(messages_for(controls[cue2], cue2))  # then the real Cue press
@@ -253,7 +258,7 @@ def main():
         connect()
         send(second_step(controls[jog2], jog2)[0])
         check("pressed" in classes("d2.cue"), "(setup) the broken profile lights Cue from the jog edge")
-        page.click('[data-id="d2.jog"]')
+        relearn("d2.jog")
         send_all(messages_for(controls[jog2], jog2))
         send_all(second_step(controls[jog2], jog2))
         profile = saved()
@@ -262,7 +267,7 @@ def main():
         check("pressed" not in classes("d2.cue"), "Cue is no longer lit")
         send([0x90 + numbers(cue2)[0], numbers(cue2)[1], 127])
         check("pressed" in classes("d2.cue"), "(setup) Cue held down is lit")
-        page.click('[data-id="d2.cue"]')
+        relearn("d2.cue")
         send_all([[0x90 + numbers(cue2)[0], numbers(cue2)[1], 127]])
         check("pressed" not in classes("d2.cue"), "relearned Cue is reset (not stuck lit)")
 

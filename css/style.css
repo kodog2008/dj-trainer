@@ -22,7 +22,7 @@ body {
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-header, .toolbar, main, .panels, .learn-bar, .new-controls, .notes, .decks, .fx-bar {
+header, .toolbar, main, .panels, .learn-bar, .new-controls, .notes, .decks, .fx-bar, .tour {
   max-width: 1240px;
   margin: 0 auto;
   padding: 0 20px;
@@ -213,3 +213,31 @@ main { margin-top: 16px; }
 .deck-strip .wave { height: 96px; }
 .deck-strip .overview { height: 28px; margin-top: 4px; cursor: pointer; }
 .deck-strip.setting-bar1 .wave { cursor: crosshair; outline: 2px dashed var(--accent); }
+
+/* ---------- Controller tour ---------- */
+.tour { display: grid; gap: 12px; margin-top: 12px; align-items: start; }
+.tour.touring { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.tour:not(:has(> :not([hidden]))) { margin-top: 0; }
+.tour-offer { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px;
+  background: #102430; border: 1px solid #1f5c78; }
+.tour-offer[hidden], .tour-progress[hidden], .tour-card[hidden] { display: none; }
+.tour-progress { padding: 10px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--panel-edge); }
+.tour-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 6px; }
+#tour-count { white-space: nowrap; color: var(--muted); font-size: 14px; }
+.tour-left { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 2px 9px; font-size: 12px; border-radius: 999px; }
+.tour-finished { margin: 8px 0 0; color: var(--good); font-weight: 600; }
+.tour-card { padding: 12px 16px; border-radius: 10px; background: #13202a; border: 1px solid var(--accent); }
+.tour-card.not-core { border-color: var(--panel-edge); background: var(--panel); }
+.tour-card h3 { margin: 4px 0 8px; font-size: 18px; }
+.tour-card p { margin: 4px 0; font-size: 14px; }
+.tour-card-head { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
+.tour-card-tried { color: var(--good); font-weight: 600; }
+.tour-try { color: #bfefff; }
+.tour-card-note { color: #f3dfa8; }
+.tour-card-note[hidden] { display: none; }
+/* On the drawing: still to try (purple), tried (green), the card being shown (thick blue).
+   (Dashed already means "not learned yet", so the tour doesn't use dashes.) */
+.control.tour-todo .face, .control.tour-todo .track { stroke: #9d8cff; stroke-width: 2; }
+.control.tour-done .face { stroke: var(--good); }
+.control.tour-current .face, .control.tour-current .track { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; }
