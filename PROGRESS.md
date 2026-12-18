@@ -31,7 +31,7 @@ A running record of how DJ Trainer was built, for my Claude Corps application (C
 |---|---|---|---|
 | 1 | Live controller mirror | Done, live | Dec 13, 2026 |
 | 2 | Practice decks v1 (the trainer plays the music) | Done: all 3 stages built and checked on my FLX4 (decks, mixer, hot cues, loops, jog, SYNC, 4 practice tracks, Echo) | Dec 18, 2026 |
-| 3 | Controller tour and lessons | In progress: controller tour built (needs my FLX4 check); lessons not started | |
+| 3 | Controller tour and lessons | In progress: first controller tour built (I don't like it; a different one later); Lesson 1 built (needs my FLX4 check) | |
 | 4 | Grading, progress and more effects | Not started | |
 | 4b | Coach over rekordbox (for Spotify users) | Not started (planned mid-January) | |
 | 5 | AI coach | Not started | |
@@ -44,7 +44,7 @@ Update these as they change. Real numbers make the application stronger.
 | What | Count |
 |---|---|
 | Controls working on the FLX4 | All 77: the 26 new ones learned Dec 18, and I found everything working |
-| Lessons built | 0 of 6 |
+| Lessons built | 1 of 7 (Lesson 1, not yet tried on my FLX4) |
 | Bugs found and fixed | 3 |
 | People who have tried it | 0 |
 | Pieces of feedback received | 0 |
@@ -61,6 +61,7 @@ The best material for the "time you used AI to get something real done" answer a
 | Dec 13 | The on-screen controller didn't look like the real FLX4, which would confuse beginners. | I compared it with my controller. | I sent Claude a photo of my FLX4 and listed where each control is. Claude measured positions from the photo, redrew it (still an original drawing, no logos), and added 26 controls. My saved setup was kept, so I only had to learn the new ones. Knobs that send no MIDI are shown as labels only. | A photo plus a clear list beats describing a layout in words. Plan for upgrades: changing the app shouldn't make users redo their setup. |
 | Dec 18 | The hot cue pads on the right (deck 2) did nothing; the left ones worked. | Testing stage 2 on my FLX4. Claude asked me to check the MIDI log, which said "(not learned)". | Each deck has its own pad mode, and each mode sends different messages, so deck 2's pads had been learned in another mode on Dec 13. Claude added a "Relearn pads" button and a clearer hint (press HOT CUE on that deck first), plus a test that replays the bug. | The MIDI log finds the cause faster than guessing: "(not learned)" pointed straight at the setup, not the hot cue code. |
 | Dec 18 | I couldn't make the beat go backwards with the jog wheel while a track was playing. | Testing stage 2 on my FLX4. | I asked for it to work like rekordbox's vinyl mode. Claude found that Chrome can't play sound backwards (a backwards speed just freezes it), so the first time a track is scratched the app makes a reversed copy, and going backwards plays that copy from the matching spot. Touching the top stops the track, turning it follows my hand with sound, and letting go plays on. | How scratching works on a computer, and that "the browser can't do it" usually has a workaround. |
+| Dec 18 | Sitting exactly on bar 65, the lesson said "You're at bar 64, beat 4". | The new Lesson 1 test (it failed every time after the first run). | Claude worked out that the computer calculated the position as beat 255.9999 instead of 256 (tiny rounding in decimal maths), and rounding down gave the beat before. It now allows for that tiny error. | Computers can't store most decimals exactly, so "exactly on the beat" needs a little tolerance. |
 | Dec 18 | The echoes drifted off the beat: each repeat came 2.9 ms later than it should. | The first offline render of Echo, before the test was even written: the first echo was on time, then 0.503 s, 0.503 s... instead of 0.5. | Claude worked out that Chrome adds one 128-sample block (2.9 ms) every time sound goes round a feedback loop. It rebuilt Echo as 10 separate delayed copies (no loop), so every echo is exactly on the beat, and the test checks them to within 0.2 ms. | Check timing by measuring it. 2.9 ms is too small to hear once, but after 8 repeats it's 23 ms off the beat. |
 | Dec 18 | The four practice tracks sounded way too similar. | I listened to them on my MacBook. | Claude measured it first: a rhythm "fingerprint" (how loud each 16th step is in the lows, mids and highs) matched 0.98 to 0.999 between tracks. It rebuilt each as its own style of house (deep, disco, tech, piano) with its own sounds and groove, and added the fingerprint to the test: now 0.81 to 0.95. | Measure a fuzzy problem like "too similar" so you can tell when it's fixed. The ear still decides. |
 | Dec 18 | Turning MID fully down only took the chords down 10 dB, and LOW also took 3 to 4 dB off them, so MID didn't clearly remove them. | The new practice tracks test plays each part through the app's mixer with each EQ knob down. | Claude worked out that the chords' lowest notes (around 330 Hz) sat where the LOW and MID knobs overlap. It moved the chords up (G4 to F#5) and cut everything below 450 Hz. MID now takes them down 12 to 14 dB, and LOW under 3 dB. | An EQ knob isn't a wall between sounds. Each part has to be written to sit in its own band. |
@@ -77,7 +78,7 @@ The best material for the "time you used AI to get something real done" answer a
 
 ## Log
 
-### Dec 18, 2026: 26 new controls learned, practice decks finished and checked on my FLX4, Spotify finding, practice tracks, Echo, controller tour
+### Dec 18, 2026: 26 new controls learned, practice decks finished and checked on my FLX4, Spotify finding, practice tracks, Echo, controller tour, Lesson 1
 
 **What I did**
 - Tested on my FLX4 from the live site with rekordbox closed: learned the 26 new controls, then went through the practice decks check (loading, BPM and bar 1, PLAY, CUE, tempo, the whole mixer). Everything works.
@@ -138,6 +139,16 @@ The best material for the "time you used AI to get something real done" answer a
   - Clicking a control used to relearn it straight away. Now it shows the card, which has a "Learn this control again" button.
 - New test `tests/tour_test.py`: 26 checks, all passing. All six test files pass.
 
+- Looked at the controller tour: I don't like it. We'll make a different tour later. It stays in the app for now, but nothing new builds on it.
+- Built **Lesson 1: Prep your track with hot cues**, and the lesson runner that every lesson will use:
+  - **Lessons** list at the top: Lesson 1, plus 2 to 7 marked "soon".
+  - **Intro:** what you'll learn, why it matters, what you need, and a setup check that ticks itself off as you fix things (FLX4 connected, pads learned, channel 1 fader up, crossfader not all the way to deck 2).
+  - **Watch it first:** the trainer plays the start of each part of Night Shift (intro, groove, breakdown, drop, outro) and lights the pad that goes there, so you hear what changes.
+  - **Your turn:** set pads 1 to 5 on the first beat of each part. A purple line on the waveform shows where, a countdown runs as the track plays towards it ("Groove in 3"), and the step list ticks off. A wrong press is explained ("Pad 2 landed on bar 32, beat 4: 1 beat early. Hold SHIFT and press pad 2 to delete it"). Then jump to the drop with pad 4 while playing.
+  - **Results:** how many hot cues were right first time, and the one thing to fix (pressing early, late, or a whole bar out). Saved, so the list shows ✓.
+  - The lesson itself is a small data file (which pad goes on which section, and the words), so the next lessons are mostly writing data.
+- New test `tests/lesson1_test.py`: 33 checks, all passing, making a beginner's mistakes on purpose (a beat early, a bar late, the wrong pad). It found one bug: sitting exactly on bar 65 showed as "bar 64, beat 4", because the computer worked out the beat as 255.9999. Fixed. All seven test files pass.
+
 **What I learned (practice tracks):** a track can be built like a drum machine: a pattern of 16 steps per bar for each sound, and a list of sections saying which sounds play. An EQ knob isn't a wall: the MID knob is one wide filter, so the chords had to sit higher (G4 to F#5) for MID to remove them clearly.
 
 **What I learned (sound):** what makes styles of house different is mostly the sounds and the groove (swing, how hard it pumps, what plays between the kicks), not the chords. Synths can copy real instruments with tricks: FM for an electric piano, a plucked-string loop for a guitar, mouth-shaped filters for a voice. And "sounds too similar" can be measured, so we could prove the fix worked.
@@ -148,7 +159,9 @@ The best material for the "time you used AI to get something real done" answer a
 
 **What I learned (tour):** writing for a beginner means saying what a control does in *this* app, and being honest when it does nothing yet. A card that says "Not in the trainer yet" is better than one that leaves you wondering why nothing happened.
 
-**Next:** Take the controller tour on my FLX4 (README, "Controller tour check") and note any card that's wrong, unclear or too long. Then Lesson 1: prep a track with hot cues.
+**What I learned (lessons):** a lesson is mostly data (the steps and the words) plus one runner that shows it and checks it, so each new lesson is much less work than the first. Good feedback says exactly what happened and what to do next ("1 beat early, delete it with SHIFT + pad 2").
+
+**Next:** Do Lesson 1 on my FLX4 (README, "Lesson 1 check") and say what's confusing or too wordy. Then Lesson 2: counting phrases.
 
 ### Dec 13, 2026: Idea to live app in one evening
 

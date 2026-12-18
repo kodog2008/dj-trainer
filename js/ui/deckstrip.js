@@ -294,6 +294,21 @@ function buildStrip(container, engine, deck, onError) {
       }
     }
 
+    // Lesson guides: a purple dashed line where the lesson wants you to do something.
+    g.font = `bold ${10 * px}px system-ui`;
+    g.textAlign = 'left';
+    for (const guide of deck.guides) {
+      const x = xOf(guide.time);
+      if (x < -200 * px || x > W + 20 * px) continue;
+      g.fillStyle = '#9d8cff';
+      for (let y = 0; y < H; y += 8 * px) g.fillRect(x - px, y, 2 * px, 5 * px);
+      const w = g.measureText(guide.label).width;
+      g.fillStyle = 'rgba(11,13,17,0.85)'; // a dark box behind the label, so it's readable
+      g.fillRect(x + 2 * px, H - 31 * px, w + 6 * px, 15 * px);
+      g.fillStyle = '#c9c0ff';
+      g.fillText(guide.label, x + 5 * px, H - 20 * px);
+    }
+
     // Cue point: an orange triangle at the bottom.
     const cueX = W / 2 + (deck.cuePoint - pos) / perPixel;
     if (cueX >= 0 && cueX <= W) {
@@ -346,6 +361,8 @@ function buildStrip(container, engine, deck, onError) {
     }
     g.fillStyle = '#3ecf8e';
     for (const t of deck.hotCues) if (t !== null) g.fillRect((t / deck.duration) * W, 0, devicePixelRatio, H);
+    g.fillStyle = '#9d8cff';
+    for (const guide of deck.guides) g.fillRect((guide.time / deck.duration) * W - devicePixelRatio, 0, 2 * devicePixelRatio, H);
     g.fillStyle = '#ffb020';
     g.fillRect((deck.cuePoint / deck.duration) * W - devicePixelRatio, 0, 2 * devicePixelRatio, H);
     g.fillStyle = '#ffffff';

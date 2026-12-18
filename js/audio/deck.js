@@ -41,6 +41,8 @@ export class Deck {
     this.output = output; // where this deck's sound goes (its mixer channel)
     this.number = number;
     this.listeners = new Set();
+    this.eventListeners = new Set(); // told about things the DJ did (for the lessons)
+    this.guides = []; // purple lines a lesson draws on the waveform: { time, label }
     this.tempoPct = 0; // tempo slider, in percent (+10 = 10% faster)
     this.tempoRange = 10; // the slider covers −10% to +10%, like rekordbox's default
     this.nudge = 0; // a small temporary speed change from the jog wheel
@@ -249,8 +251,10 @@ export class Deck {
     if (saved === null) {
       this.hotCues[i] = this.nearestBeat(pos);
       this._changed();
+      this._event({ type: 'hotCueSet', pad: i + 1, time: this.hotCues[i] });
       return;
     }
+    this._event({ type: 'hotCueJump', pad: i + 1, playing: this.playing });
     if (this.playing) {
       // "Quantize": if we're 0.3 beats past a beat now, land 0.3 beats past the hot cue,
       // so the music carries on in time instead of stumbling.
@@ -270,8 +274,10 @@ export class Deck {
   }
 
   deleteHotCue(i) {
+    const had = this.hotCues[i] !== null;
     this.hotCues[i] = null;
     this._changed();
+    if (had) this._event({ type: 'hotCueDelete', pad: i + 1 });
   }
 
   // ---------- Loops ----------
@@ -603,5 +609,15 @@ export class Deck {
 
   _changed() {
     for (const listener of this.listeners) listener(this);
+  }
+
+  // Things the DJ did, like "set hot cue 2" (the lessons check these).
+  onEvent(listener) {
+    this.eventListeners.add(listener);
+    return () => this.eventListeners.delete(listener); // call this to stop listening
+  }
+
+  _event(event) {
+    for (const listener of this.eventListeners) listener(event, this);
   }
 }

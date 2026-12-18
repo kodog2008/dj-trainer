@@ -12,8 +12,8 @@ instead of running next to rekordbox. Milestone 2 (practice decks v1) was built 
 2. **Done:** hot cues, loops, jog wheel (with scratching), SYNC. Both stages checked on the real FLX4.
 3. **Done:** built-in practice tracks (four styles of house) and the Echo effect (BEAT FX).
 
-**Milestone 3 (started Dec 18):** the **controller tour** is built: touch any control and a card explains
-what it does, why DJs use it, and something to try. The lessons come next.
+**Milestone 3 (started Dec 18):** a first **controller tour** (to be replaced by a better one later) and
+**Lesson 1: Prep your track with hot cues** are built. Lessons 2 to 7 come next.
 
 **Music (Dec 18):** most beginners mix Spotify songs inside rekordbox, which this app can't play
 (Spotify's rules ban mixing its songs). So the app makes its own **practice tracks**, and both decks
@@ -76,6 +76,17 @@ The section names show on the overview and on the waveform where each one starts
 3. **EQs:** in the Groove or Drop, turn each EQ fully down: **LOW** should take away the kick and bass,
    **MID** the chords and melody, **HI** the hats, claps and cymbals. Which ones don't feel clear enough?
 4. **Mix two:** play Night Shift's outro and bring in Copper Lines' intro with SYNC. Swap the bass with the LOW knobs.
+
+## Lesson 1 check (with the real FLX4)
+
+1. Under **Lessons**, press **1. Prep your track with hot cues**. Night Shift loads on deck 1.
+2. Read the intro. The setup check should tick itself off; press HOT CUE on deck 1 for the pads.
+3. Press **Watch it first**: it plays the start of each part (intro, groove, breakdown, drop, outro) and
+   lights the pad that goes there. Does each change come right on its line?
+4. Press **Start** and do it for real: pad 1 on bar 1, then pads 2 to 5 at the groove, breakdown, drop and outro.
+   Try it while the track plays, using the countdown ("Groove in 3..."), and once by pausing and using the jog.
+5. Make a mistake on purpose (press a pad a beat early): does the message make sense? Delete it with SHIFT + pad.
+6. Finish with the jump to the drop. Is the results screen useful? Is anything confusing or too wordy?
 
 ## Controller tour check (with the real FLX4)
 
@@ -145,6 +156,9 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
 | `js/audio/mixer.js` | The mixer: TRIM → HI/MID/LOW EQ (−26 to +6 dB) → CFX filter → channel fader → crossfader → master. |
 | `js/audio/analyze.js` | Works out the waveform, the BPM and where the beats are, from the sound itself. |
 | `js/audio/housetracks.js` | Makes the four built-in practice tracks in code, one per style of house (deep, disco, tech, piano), each with its own sounds, patterns and swing; real structure (intro, groove, breakdown, drop, outro), each part kept in one EQ band. No samples, no downloads. |
+| `js/lessons/lesson1.js` | Lesson 1 as data: what, why, what you need, which track, and the steps (which pad goes on which section). |
+| `js/lessons/runner.js` | Runs a lesson: intro and setup check, "Watch it first", your turn (step list, countdown, feedback), and results. Checks each hot cue against the bar its section starts on. |
+| `js/lessons/index.js` | The list of lessons (and the ones coming soon). |
 | `js/cards.js` | The controller tour's cards: for each control, what it does, why DJs use it, and something to try. Lessons will reuse them. |
 | `js/tour.js` | The controller tour: shows a card when you touch or click a control, counts what you've tried on the FLX4, and outlines what's left. |
 | `js/audio/echo.js` | Beat FX: Echo, locked to the beat. BEAT ◀ ▶ sets 1/4 to 4 beats, LEVEL/DEPTH the volume and length, the channel switch which deck is echoed. |
@@ -153,6 +167,7 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
 | `tests/fake_controller_test.py` | Tests the controller drawing and Learn mode in a hidden Chrome with a pretend FLX4. |
 | `tests/practice_decks_test.py` | Tests the practice decks: BPM detection, loading files, the FLX4 controls, and the mixer's actual sound. |
 | `tests/practice_decks_stage2_test.py` | Tests hot cues, loops, the jog wheel and SYNC, including 32+ bars of SYNC rendered offline. |
+| `tests/lesson1_test.py` | Tests Lesson 1 with a pretend FLX4, making beginner mistakes (a beat early, a bar late, the wrong pad). |
 | `tests/tour_test.py` | Tests the controller tour: every control has a card, touching counts, clicking doesn't, progress is saved, and "Learn this control again" works. |
 | `tests/echo_test.py` | Tests Echo: echoes rendered offline land exactly on the beat at every length and tempo; LEVEL, channel switch, OFF and "echo out"; and the FLX4's BEAT FX controls. |
 | `tests/practice_tracks_test.py` | Tests the practice tracks: BPM, key, style (and that the four really differ), length, sections on 8-bar phrases, drums-only intro and outro, no kick in the breakdown, and each EQ knob removing its part. |
@@ -231,4 +246,5 @@ python3 tests/practice_decks_stage2_test.py
 python3 tests/practice_tracks_test.py
 python3 tests/echo_test.py
 python3 tests/tour_test.py
+python3 tests/lesson1_test.py
 ```

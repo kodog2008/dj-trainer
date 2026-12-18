@@ -18,6 +18,7 @@ import { createActions } from './actions.js';
 import { createDeckStrips } from './ui/deckstrip.js';
 import { formatBeats as formatFxBeats } from './audio/echo.js';
 import { createTour } from './tour.js';
+import { createLessons } from './lessons/runner.js';
 import {
   emptyProfile, loadProfile, saveProfile, clearProfile, isLearned, isNoMidi,
   buildLookup, isFinePart, exportProfile, importProfile,
@@ -67,7 +68,14 @@ function showFx(fx) {
 }
 engine.fx.onChange(showFx);
 showFx(engine.fx);
-window.djTrainer = { engine }; // lets the tests (and curious people) look inside
+const lessons = createLessons({
+  engine,
+  strips,
+  diagram,
+  isConnected: () => !$('learn-all-btn').disabled, // the Learn buttons switch on once connected
+  padsLearned: (deck) => [1, 2, 3, 4, 5, 6, 7, 8].every((k) => isLearned(profile, `d${deck}.pad${k}`)),
+});
+window.djTrainer = { engine, lessons }; // lets the tests (and curious people) look inside
 
 // Controls still to learn: not learned yet, and not found to send nothing.
 const missingIds = () => CONTROLS.filter((c) => !isLearned(profile, c.id) && !isNoMidi(profile, c.id)).map((c) => c.id);
