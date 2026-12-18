@@ -1,86 +1,156 @@
 # DJ Trainer: Project Plan
 
-This file (CLAUDE.md) describes the project for Claude Code, which reads it automatically at the start of every session. Keep it in the top folder of the project. Update it when decisions change.
+This file (CLAUDE.md) describes the project for Claude Code, which reads it automatically at the start of every session. Keep it in the top folder of the project. Update it when decisions change. The session-by-session log lives in PROGRESS.md.
+
+## Status
+
+- **Dec 13, 2026: Milestone 1 done and live** at https://dj-trainer-sigma.vercel.app. Code on GitHub at https://github.com/kodog2008/dj-trainer (private for now; make public before applying). Commits use GitHub's private no-reply email. CLAUDE.md, PROGRESS.md and the test files are kept off the live site with .vercelignore.
+- Built with plain HTML, CSS and JavaScript, no framework. Learn mode with Back, Skip and click-to-relearn; the jog wheel and browse knob are learned in two steps. The setup is saved in the browser and can be exported/imported as a file. Live drawing, a "working" checklist and a raw MIDI message log.
+- **Tested on the real FLX4 from the live site:** the original 51 controls all work, and the app works with rekordbox open and playing audio.
+- **Bugs found in real-hardware testing, now fixed:** (1) Deck 2's jog wheel edge (CC 33 ch 2, values 63/65) was learned as Deck 2 Cue, because learn mode's 3-second window closed between the top and edge messages. Fixed with two-step jog learning, and buttons now refuse in-between values. (2) Deck 2 CUE stayed lit after relearning; relearned controls now reset their display. The pretend-controller test replays both bugs.
+- **Layout redo done (Dec 13):** the drawing matches the real FLX4 (owner confirmed every button is in the right place). 26 controls added (77 total). **The 26 new controls haven't been learned on the real FLX4 yet.**
+- **Big decision (Dec 13): the trainer plays the music itself, using built-in "practice decks."** See "Why practice decks" below.
+- **Practice decks stage 1 done (Dec 13), not yet tried on the real FLX4:** load your own music file (stays on your computer) or a practice beat the app generates; automatic BPM and beat grid with manual fixes (bar 1 now within 1 ms on house beats, down from up to 85 ms); scrolling waveforms with phrase lines; PLAY, CUE and tempo slider; full mixer (trim, EQ, filter, channel faders, crossfader). The practice decks test checks 41 things and passes. Testing steps are in the README under "Practice decks check."
+- **Setup:** code is written in Claude Code on the Mac Studio (~/Desktop/dj-trainer); DJing and testing happen on the MacBook with the FLX4, from the Vercel link. Courses (AI Fluency, Claude 101) completed.
 
 ## What this is
 
-A free web app that teaches beginner DJs how to perform transitions on their controller. It shows the controller on screen, lights up which control to touch and when, watches what the user actually does, and grades the transition. An AI coach explains each step and gives feedback after every attempt.
+A free web app that teaches beginner DJs how to perform transitions on their controller. It has two practice decks that play the user's own music files, shows both tracks with waveforms above a drawing of the controller, tells the user which control to touch and when, watches what they actually do, and grades the transition. An AI coach explains each step and gives feedback. A Playground mode suggests songs that mix well with a song you like and teaches you a transition between them.
 
 Built by a DJ with a few months' experience who kept having to learn transitions from YouTube videos that never showed which buttons to press, or when. It's also a portfolio project for the Claude Corps fellowship application (deadline February 28, 2027).
 
 ## Who it's for
 
 - Beginner DJs, mostly playing house music.
-- First controller: Pioneer DDJ-FLX4, on a Mac, with rekordbox.
+- First controller: Pioneer DDJ-FLX4, on a Mac. The owner normally DJs in rekordbox.
 - Testers will be found through social media (TikTok, Instagram, r/Beatmatch, r/DJs).
+
+## Why practice decks (decided Dec 13)
+
+The owner found it hard to keep rekordbox and the trainer open together. Rekordbox has no official way to share what it's playing, so the trainer can't link to it. Options compared:
+
+1. **Practice decks (chosen):** the trainer plays the music. One window, real waveforms, exact beat timing (so grading is accurate), teaching tricks rekordbox can't do, the strongest demo, and easy for testers. Costs: effects sound close to rekordbox's but not identical, more to build first, no headphone cueing at first.
+2. **Coach over rekordbox:** real rekordbox sound, less to build, but timing is a guess (typed BPM, pressing PLAY on bar 1), no waveforms, harder for testers.
+3. **Both:** too much to build and test before February.
+
+Plan: build practice decks now. "Coach over rekordbox" (a small always-on-top Chrome window over rekordbox, using a typed-BPM beat clock) is an optional extra if time allows.
 
 ## How it works (the plain-words version)
 
 1. Every time you move a knob, fader or button on the FLX4, it sends a small message called MIDI to the computer.
-2. Chrome can read those MIDI messages inside a web page (this is called the Web MIDI API).
-3. On a Mac, rekordbox and the web page can both listen to the controller at once. The user mixes in rekordbox as normal, with real audio, while the app watches.
-4. Each lesson is a timeline of steps ("on bar 17, start cutting the bass on deck 1"). The app compares the user's real moves to that timeline and scores them.
-5. The AI coach (Claude) turns the score into plain advice for the next attempt.
+2. Chrome can read those MIDI messages inside a web page (the Web MIDI API).
+3. Chrome also has a built-in sound engine (the Web Audio API). The trainer uses it to play two songs, and the FLX4 controls them: PLAY, CUE, EQ, faders, effects.
+4. The user's songs are read from their own computer inside the browser. They are never uploaded anywhere.
+5. Because the trainer plays the music, it knows exactly where every beat and bar is. Each lesson is a timeline of steps ("on bar 17, swap the bass"), and the app compares the user's real moves to it.
+6. The AI coach (Claude) turns the score into plain advice for the next attempt.
+7. Close rekordbox while practicing, so both programs don't react to the controller at once.
+
+## Design: what the user sees
+
+- **Top:** two deck strips, one per deck, with track name, BPM, time, a scrolling waveform with beat and bar lines and 8/16-bar phrase markers, and an overview waveform of the whole track.
+- **Below:** the controller drawing, laid out like the real FLX4, with coaching on top of it.
+- **Controller tour (first thing a new user does):** touch any control on the FLX4, or click it on the drawing, and a short card explains what it does and why DJs use it, plus a "Try it" line. Lessons reuse these cards (an ⓘ on each step).
+- **Two modes:**
+  - **Learning mode:** the lessons.
+  - **Playground mode:** pick a song you like, get suggested songs that mix well with it, get a suggested transition point and technique, and practice it. Free mixing also works.
+- **How a lesson runs:** lesson card (what, why, what you need) → setup check (the app ticks off SYNC on, LOW down and so on as it sees them) → watch it first (the drawing performs the transition by itself) → your turn → results (score and the one thing to fix).
+- **During "your turn":** bar and beat counter; the move's bar shaded on the waveform; a "Next" card with a beat countdown; knobs show a faint needle for the goal and a solid needle for the real position, turning green when they match; a step list that ticks off.
+- **Three levels per lesson:** Guided → Hints only → Test (no help, graded). Passing Test is "proficient."
+- **Sound:** spoken cues and a beat click are on/off settings. The on-screen countdown always shows.
 
 ## Technical choices
 
 - A web app that runs in Chrome or Edge (Safari does not support Web MIDI).
 - Keep the code simple and well commented. The owner is not a programmer and must be able to explain how each part works in an interview.
-- Code lives on GitHub. The site is hosted for free on Vercel.
+- Code lives on GitHub. The site is hosted for free on Vercel and redeploys automatically on every push.
 - Saved progress is stored in the browser at first (no user accounts needed for version 1).
 - The Claude API key must never be in the web page's code. AI calls go through a small server function on Vercel that holds the key. Set a monthly spending limit in the Anthropic Console.
-- Do not include or download any copyrighted audio. Do not copy Pioneer's logo or artwork. Draw the controller as a simple, original diagram labeled "FLX4 layout."
+- Do not copy Pioneer's logo, artwork or exact screen designs. The drawing is original, labeled "FLX4 layout," with the "not affiliated with Pioneer DJ" note. Give effects plain generic names (Echo, Delay, Reverb, Filter), not Pioneer's distinctive preset names.
+
+## Legal guardrails (not legal advice; keep these as the app grows)
+
+- Music files are loaded from the user's own computer and played in their browser only. **Never upload, store on a server, share or stream users' music.**
+- The app doesn't include or download any copyrighted songs. Tests use generated sounds (for example a click track made in code). Any demo songs must be royalty-free with a license that allows it.
+- The app doesn't help anyone rip music from YouTube, Spotify or anywhere else. Copy-protected files (for example from streaming services) won't play, and that's fine.
+- Playground shows song names, BPM and key only. Never links to ripped audio or downloads.
+- **Don't download or scrape YouTube videos** (against YouTube's terms). A user can type in a timestamp they found themselves.
+- Saying the app works with an FLX4 is fine as long as it doesn't look official or endorsed.
+- Social media clips and the demo video: use music that's licensed for it (the platform's own sound library, royalty-free tracks, or original music).
+- If the app ever collects user data on a server (accounts, emails), add a simple privacy note, and keep in mind some users may be under 18.
 
 ## Build order
 
-### Milestone 1: Live controller mirror
-- Ask the browser for MIDI access and find the FLX4.
-- **Setup mode ("Learn"):** the app asks the user to touch each control once, and records which MIDI message each control sends. Save this as a controller profile. This avoids relying on a spec sheet and makes adding other controllers easy later.
-- A simple on-screen diagram of the FLX4 that lights up and moves live as the user plays.
-- Controls to include: per deck: play/pause, cue, beat sync, tempo slider, jog wheel, the 8 performance pads, loop in/out, 4-beat loop. Mixer: trim, high/mid/low EQ, the CFX (filter) knob, channel faders, crossfader, headphone cue buttons. Beat FX: on/off, level/depth, beat select.
-- Done when: every control in the list lights up correctly on the owner's FLX4.
+### Milestone 1: Live controller mirror (done Dec 13)
+- Web MIDI, learn mode, a live drawing laid out like the real FLX4, works alongside rekordbox.
 
-### Milestone 2: Lessons (house music)
-Each lesson has a short explanation, then a step-by-step "press this now" guide tied to bars and beats.
-1. Counting phrases: start the incoming track on the "1" of a 16 or 32-bar phrase.
-2. Bass swap: cut the low EQ on the incoming track, then swap lows on the phrase change.
-3. EQ blend: a long blend using high and mid EQs.
-4. Filter fade: bring a track in or out with the CFX knob.
-5. Loop the outro: loop the last bars to buy more time.
-6. Echo out: a quick exit using Beat FX echo when two tracks don't fit.
+### Milestone 2: Practice decks (in three stages)
 
-**Timing:** rekordbox doesn't send its beat position to other apps through the controller, so the app sets its own beat clock. The user enters the track BPM (most house is 120 to 128) and the clock starts when they press play on the incoming deck. Test early whether this is accurate enough. If not, explore a "tap the beat" button.
+**Stage 1 (done Dec 13, needs FLX4 test):**
+- Load tracks: drag a file onto a deck or pick one, or load a generated practice beat. Read and decoded in the browser only.
+- BPM and beat grid: detected automatically, with manual fixes and setting bar 1.
+- Scrolling waveforms with beat, bar and 8/16-bar phrase lines, plus an overview.
+- PLAY/PAUSE, CUE, tempo slider.
+- Mixer: TRIM, 3-band EQ (−26 dB to +6 dB, matching the knob markings), CFX filter (left cuts highs, right cuts lows), channel faders, crossfader.
 
-### Milestone 3: Grading and progress
-- Score each attempt on: timing (did each move land on the right bar), smoothness (did faders and EQs move gradually or jump), and completeness (were any steps skipped).
-- Show a simple results screen: score, what went well, the one thing to fix.
-- Save each attempt so users can see their improvement over time.
-- Mark a lesson as "mastered" at a set score, or let the user mark themselves happy with it.
+**Stage 2 (next):**
+- 8 hot cues per deck (set and jump; SHIFT + pad deletes).
+- Loop IN/OUT, 4-beat loop, CUE/LOOP CALL ◀ ▶ to halve or double a loop.
+- Jog wheel: edge nudges the tempo while playing; top scrubs when paused.
+- SYNC: match the other deck's BPM and line up the beats, staying locked for 32+ bars.
 
-### Milestone 4: AI coach
-- After each attempt, send the lesson and the score details (not audio) to Claude through the server function.
-- Claude explains, in friendly plain language, what to change next time.
-- Users can ask the coach questions about the lesson.
+**Stage 3:**
+- Echo, locked to the beat, using FX SELECT, BEAT ◀ ▶ (1/4 to 4 beats), LEVEL/DEPTH, ON/OFF and the channel switch.
+- Choose where sound plays (laptop speakers, the FLX4's own output, headphones or another device), if not already done.
+- Later: import the user's rekordbox library file (File → Export Collection in xml format; confirm on the owner's version) for BPM, beat grid and hot cues.
 
-### Milestone 5: Song-based transitions
-- The user enters two songs they want to mix (title, BPM, key, or looks them up with a music data service that allows it).
-- The AI suggests which technique fits those two tracks and why, then opens that lesson with notes for those songs.
+**Not in Milestone 2:** key lock (with SYNC, pitch shifts slightly, like rekordbox with Master Tempo off), headphone cueing, other effects.
+
+**Done when:** the owner can load two house tracks, SYNC them, and do a bass swap with the FLX4, hearing it and seeing both waveforms, and timing stays locked for 32+ bars.
+
+### Milestone 3: Controller tour and lessons (house music)
+- Each lesson is a data file listing its steps: which bar, which control, what to do, and how much timing slack is allowed.
+- Lessons assume SYNC is on.
+- **Order:** 0. Controller tour. 1. Prep your track with hot cues (bar 1, then phrase starts like bars 17 and 33). 2. Counting phrases (tap a pad when you hear a new section). 3. Bass swap. 4. EQ blend. 5. Filter fade. 6. Loop the outro. 7. Echo out.
+
+### Milestone 4: Grading, progress and more effects
+- Score timing, smoothness and completeness. Results screen: score, what went well, the one thing to fix.
+- Guided → Hints only → Test levels; save attempts to show improvement; mark lessons "mastered" at a set score, or let the user mark themselves happy with it.
+- More effects: Delay, Reverb, then Roll and Flanger/Phaser if time allows.
+
+### Milestone 5: AI coach
+- After each attempt, send the lesson and the score details (not audio) to Claude through the server function. Claude explains what to change next time, and users can ask questions.
+
+### Milestone 6: Playground mode
+1. Pick a song you like, ideally from your rekordbox library file (read in the browser, never uploaded).
+2. Suggested songs from your own library: BPM within about 6% and a compatible key on the Camelot wheel (same number, one step either side, or the A/B swap). Later, Claude can suggest new songs, with BPM and key checked against a music data service that allows it.
+3. Suggested transition point from house structure (16 or 32-bar intros and outros), your hot cues and phrases. Or type a timestamp from a mix you liked.
+4. Claude picks a technique that suits the two songs and explains why.
+5. Opens the lesson engine with those songs and that bar.
+
+### Optional extra: Coach over rekordbox
+A small always-on-top Chrome window that floats over rekordbox with the bar count, next step and countdown, using a typed-BPM beat clock. Only if time allows.
 
 ## Schedule (target: submit by February 21, 2027, a week before the deadline)
 
 | Dates | Goal |
 |---|---|
-| Dec 14 to 20 | Finish the AI Fluency and Claude 101 courses. Create GitHub and Vercel accounts. Milestone 1. |
-| Dec 21 to Jan 3 | Milestone 2, first three lessons. |
-| Jan 4 to 17 | Milestone 3. Put the site online. Remaining lessons. |
-| Jan 18 to 31 | Milestone 4. Start posting clips and finding testers. |
-| Feb 1 to 14 | Milestone 5. Make changes based on tester feedback. Record a 1 to 2 minute demo video. |
+| Dec 14 to 20 | ~~Practice decks stage 1~~ (done Dec 13). Test stage 1 on the FLX4, learn the 26 new controls, build stage 2. Start a social account for the app. |
+| Dec 21 to Jan 3 | Practice decks stage 3 (Echo). Controller tour and Lessons 1 to 3. Rough drafts of both short answers. |
+| Jan 4 to 17 | Grading and progress, remaining lessons, Delay and Reverb. |
+| Jan 18 to 31 | AI coach. Post clips and find testers. Make the GitHub repo public. |
+| Feb 1 to 14 | Playground (simple version first). Changes from tester feedback. Record a 1 to 2 minute demo video. |
 | Feb 15 to 21 | Write and submit the application. |
+
+If time runs short, Playground can ship as a simple first version and grow after the application.
 
 ## Keep notes for the application
 
 Write these down in PROGRESS.md as we go:
-- Problems hit and how they were solved with Claude.
+- Problems hit and how they were solved with Claude. (First example: real-hardware testing caught the jog wheel being learned as a CUE button, which the pretend-controller test couldn't.)
+- Kept a work email out of the public commit history before going public.
+- Fixed the drawing to match the real controller so beginners can find each button.
+- Made beat detection precise: bar 1 went from up to 85 ms off to within 1 ms.
+- Design decisions made for real users: a controller tour; three help levels; switching to built-in practice decks after finding two windows too awkward, and comparing the options before deciding; staying legal by never uploading music or touching YouTube videos.
 - How many people tried it, and what they said.
 - One change made because of tester feedback.
 

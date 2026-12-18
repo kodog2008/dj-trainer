@@ -69,6 +69,14 @@ The best material for the "time you used AI to get something real done" answer a
 
 ## Log
 
+### Dec 18, 2026: Updated project plan
+
+**What I did**
+- Replaced CLAUDE.md with my updated plan. It now covers the practice decks decision (and the options I compared), what the user sees (controller tour, Learning and Playground modes, Guided → Hints only → Test levels), legal guardrails (music never uploaded, no YouTube downloading), and the new milestone order: practice decks, controller tour and lessons, grading, AI coach, Playground. Stage 1 is marked done.
+- Kept the parts of the old plan the new one didn't cover: the end-of-session PROGRESS.md rule, and letting users mark a lesson as mastered themselves.
+
+**Next:** On the live site, with rekordbox closed: learn the 26 new controls, then go through the README's "Practice decks check" on my FLX4. Then stage 2: hot cues, loops, jog wheel and SYNC.
+
 ### Dec 13, 2026: Idea to live app in one evening
 
 **What I did**
