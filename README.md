@@ -10,7 +10,7 @@ of the real controller, adding 26 more controls (77 in all), all learned and wor
 instead of running next to rekordbox. Milestone 2 (practice decks v1) is being built in three stages:
 1. **Done:** loading tracks, BPM and beat grid, waveforms, PLAY/PAUSE, CUE, tempo, the full mixer, sound output.
 2. **Done:** hot cues, loops, jog wheel (with scratching), SYNC. Both stages checked on the real FLX4.
-3. **In progress:** built-in practice tracks (built Dec 18, being listened to), then the Echo effect.
+3. **Built, needs the FLX4 check:** built-in practice tracks (four styles of house, listened to Dec 18) and the Echo effect (BEAT FX).
 
 **Music (Dec 18):** most beginners mix Spotify songs inside rekordbox, which this app can't play
 (Spotify's rules ban mixing its songs). So the app makes its own **practice tracks**, and both decks
@@ -74,6 +74,21 @@ The section names show on the overview and on the waveform where each one starts
    **MID** the chords and melody, **HI** the hats, claps and cymbals. Which ones don't feel clear enough?
 4. **Mix two:** play Night Shift's outro and bring in Copper Lines' intro with SYNC. Swap the bass with the LOW knobs.
 
+## Echo check (stage 3, with the real FLX4)
+
+The line under the decks shows Echo's settings: "BEAT FX: ECHO · 1 beat (492 ms at 122.0 BPM) · channel 1 · level 50% · OFF".
+
+1. **Channel switch first:** move the BEAT FX channel switch to each position. The line should say
+   channel 1, channel 2 and channel 1&2 to match the switch. (The app only knows where the switch is once
+   you've moved it, and starts on channel 1.) If they don't match, tell me what it says for each.
+2. **ON/OFF:** play deck 1 and press ON/OFF: it lights up on the drawing, and you hear echoes on the beat.
+3. **BEAT ◀ ▶:** try 1/2, 1 and 2 beats: the echoes should stay locked to the kick at every length.
+4. **LEVEL/DEPTH:** turned up, the echoes get louder and keep going longer; fully down, no echoes.
+5. **Echo out:** with Echo on (1 beat), pull deck 1's channel fader down on a "1": the track should
+   fade away in echoes. Then press ON/OFF: the echoes already playing die out by themselves.
+6. **Tempo:** move the tempo slider while echoing: the echoes follow the new tempo.
+7. **FX SELECT:** the line says only Echo is available so far.
+
 ## Practice decks check (stage 2, with the real FLX4)
 
 Put the pads in **HOT CUE** mode first (each deck has its own HOT CUE button). Load a track or practice beat on both decks.
@@ -115,11 +130,13 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
 | `js/audio/mixer.js` | The mixer: TRIM → HI/MID/LOW EQ (−26 to +6 dB) → CFX filter → channel fader → crossfader → master. |
 | `js/audio/analyze.js` | Works out the waveform, the BPM and where the beats are, from the sound itself. |
 | `js/audio/housetracks.js` | Makes the four built-in practice tracks in code, one per style of house (deep, disco, tech, piano), each with its own sounds, patterns and swing; real structure (intro, groove, breakdown, drop, outro), each part kept in one EQ band. No samples, no downloads. |
+| `js/audio/echo.js` | Beat FX: Echo, locked to the beat. BEAT ◀ ▶ sets 1/4 to 4 beats, LEVEL/DEPTH the volume and length, the channel switch which deck is echoed. |
 | `js/audio/testbeats.js` | Makes simple practice beats and click tracks in code, so no copyrighted music is ever needed. |
 | `js/ui/deckstrip.js` | The deck strips: scrolling waveform with beat, bar and phrase lines, the whole-track overview, and the BPM tools. |
 | `tests/fake_controller_test.py` | Tests the controller drawing and Learn mode in a hidden Chrome with a pretend FLX4. |
 | `tests/practice_decks_test.py` | Tests the practice decks: BPM detection, loading files, the FLX4 controls, and the mixer's actual sound. |
 | `tests/practice_decks_stage2_test.py` | Tests hot cues, loops, the jog wheel and SYNC, including 32+ bars of SYNC rendered offline. |
+| `tests/echo_test.py` | Tests Echo: echoes rendered offline land exactly on the beat at every length and tempo; LEVEL, channel switch, OFF and "echo out"; and the FLX4's BEAT FX controls. |
 | `tests/practice_tracks_test.py` | Tests the practice tracks: BPM, key, style (and that the four really differ), length, sections on 8-bar phrases, drums-only intro and outro, no kick in the breakdown, and each EQ knob removing its part. |
 
 ### The key idea: a MIDI message is three numbers
@@ -176,6 +193,12 @@ just watches which names each control sends and remembers them.
   is exact (bar 1 at 0.1 s) with no detection needed. Bass and chords "duck" on every kick (sidechain),
   which gives house its pumping feel. Bass is kept below ~300 Hz (LOW), chords and melody between
   ~450 Hz and ~3 kHz (MID), hats, claps and cymbals above ~1.5 kHz (HI).
+- **Echo:** the sound is copied 10 times, and copy k comes out k echo-lengths later, each quieter
+  than the one before (a DelayNode plays sound a set time later). Echo length = beats × the length of
+  one beat at the deck's current speed, so it follows the tempo slider and SYNC. Most echo effects
+  feed their output back in instead, but in Chrome that loop makes every repeat 2.9 ms late, so the
+  echoes drift off the beat; separate copies land exactly on it. The echo takes its sound after the
+  channel fader, so pulling the fader down leaves the echoes ringing: the "echo out".
 - **Faders in high detail:** the FLX4 sends each fader position as a coarse and a fine number.
   Together they give about 16,000 steps, so the tempo slider can move by hundredths of a BPM.
 
@@ -188,4 +211,5 @@ python3 tests/fake_controller_test.py
 python3 tests/practice_decks_test.py
 python3 tests/practice_decks_stage2_test.py
 python3 tests/practice_tracks_test.py
+python3 tests/echo_test.py
 ```

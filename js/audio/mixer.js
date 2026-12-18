@@ -83,9 +83,11 @@ export class Mixer {
     return this.channels[ch - 1].trim;
   }
 
-  // After the channel fader: where effects (like Echo) take their sound from.
-  postFader(ch) {
-    return this.channels[ch - 1].fader;
+  // After the channel fader and crossfader: where Beat FX (like Echo) take their sound from.
+  // So pulling the fader down stops new sound going into the echo, but the echoes
+  // already playing carry on: that's the "echo out".
+  fxSend(ch) {
+    return this.channels[ch - 1].cross;
   }
 
   _buildChannel() {

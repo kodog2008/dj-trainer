@@ -22,7 +22,7 @@ body {
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-header, .toolbar, main, .panels, .learn-bar, .new-controls, .notes, .decks {
+header, .toolbar, main, .panels, .learn-bar, .new-controls, .notes, .decks, .fx-bar {
   max-width: 1240px;
   margin: 0 auto;
   padding: 0 20px;
@@ -185,6 +185,10 @@ main { margin-top: 16px; }
 
 /* ---------- Deck strips ---------- */
 .decks { display: grid; gap: 10px; margin-top: 14px; }
+.fx-status { margin: 10px 0 0; padding: 6px 12px; border-radius: 8px; font-size: 13px; color: var(--muted); background: #141821; border: 1px solid #262c3a; }
+.fx-status.on { color: #d8f5e6; border-color: var(--lit); }
+.fx-status .fx-onoff { font-weight: 700; }
+.fx-status.on .fx-onoff { color: var(--lit); }
 .deck-strip { background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 12px; padding: 10px 12px; }
 .deck-strip.drop-here { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
 .strip-head { display: flex; align-items: baseline; gap: 12px; }

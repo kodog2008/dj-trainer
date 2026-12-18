@@ -4,7 +4,7 @@
 //
 //   Deck 1 -> mixer channel 1 ┐
 //                             ├-> master -> the output you choose (speakers, FLX4, headphones...)
-//   Deck 2 -> mixer channel 2 ┘
+//   Deck 2 -> mixer channel 2 ┘      (+ Beat FX: Echo, see echo.js)
 //
 // It also loads music files. A file is read and decoded on your computer, inside
 // the browser. It is never uploaded anywhere.
@@ -14,6 +14,7 @@ import { Mixer } from './mixer.js';
 import { analyzeTrack, measureSlices } from './analyze.js';
 import { makeTestBeat, PRACTICE_BEATS } from './testbeats.js';
 import { makePracticeTrack, PRACTICE_TRACKS } from './housetracks.js';
+import { BeatFx } from './echo.js';
 
 export function createEngine(ctx = new AudioContext({ latencyHint: 'interactive' })) {
   const mixer = new Mixer(ctx);
@@ -21,11 +22,14 @@ export function createEngine(ctx = new AudioContext({ latencyHint: 'interactive'
   // Each deck knows the other one, for SYNC.
   decks[0].other = decks[1];
   decks[1].other = decks[0];
+  // Beat FX (Echo), fed from both mixer channels.
+  const fx = new BeatFx(ctx, mixer, decks);
 
   return {
     ctx,
     mixer,
     decks,
+    fx,
     deck: (n) => decks[n - 1],
 
     // Read a music file from your computer and put it on a deck.

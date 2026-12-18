@@ -16,6 +16,7 @@ import { createLearner } from './learn.js';
 import { createEngine } from './audio/engine.js';
 import { createActions } from './actions.js';
 import { createDeckStrips } from './ui/deckstrip.js';
+import { formatBeats as formatFxBeats } from './audio/echo.js';
 import {
   emptyProfile, loadProfile, saveProfile, clearProfile, isLearned, isNoMidi,
   buildLookup, isFinePart, exportProfile, importProfile,
@@ -52,6 +53,19 @@ for (const deck of engine.decks) {
     deck.hotCues.forEach((cue, i) => diagram.setLit(`${d}.pad${i + 1}`, cue !== null));
   });
 }
+// Beat FX: light ON/OFF like the FLX4 does, and show the settings in words.
+const fxStatus = $('fx-status');
+function showFx(fx) {
+  diagram.setLit('fx.on', fx.on);
+  const channel = fx.channels.length === 2 ? '1&2' : fx.channels[0];
+  fxStatus.classList.toggle('on', fx.on);
+  fxStatus.innerHTML = `<strong>BEAT FX: ECHO</strong> · ${formatFxBeats(fx.beats)} beat${fx.beats > 1 ? 's' : ''} `
+    + `(${Math.round(fx.seconds * 1000)} ms at ${fx.bpm.toFixed(1)} BPM) · channel ${channel} · `
+    + `level ${Math.round(fx.level * 100)}% · <span class="fx-onoff">${fx.on ? 'ON' : 'OFF'}</span>`
+    + (fx.message ? ` · <em>${fx.message}</em>` : '');
+}
+engine.fx.onChange(showFx);
+showFx(engine.fx);
 window.djTrainer = { engine }; // lets the tests (and curious people) look inside
 
 // Controls still to learn: not learned yet, and not found to send nothing.

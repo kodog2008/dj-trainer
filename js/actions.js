@@ -85,6 +85,18 @@ export function createActions(engine) {
     }
 
     if (id === 'mx.crossfader') mixer.setCrossfader(event.value);
+
+    // ---------- Beat FX (Echo) ----------
+    const { fx } = engine;
+    switch (id) {
+      case 'fx.on': if (event.pressed) fx.toggle(); return;
+      case 'fx.beatLeft': if (event.pressed) fx.beatLeft(); return;
+      case 'fx.beatRight': if (event.pressed) fx.beatRight(); return;
+      case 'fx.select': if (event.pressed) fx.select(); return;
+      case 'fx.level': fx.setLevel(event.value); return;
+      case 'fx.channel': if (event.position >= 0) fx.setChannelSwitch(event.position); return;
+      default: return;
+    }
   }
 
   handle.shiftHeld = () => shiftHeld[1] || shiftHeld[2];

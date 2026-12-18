@@ -30,7 +30,7 @@ A running record of how DJ Trainer was built, for my Claude Corps application (C
 | # | Milestone | Status | Date done |
 |---|---|---|---|
 | 1 | Live controller mirror | Done, live | Dec 13, 2026 |
-| 2 | Practice decks v1 (the trainer plays the music) | In progress: stages 1 and 2 built and checked on the FLX4; stage 3: built-in practice tracks built, rebuilt as 4 styles after I found them too similar (listening next), Echo next | |
+| 2 | Practice decks v1 (the trainer plays the music) | In progress: stages 1 and 2 built and checked on the FLX4; stage 3 built: practice tracks (4 styles, they sound better) and Echo (needs the FLX4 check) | |
 | 3 | Grading and progress | Not started | |
 | 4 | AI coach | Not started | |
 | 5 | Song-based transitions | Not started | |
@@ -59,6 +59,7 @@ The best material for the "time you used AI to get something real done" answer a
 | Dec 13 | The on-screen controller didn't look like the real FLX4, which would confuse beginners. | I compared it with my controller. | I sent Claude a photo of my FLX4 and listed where each control is. Claude measured positions from the photo, redrew it (still an original drawing, no logos), and added 26 controls. My saved setup was kept, so I only had to learn the new ones. Knobs that send no MIDI are shown as labels only. | A photo plus a clear list beats describing a layout in words. Plan for upgrades: changing the app shouldn't make users redo their setup. |
 | Dec 18 | The hot cue pads on the right (deck 2) did nothing; the left ones worked. | Testing stage 2 on my FLX4. Claude asked me to check the MIDI log, which said "(not learned)". | Each deck has its own pad mode, and each mode sends different messages, so deck 2's pads had been learned in another mode on Dec 13. Claude added a "Relearn pads" button and a clearer hint (press HOT CUE on that deck first), plus a test that replays the bug. | The MIDI log finds the cause faster than guessing: "(not learned)" pointed straight at the setup, not the hot cue code. |
 | Dec 18 | I couldn't make the beat go backwards with the jog wheel while a track was playing. | Testing stage 2 on my FLX4. | I asked for it to work like rekordbox's vinyl mode. Claude found that Chrome can't play sound backwards (a backwards speed just freezes it), so the first time a track is scratched the app makes a reversed copy, and going backwards plays that copy from the matching spot. Touching the top stops the track, turning it follows my hand with sound, and letting go plays on. | How scratching works on a computer, and that "the browser can't do it" usually has a workaround. |
+| Dec 18 | The echoes drifted off the beat: each repeat came 2.9 ms later than it should. | The first offline render of Echo, before the test was even written: the first echo was on time, then 0.503 s, 0.503 s... instead of 0.5. | Claude worked out that Chrome adds one 128-sample block (2.9 ms) every time sound goes round a feedback loop. It rebuilt Echo as 10 separate delayed copies (no loop), so every echo is exactly on the beat, and the test checks them to within 0.2 ms. | Check timing by measuring it. 2.9 ms is too small to hear once, but after 8 repeats it's 23 ms off the beat. |
 | Dec 18 | The four practice tracks sounded way too similar. | I listened to them on my MacBook. | Claude measured it first: a rhythm "fingerprint" (how loud each 16th step is in the lows, mids and highs) matched 0.98 to 0.999 between tracks. It rebuilt each as its own style of house (deep, disco, tech, piano) with its own sounds and groove, and added the fingerprint to the test: now 0.81 to 0.95. | Measure a fuzzy problem like "too similar" so you can tell when it's fixed. The ear still decides. |
 | Dec 18 | Turning MID fully down only took the chords down 10 dB, and LOW also took 3 to 4 dB off them, so MID didn't clearly remove them. | The new practice tracks test plays each part through the app's mixer with each EQ knob down. | Claude worked out that the chords' lowest notes (around 330 Hz) sat where the LOW and MID knobs overlap. It moved the chords up (G4 to F#5) and cut everything below 450 Hz. MID now takes them down 12 to 14 dB, and LOW under 3 dB. | An EQ knob isn't a wall between sounds. Each part has to be written to sit in its own band. |
 | Dec 18 | The new loop test said loops weren't seamless: the sound after one loop differed from the first time through (only 29 dB apart; the goal was 40). | The automated test for stage 2. | Claude worked out that the app was fine and the test was wrong. A 4-beat loop at 124 BPM is 85,354.8 samples long, so the test compared samples a fraction of a sample apart, and sharp sounds like hi-hats change a lot in that time. It changed the test to loop a click track and time every click: all 12 clicks were exactly one beat apart across 3 loop jumps (worst 0.016 ms off). | A failing test isn't always a bug in the app. Check what the test really measures. |
@@ -74,7 +75,7 @@ The best material for the "time you used AI to get something real done" answer a
 
 ## Log
 
-### Dec 18, 2026: 26 new controls learned, stages 1 and 2 working on my FLX4, Spotify finding, built-in practice tracks
+### Dec 18, 2026: 26 new controls learned, stages 1 and 2 working on my FLX4, Spotify finding, practice tracks, Echo
 
 **What I did**
 - Tested on my FLX4 from the live site with rekordbox closed: learned the 26 new controls, then went through the practice decks check (loading, BPM and bar 1, PLAY, CUE, tempo, the whole mixer). Everything works.
@@ -115,13 +116,25 @@ The best material for the "time you used AI to get something real done" answer a
   - The style now shows in the menu and next to the track name.
 - The test now also checks the four styles really differ: pairs now score 0.81 to 0.95 (was 0.98 to 0.999). 57 checks, all passing, and MID now takes the chords down 13 to 17 dB.
 
+- Listened to the four new styles: they sound better.
+- Built **Echo** (BEAT FX), the last part of stage 3, controlled from the FLX4's BEAT FX section:
+  - **BEAT ◀ ▶** sets the echo length: 1/4, 1/2, 3/4, 1, 2 or 4 beats. It's locked to the deck's tempo, so it follows the tempo slider and SYNC.
+  - **LEVEL/DEPTH** sets how loud the echoes are and how long they keep repeating.
+  - **ON/OFF** lights up on the drawing. Turning it off stops new sound going in, and the echoes already playing fade out by themselves.
+  - The **channel switch** picks deck 1, deck 2 or both. **FX SELECT** says only Echo is available so far.
+  - The echo takes the sound after the channel fader, so the classic **echo out** works: turn Echo on, pull the fader down, and the track fades away in echoes.
+  - A line under the decks shows the settings, for example "1 beat (492 ms at 122.0 BPM) · channel 1 · level 50% · ON".
+- New test `tests/echo_test.py`: 28 checks, all passing. It renders clicks with Echo offline: the echoes land within 0.2 ms of the beat at every length (1/4 to 4 beats) and after a tempo change. It also checks LEVEL, the channel switch, OFF, echo out, and the FLX4 controls. All the other test files still pass.
+
 **What I learned (practice tracks):** a track can be built like a drum machine: a pattern of 16 steps per bar for each sound, and a list of sections saying which sounds play. An EQ knob isn't a wall: the MID knob is one wide filter, so the chords had to sit higher (G4 to F#5) for MID to remove them clearly.
 
 **What I learned (sound):** what makes styles of house different is mostly the sounds and the groove (swing, how hard it pumps, what plays between the kicks), not the chords. Synths can copy real instruments with tricks: FM for an electric piano, a plucked-string loop for a guitar, mouth-shaped filters for a voice. And "sounds too similar" can be measured, so we could prove the fix worked.
 
+**What I learned (Echo):** an echo is the sound played again a beat later, quieter each time. The usual way to build one (feeding the output back in) made each repeat 2.9 ms late in Chrome, which adds up and drifts off the beat, so we used 10 separate copies instead. Where an effect takes its sound from matters: taking it after the fader is what makes "echo out" possible.
+
 **What I learned (product):** check how real beginners actually get their music before building around it. A feature that depends on files they don't have won't get used.
 
-**Next:** Listen to the four new styles on the MacBook (README, "Practice tracks check") and tell Claude what sounds off, with the track and bar number. Then Echo.
+**Next:** Try Echo on the FLX4 (README, "Echo check"), starting with the channel switch: check the screen says 1, 2 and 1&2 in the same order as the switch. Then Milestone 3: the controller tour and the first lessons.
 
 ### Dec 13, 2026: Idea to live app in one evening
 
