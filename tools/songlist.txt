@@ -1,0 +1,518 @@
+# The Playground's built-in song list: well-known house, dance and dance-pop songs, one per line as
+# "Artist - Title" (artist and title only). tools/build_catalog.mjs looks each one up on GetSongBPM and
+# writes js/playground/catalog.js. Lines starting with # are ignored. Add songs, then run the script again.
+
+# Calvin Harris
+Calvin Harris - Feel So Close
+Calvin Harris - I'm Not Alone
+Calvin Harris - Summer
+Calvin Harris - This Is What You Came For
+Calvin Harris - Blame
+Calvin Harris - Outside
+Calvin Harris - How Deep Is Your Love
+Calvin Harris - One Kiss
+Calvin Harris - Slide
+Calvin Harris - Feels
+Calvin Harris - Promises
+Calvin Harris - Miracle
+Calvin Harris - Sweet Nothing
+Calvin Harris - Bounce
+Calvin Harris - Let's Go
+Calvin Harris - Thinking About You
+Calvin Harris - Acceptable in the 80s
+Calvin Harris - Ready for the Weekend
+Calvin Harris - Flashback
+Calvin Harris - Under Control
+Calvin Harris - Giant
+Rihanna - We Found Love
+# Black Eyed Peas
+Black Eyed Peas - I Gotta Feeling
+Black Eyed Peas - Boom Boom Pow
+Black Eyed Peas - Pump It
+Black Eyed Peas - Meet Me Halfway
+Black Eyed Peas - Imma Be
+Black Eyed Peas - The Time (Dirty Bit)
+Black Eyed Peas - Just Can't Get Enough
+Black Eyed Peas - Don't Stop the Party
+Black Eyed Peas - Ritmo
+# Pitbull
+Pitbull - Hotel Room Service
+Pitbull - Give Me Everything
+Pitbull - Timber
+Pitbull - Time of Our Lives
+Pitbull - Feel This Moment
+Pitbull - International Love
+Pitbull - I Know You Want Me (Calle Ocho)
+Pitbull - Fireball
+Pitbull - Hey Baby (Drop It to the Floor)
+Pitbull - Rain Over Me
+Pitbull - Don't Stop the Party
+# Tech house and house now
+Prospa - Prayer
+Prospa - Ecstasy (Over & Over)
+Prospa - Want Need Love
+Cloonee - Sun Goes Down
+Cloonee - Get Some Love
+Fisher - Losing It
+Fisher - You Little Beauty
+Fisher - Stop It
+Fisher - Freaks
+Fisher - Take It Off
+Fisher - Yeah The Girls
+Fisher - Atmosphere
+Fisher - Ya Kidding
+Marlon Hoffstadt - It's That Time
+Chris Lake - Turn Off the Lights
+Chris Lake - Operator (Ring Ring)
+Dom Dolla - Take It
+Dom Dolla - San Frandisco
+Dom Dolla - Rhyme Dust
+Dom Dolla - Saving Up
+Dom Dolla - Miracle Maker
+Dom Dolla - Girl$
+Dom Dolla - Eat Your Man
+John Summit - Where You Are
+John Summit - La Danza
+John Summit - Deep End
+John Summit - Shiver
+Mau P - Drugs from Amsterdam
+Mau P - Gimme That Bounce
+Mau P - Metro
+MK - 17
+MK - Piece of Me
+Acraze - Do It To It
+James Hype - Ferrari
+Sonny Fodera - Asking
+Riton - Friday
+Riton - Rinse & Repeat
+Nightcrawlers - Push the Feeling On (MK Dub Revisited Edit)
+LF System - Afraid to Feel
+Eliza Rose - B.O.T.A. (Baddest Of Them All)
+Peggy Gou - (It Goes Like) Nanana
+Peggy Gou - Starry Night
+Black Coffee - Drive
+Purple Disco Machine - Hypnotized
+Purple Disco Machine - In the Dark
+Purple Disco Machine - Dopamine
+Meduza - Piece of Your Heart
+Meduza - Lose Control
+Meduza - Paradise
+Meduza - Tell It to My Heart
+Gorgon City - Ready for Your Love
+Duke Dumont - Ocean Drive
+Duke Dumont - Need U (100%)
+Duke Dumont - I Got U
+Route 94 - My Love
+Disclosure - Latch
+Disclosure - White Noise
+Disclosure - You & Me
+Disclosure - F for You
+Disclosure - Omen
+Disclosure - Tondo
+Jax Jones - You Don't Know Me
+Jax Jones - Instruction
+Jax Jones - Breathe
+Jax Jones - Where Did You Go?
+Joel Corry - Sorry
+Joel Corry - Head & Heart
+Joel Corry - Bed
+Joel Corry - Lonely
+Oliver Heldens - Gecko (Overdrive)
+Oliver Heldens - Koala
+Kungs - Never Going Home
+Kungs - This Girl
+Topic - Breaking Me
+Regard - Ride It
+SAINt JHN - Roses
+Lost Frequencies - Are You with Me
+Lost Frequencies - Reality
+Lost Frequencies - Where Are You Now
+Becky Hill - Remember
+Becky Hill - Crazy What Love Can Do
+Becky Hill - My Heart Goes (La Di Da)
+Jungle - Back on 74
+Kiesza - Hideaway
+Duck Sauce - Barbra Streisand
+David Zowie - House Every Weekend
+Bakermat - One Day (Vandaag)
+Cassö - Prada
+# Fred again.. and friends
+Fred again.. - Delilah (pull me out of this)
+Fred again.. - Marea (we've lost dancing)
+Fred again.. - Turn On The Lights again..
+Fred again.. - Rumble
+Fred again.. - leavemealone
+Fred again.. - Jungle
+Fred again.. - adore u
+Fred again.. - Danielle (smile on my face)
+Fred again.. - Kyle (i found you)
+# Daft Punk and French touch
+Daft Punk - One More Time
+Daft Punk - Around the World
+Daft Punk - Harder, Better, Faster, Stronger
+Daft Punk - Get Lucky
+Daft Punk - Digital Love
+Daft Punk - Da Funk
+Daft Punk - Lose Yourself to Dance
+Daft Punk - Robot Rock
+Daft Punk - Instant Crush
+Stardust - Music Sounds Better with You
+Modjo - Lady (Hear Me Tonight)
+Martin Solveig - Hello
+Martin Solveig - Intoxicated
+Bob Sinclar - World, Hold On
+Bob Sinclar - Love Generation
+# Nicki Minaj and dance-pop
+Nicki Minaj - Super Bass
+Nicki Minaj - Starships
+Nicki Minaj - Pound the Alarm
+Nicki Minaj - Super Freaky Girl
+Jessie J - Bang Bang
+David Guetta - Turn Me On
+David Guetta - Where Them Girls At
+David Guetta - Hey Mama
+David Guetta - Titanium
+David Guetta - Without You
+David Guetta - Memories
+David Guetta - Sexy Bitch
+David Guetta - Play Hard
+David Guetta - Lovers on the Sun
+David Guetta - I'm Good (Blue)
+David Guetta - Baby Don't Hurt Me
+David Guetta - Gettin' Over You
+David Guetta - When Love Takes Over
+David Guetta - Love Is Gone
+David Guetta - Dangerous
+David Guetta - 2U
+David Guetta - Flames
+RuPaul - Free Your Mind
+Lady Gaga - Just Dance
+Lady Gaga - Poker Face
+Lady Gaga - Bad Romance
+Lady Gaga - Rain on Me
+Lady Gaga - Telephone
+Lady Gaga - LoveGame
+Rihanna - Only Girl (In the World)
+Rihanna - Don't Stop the Music
+Rihanna - Where Have You Been
+Kesha - TiK ToK
+Kesha - Blow
+Kesha - Die Young
+Kesha - Your Love Is My Drug
+Kesha - We R Who We R
+LMFAO - Party Rock Anthem
+LMFAO - Sexy and I Know It
+Usher - DJ Got Us Fallin' in Love
+Usher - OMG
+Usher - Scream
+Flo Rida - Club Can't Handle Me
+Flo Rida - Good Feeling
+Flo Rida - Whistle
+Flo Rida - Wild Ones
+Flo Rida - Low
+Flo Rida - Right Round
+Taio Cruz - Dynamite
+Enrique Iglesias - I Like It
+Enrique Iglesias - Tonight (I'm Lovin' You)
+Jennifer Lopez - On the Floor
+Jennifer Lopez - Dance Again
+Britney Spears - Till the World Ends
+Britney Spears - Hold It Against Me
+Britney Spears - Womanizer
+will.i.am - Scream & Shout
+will.i.am - This Is Love
+Jason Derulo - Want to Want Me
+Chris Brown - Yeah 3x
+Chris Brown - Forever
+Dua Lipa - Don't Start Now
+Dua Lipa - Levitating
+Dua Lipa - Physical
+Dua Lipa - Dance the Night
+Dua Lipa - Houdini
+Dua Lipa - Hallucinate
+Dua Lipa - Training Season
+Dua Lipa - New Rules
+Dua Lipa - Electricity
+Kylie Minogue - Can't Get You Out of My Head
+Kylie Minogue - Padam Padam
+Kylie Minogue - Love at First Sight
+Madonna - Hung Up
+Madonna - Music
+Madonna - Vogue
+Beyoncé - Break My Soul
+Beyoncé - Cuff It
+Drake - Massive
+Doja Cat - Say So
+The Weeknd - Blinding Lights
+The Weeknd - Take My Breath
+The Weeknd - Sacrifice
+Mark Ronson - Uptown Funk
+Lizzo - About Damn Time
+Charli XCX - 360
+Charli XCX - Von dutch
+Sabrina Carpenter - Espresso
+Tate McRae - greedy
+Sophie Ellis-Bextor - Murder on the Dancefloor
+Robyn - Dancing On My Own
+Years & Years - King
+Zara Larsson - Lush Life
+Zara Larsson - Never Forget You
+Ava Max - Kings & Queens
+Ellie Goulding - Lights
+Ellie Goulding - Burn
+DJ Fresh - Hot Right Now
+Rita Ora - I Will Never Let You Down
+Clean Bandit - Rather Be
+Clean Bandit - Rockabye
+Clean Bandit - Symphony
+Rudimental - Feel the Love
+Rudimental - Waiting All Night
+Rudimental - These Days
+Sigma - Nobody to Love
+Example - Changed the Way You Kiss Me
+Sigala - Easy Love
+Sigala - Sweet Lovin'
+Jonas Blue - Fast Car
+Jonas Blue - Mama
+Jonas Blue - Perfect Strangers
+Galantis - Runaway (U & I)
+Galantis - Peanut Butter Jelly
+Galantis - No Money
+# EDM
+Avicii - Levels
+Avicii - Wake Me Up
+Avicii - Hey Brother
+Avicii - The Nights
+Avicii - Waiting for Love
+Avicii - Fade into Darkness
+Avicii - Silhouettes
+Avicii - I Could Be the One
+Avicii - Without You
+Avicii - Lonely Together
+Swedish House Mafia - Don't You Worry Child
+Swedish House Mafia - Save the World
+Swedish House Mafia - One (Your Name)
+Swedish House Mafia - Greyhound
+Swedish House Mafia - Miami 2 Ibiza
+Swedish House Mafia - Moth to a Flame
+Swedish House Mafia - Antidote
+Axwell Λ Ingrosso - More Than You Know
+Axwell Λ Ingrosso - Sun Is Shining
+Martin Garrix - Animals
+Martin Garrix - Scared to Be Lonely
+Martin Garrix - In the Name of Love
+Martin Garrix - High on Life
+Zedd - Clarity
+Zedd - Stay the Night
+Zedd - The Middle
+Zedd - Stay
+Zedd - Beautiful Now
+Kygo - Firestone
+Kygo - Stole the Show
+Kygo - It Ain't Me
+Kygo - Higher Love
+Alesso - Heroes (we could be)
+Alesso - Cool
+Tiësto - The Business
+Tiësto - Red Lights
+Tiësto - Wasted
+Tiësto - Jackie Chan
+Tiësto - Adagio for Strings
+Tiësto - Lay Low
+Tiësto - 10:35
+Tiësto - Hot In It
+Hardwell - Spaceman
+Nicky Romero - Toulouse
+Afrojack - Take Over Control
+Afrojack - Ten Feet Tall
+Alok - Hear Me Now
+Major Lazer - Lean On
+DJ Snake - Turn Down for What
+DJ Snake - Taki Taki
+DJ Snake - Let Me Love You
+The Chainsmokers - Roses
+The Chainsmokers - Don't Let Me Down
+The Chainsmokers - Closer
+The Chainsmokers - Something Just Like This
+Marshmello - Alone
+Robin Schulz - Sugar
+Robin Schulz - Headlights
+Lilly Wood & The Prick - Prayer in C
+Felix Jaehn - Ain't Nobody (Loves Me Better)
+Ofenbach - Be Mine
+Ofenbach - Katchi
+# Classics
+Eric Prydz - Call on Me
+Eric Prydz - Pjanoo
+Eric Prydz - Opus
+Spiller - Groovejet (If This Ain't Love)
+Armand Van Helden - You Don't Know Me
+Armand Van Helden - My My My
+Benny Benassi - Satisfaction
+Shapeshifters - Lola's Theme
+Fedde Le Grand - Put Your Hands Up for Detroit
+Basement Jaxx - Where's Your Head At
+Basement Jaxx - Romeo
+Basement Jaxx - Red Alert
+Basement Jaxx - Good Luck
+The Chemical Brothers - Hey Boy Hey Girl
+The Chemical Brothers - Galvanize
+Fatboy Slim - Praise You
+Fatboy Slim - The Rockafeller Skank
+Fatboy Slim - Right Here, Right Now
+Robin S - Show Me Love
+Crystal Waters - Gypsy Woman (She's Homeless)
+CeCe Peniston - Finally
+Inner City - Good Life
+Snap! - Rhythm Is a Dancer
+Haddaway - What Is Love
+La Bouche - Be My Lover
+Alice Deejay - Better Off Alone
+ATB - 9 PM (Till I Come)
+Darude - Sandstorm
+Cascada - Everytime We Touch
+Sash! - Ecuador
+Vengaboys - We like to Party!
+2 Unlimited - Get Ready for This
+Corona - The Rhythm of the Night
+Ultra Naté - Free
+Groove Armada - Superstylin'
+Deee-Lite - Groove Is in the Heart
+# More well-known dance and dance-pop (2000s and 2010s)
+Calvin Harris - Drinking from the Bottle
+Calvin Harris - We'll Be Coming Back
+David Guetta - Little Bad Girl
+David Guetta - Who's That Chick?
+Kelis - Acapella
+Nelly Furtado - Maneater
+Justin Timberlake - SexyBack
+Justin Timberlake - Can't Stop the Feeling!
+Rihanna - SOS
+Rihanna - Disturbia
+Kylie Minogue - Spinning Around
+Kylie Minogue - All the Lovers
+Lady Gaga - Born This Way
+Lady Gaga - The Edge of Glory
+Lady Gaga - Applause
+Katy Perry - Firework
+Katy Perry - California Gurls
+Britney Spears - Toxic
+Britney Spears - Gimme More
+Britney Spears - Circus
+Chris Brown - Turn Up the Music
+Ne-Yo - Let Me Love You (Until You Learn to Love Yourself)
+Ne-Yo - Closer
+Far East Movement - Like a G6
+LMFAO - Sorry for Party Rocking
+Enrique Iglesias - Bailando
+Shakira - She Wolf
+Shakira - Hips Don't Lie
+Sia - Cheap Thrills
+Major Lazer - Cold Water
+Jack Ü - Where Are Ü Now
+Pharrell Williams - Happy
+Bruno Mars - 24K Magic
+Bruno Mars - Treasure
+Icona Pop - I Love It
+Cascada - Evacuate the Dancefloor
+Inna - Hot
+Alexandra Stan - Mr. Saxobeat
+Edward Maya - Stereo Love
+Yolanda Be Cool - We No Speak Americano
+Basshunter - Now You're Gone
+Basshunter - All I Ever Wanted
+September - Cry for You
+Global Deejays - The Sound of San Francisco
+Deadmau5 - Ghosts 'n' Stuff
+Deadmau5 - Strobe
+Deadmau5 - I Remember
+Bingo Players - Cry (Just a Little)
+Bingo Players - Rattle
+Axwell - I Found U
+Sebastian Ingrosso - Calling (Lose My Mind)
+Avicii - Addicted to You
+Avicii - You Make Me
+Mr. Probz - Waves
+Klingande - Jubel
+Martin Jensen - Solo Dance
+Alan Walker - Faded
+Marshmello - Happier
+Jess Glynne - Hold My Hand
+Jess Glynne - Don't Be So Hard on Yourself
+Years & Years - Desire
+Years & Years - Shine
+Example - Kickstarts
+Dizzee Rascal - Holiday
+Dizzee Rascal - Dance wiv Me
+Dizzee Rascal - Bonkers
+Wiley - Heatwave
+Katy B - Katy on a Mission
+Rudimental - Not Giving In
+Florence + The Machine - You've Got the Love
+Mylo - Drop the Pressure
+Supermode - Tell Me Why
+Bob Sinclar - Rock This Party (Everybody Dance Now)
+Freemasons - Love on My Mind
+Dirty Vegas - Days Go By
+Bodyrox - Yeah Yeah
+Kernkraft 400 - Zombie Nation
+DJ Sammy - Heaven
+Ian Van Dahl - Castles in the Sky
+Fragma - Toca's Miracle
+Sonique - It Feels So Good
+Daft Punk - Technologic
+Daft Punk - Aerodynamic
+Daft Punk - Something About Us
+Justice - D.A.N.C.E.
+Kavinsky - Nightcall
+Breakbot - Baby I'm Yours
+Chromeo - Jealous (I Ain't With It)
+Moloko - Sing It Back
+Moloko - The Time Is Now
+Jamiroquai - Canned Heat
+Jamiroquai - Cosmic Girl
+Room 5 - Make Luv
+Phats & Small - Turn Around
+Mousse T. - Horny
+Junior Senior - Move Your Feet
+Faithless - Insomnia
+Faithless - God Is a DJ
+Faithless - We Come 1
+Underworld - Born Slippy (Nuxx)
+Moby - Go
+Paul Johnson - Get Get Down
+Armand Van Helden - U Don't Know Me
+Joe Smooth - Promised Land
+Black Box - Ride on Time
+C+C Music Factory - Gonna Make You Sweat (Everybody Dance Now)
+Technotronic - Pump Up the Jam
+Snap! - The Power
+Livin' Joy - Dreamer
+Everything but the Girl - Missing
+# Disco and 80s classics (house DJs play these)
+Donna Summer - I Feel Love
+Donna Summer - Hot Stuff
+Gloria Gaynor - I Will Survive
+Chic - Le Freak
+Chic - Good Times
+Sister Sledge - We Are Family
+Sister Sledge - Lost in Music
+Bee Gees - Stayin' Alive
+Earth, Wind & Fire - September
+Earth, Wind & Fire - Boogie Wonderland
+Michael Jackson - Don't Stop 'Til You Get Enough
+Michael Jackson - Billie Jean
+Michael Jackson - Rock with You
+Whitney Houston - I Wanna Dance with Somebody
+Diana Ross - I'm Coming Out
+Diana Ross - Upside Down
+Kool & the Gang - Celebration
+Madonna - Into the Groove
+Madonna - Holiday
+Cher - Believe
+ABBA - Dancing Queen
+ABBA - Gimme! Gimme! Gimme! (A Man After Midnight)
+Pet Shop Boys - West End Girls
+New Order - Blue Monday
+Yazoo - Don't Go
+Lipps Inc. - Funkytown

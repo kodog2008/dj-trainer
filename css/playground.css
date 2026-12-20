@@ -71,3 +71,14 @@
   .pg-grid, .pg-pair { grid-template-columns: 1fr; }
   .pg-arrow { display: none; }
 }
+
+/* My songs */
+.pg-mine { margin-top: 28px; background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 12px; padding: 14px 18px; }
+.pg-mine summary { cursor: pointer; font-weight: 700; font-size: 17px; }
+.pg-mine textarea { width: 100%; font: inherit; font-size: 14px; padding: 10px; border-radius: 8px; border: 1px solid var(--panel-edge); background: var(--bg); color: var(--text); margin: 6px 0 10px; }
+.pg-mine-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; max-height: 320px; overflow: auto; }
+.pg-mine-song { display: flex; gap: 6px; }
+.pg-mine-pick { flex: 1; text-align: left; padding: 6px 10px; }
+.pg-mine-pick .pg-num { color: var(--d1); font-weight: 600; }
+.pg-mine-del { padding: 6px 10px; }
+.pg-missing { white-space: pre-wrap; font-size: 13px; color: var(--muted); margin: 0; }

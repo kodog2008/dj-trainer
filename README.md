@@ -201,8 +201,11 @@ Open the live site and press **🎧 Playground** (top right), or go to
 1. **What song are you playing?** Type a song (add the artist after a dash if the right one isn't listed,
    e.g. *Feel So Close - Calvin Harris*) and pick it. BPM and key are approximate (from GetSongBPM).
 2. **Next song:** up to 5 songs that mix well, each with a one-line reason. Try **Keep the energy**,
-   **Build it up** and **Bring it down**. Songs you picked before come first when they fit ("One of your songs").
-   It takes a few seconds the first time (it checks about 20 of GetSongBPM's lists).
+   **Build it up** and **Bring it down**. They come from **My songs** first ("One of your songs"), then a
+   built-in list of about 300 well-known dance songs.
+   - **My songs** (bottom of the first screen): paste your songs, one per line (*Calvin Harris - Feel So Close*),
+     and press **Add my songs**. For songs GetSongBPM doesn't know (most newer tech house), add rekordbox's BPM
+     and key at the end: *Prospa - Prayer 125 8A*.
 3. **The plan:** type song 1's length from rekordbox to get the exact time to start; follow the numbered steps
    in rekordbox. **Show YouTube clips** needs the YouTube key (below); without it you get a link to YouTube.
    Try both **Search 1001Tracklists** buttons: do they open a search with results?
@@ -269,6 +272,9 @@ It needs a GetSongBPM key first (until then it says "No GetSongBPM key yet"):
 | `playground.html`, `css/playground.css` | The Playground page: search a song → songs that mix well → the transition plan card. |
 | `js/playground/match.js` | The Playground's rules: the Camelot key wheel, which songs mix well (BPM within 6%, matching key), energy, the one-line reasons, the technique, when to mix (the last 32 bars) and the rekordbox steps. |
 | `js/playground/app.js` | The Playground's three screens: asks GetSongBPM (through our server) for the song, then for songs at nearby BPMs and in matching keys, keeps the ones in both, and builds the plan card, YouTube clips and 1001Tracklists buttons. |
+| `js/playground/catalog.js` | The built-in song list: about 300 well-known dance songs with BPM and key from GetSongBPM (made by `tools/build_catalog.mjs`; don't edit by hand). |
+| `js/playground/lookup.js` | Turns a song name into one GetSongBPM song: reads "Artist - Title" lines (or a rekordbox paste), picks the original version, fixes half/double BPMs, and uses a BPM and key you typed instead of looking it up. |
+| `tools/songlist.txt`, `tools/build_catalog.mjs` | The built-in list's song names, and the script that looks them up and writes catalog.js. Add songs to the list, then run `node tools/build_catalog.mjs` (a few minutes). Kept off the website. |
 | `js/playground/clips.js` | Hand-picked YouTube clips of real DJs, each starting at the transition (empty until you add some). |
 | `api/youtube.js` | Server function that holds the YouTube key and searches only for the three techniques, keeping each answer for a day (YouTube allows 100 searches a day). |
 | `privacy.html` | Privacy and terms (YouTube requires it): what stays on your computer, what the Playground sends, YouTube's and Google's terms. |

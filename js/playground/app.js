@@ -1,17 +1,19 @@
 // app.js: the Playground's three screens.
 //   1. Search: "What song are you playing?" → GetSongBPM search → pick your song.
-//   2. Matches: songs that mix well (from GetSongBPM's "songs at this BPM" and "songs in this key" lists,
-//      kept only when a song is in both, so its BPM AND key are known), filtered by energy.
+//   2. Matches: songs that mix well, from "My songs" (songs you pasted in) first, then the built-in list of
+//      well-known dance songs (catalog.js, BPM and key looked up on GetSongBPM in advance), filtered by energy.
 //   3. Plan: when, how, rekordbox steps, YouTube clips, 1001Tracklists.
 // The rules themselves are in match.js. All GetSongBPM calls go through our server function /api/songbpm,
 // which holds the key. Everything is shown with textContent, so song names can never inject HTML.
 
 import {
-  openKeyToCamelot, camelotText, camelotToKey, keyToCamelot, compatibleKeys, bpmRange,
+  camelotText,
   ENERGY, reasonFor, pickMatches, techniqueFor, TECHNIQUES, rekordboxSteps,
   mixPoint, parseTime, formatTime, relationTo,
 } from './match.js';
 import { CLIPS } from './clips.js';
+import { CATALOG } from './catalog.js';
+import { toSong, splitPaste, lookupLine, norm } from './lookup.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -25,15 +27,12 @@ const el = (tag, cls, text) => {
 const state = { screen: 'search', results: [], seed: null, candidates: [], energy: 'keep', matches: [], pick: null, planSeed: null, technique: null, lengthSec: null, requests: 0 };
 window.playground = state;
 
-// Songs you picked before ("your songs"), saved in this browser only. GetSongBPM's lists hold only 250 songs
-// per BPM, mostly rock and pop, so your own songs are checked first: if one fits, it's suggested first.
+// "My songs": songs you pasted in (e.g. your rekordbox playlist), with their BPM and key, saved in this browser
+// only. They're suggested first whenever they fit.
 const MINE_KEY = 'djtrainer.playground.mine.v1';
+const MAX_MINE = 500;
 const loadMine = () => { try { return JSON.parse(localStorage.getItem(MINE_KEY)) || []; } catch { return []; } };
-function remember(song) {
-  const keep = ({ id, title, artist, genres, bpm, camelot }) => ({ id, title, artist, genres, bpm, camelot });
-  const list = [keep(song), ...loadMine().filter((s) => s.id !== song.id)].slice(0, 50);
-  localStorage.setItem(MINE_KEY, JSON.stringify(list));
-}
+const saveMine = (list) => localStorage.setItem(MINE_KEY, JSON.stringify(list.slice(0, MAX_MINE)));
 
 // ---------- Talking to our server function ----------
 
@@ -60,16 +59,11 @@ async function fewAtATime(jobs, many, onDone) {
   return out;
 }
 
-// A song from a GetSongBPM search answer, in our own shape.
+// A song from a GetSongBPM search answer, in our own shape (lookup.js; BPMs under 80 are doubled).
 function songFrom(s) {
-  return {
-    id: s.id ?? s.song_id,
-    title: s.title ?? s.song_title ?? '?',
-    artist: (s.artist && s.artist.name) || '?',
-    genres: (s.artist && s.artist.genres) || [],
-    bpm: s.tempo != null && s.tempo !== '' ? Number(s.tempo) : null,
-    camelot: openKeyToCamelot(s.open_key),
-  };
+  const song = toSong(s);
+  if (!(Number(s.tempo) > 0)) { song.bpm = null; delete song.doubled; } // no BPM known
+  return song;
 }
 
 // ---------- Screens ----------
@@ -129,64 +123,86 @@ function renderResults() {
     : 'No songs found. Try the artist after a dash.';
 }
 
+// ---------- My songs (on screen 1) ----------
+
+function renderMine(notFound = null) {
+  const mine = loadMine();
+  $('pg-mine-count').textContent = mine.length ? `(${mine.length})` : '';
+  const ol = $('pg-mine-list');
+  ol.textContent = '';
+  for (const s of mine) {
+    const li = el('li', 'pg-mine-song');
+    const pick = el('button', 'pg-mine-pick');
+    pick.title = 'Mix from this song';
+    pick.append(el('b', null, s.title), el('span', 'pg-artist', ` ${s.artist}`), el('span', 'pg-num', ` ${songLine(s)}`));
+    pick.addEventListener('click', () => pickSeed(s));
+    const del = el('button', 'pg-mine-del', '✕');
+    del.title = 'Remove from My songs';
+    del.setAttribute('aria-label', `Remove ${s.title}`);
+    del.addEventListener('click', () => { saveMine(loadMine().filter((x) => x.id !== s.id)); renderMine(); });
+    li.append(pick, del);
+    ol.append(li);
+  }
+  $('pg-mine-clear').hidden = !mine.length;
+  if (notFound) {
+    $('pg-mine-missing').hidden = !notFound.length;
+    $('pg-mine-missing-list').textContent = notFound.join('\n');
+  }
+}
+
+// Looks up each pasted line on GetSongBPM (two at a time) and adds what it finds to My songs.
+$('pg-mine-add').addEventListener('click', async () => {
+  const lines = splitPaste($('pg-mine-text').value).slice(0, 200);
+  if (!lines.length) { $('pg-mine-status').textContent = 'Paste some song names first, one per line.'; return; }
+  $('pg-mine-add').disabled = true;
+  let done = 0;
+  const found = [];
+  const notFound = [];
+  $('pg-mine-status').textContent = `Looking up ${lines.length} song${lines.length > 1 ? 's' : ''}…`;
+  await fewAtATime(lines.map((line) => async () => {
+    const song = await lookupLine(api, line);
+    (song ? found : notFound).push(song || line);
+  }), 2, () => { $('pg-mine-status').textContent = `Looking up songs… ${++done} of ${lines.length}`; });
+  const ids = new Set(found.map((s) => s.id));
+  saveMine([...found, ...loadMine().filter((s) => !ids.has(s.id))]);
+  $('pg-mine-status').textContent = `Added ${found.length} song${found.length === 1 ? '' : 's'}.` + (notFound.length ? ` ${notFound.length} not found on GetSongBPM: add the BPM and key from rekordbox at the end of the line (like "Prospa - Prayer 125 8A") and press Add again.` : '');
+  $('pg-mine-text').value = notFound.join('\n'); // leave the ones not found, to fix and try again
+  $('pg-mine-add').disabled = false;
+  renderMine(notFound);
+});
+
+$('pg-mine-clear').addEventListener('click', () => {
+  if (confirm('Remove all of My songs from this browser?')) { saveMine([]); renderMine([]); }
+});
+
 // ---------- Screen 2: songs that mix well ----------
 
-async function pickSeed(seed) {
-  remember(seed);
+function pickSeed(seed) {
   state.seed = seed;
-  // Your own songs that fit (BPM within 6%, compatible key) go in first, marked as yours.
-  state.candidates = loadMine()
-    .map((s) => ({ ...s, rel: s.id === seed.id ? null : relationTo(seed, s), mine: true }))
-    .filter((s) => s.rel);
   show('matches');
   const seedBox = $('pg-seed');
   seedBox.textContent = '';
   seedBox.append(el('small', null, 'YOUR SONG'), el('b', null, `${seed.title}`), el('span', 'pg-artist', seed.artist),
     el('span', 'pg-num', `${songLine(seed)} (approximate)`));
-  $('pg-match-list').textContent = '';
 
-  // 4 "songs in this key" lists (the compatible keys) + one "songs at this BPM" list per BPM within 6%.
-  const keys = compatibleKeys(seed.camelot);
-  const bpms = bpmRange(seed.bpm);
-  const total = keys.length + bpms.length;
-  let done = 0;
-  const progress = () => { $('pg-match-status').textContent = `Looking through GetSongBPM's lists… ${++done} of ${total}`; };
-  $('pg-match-status').textContent = `Looking through GetSongBPM's lists… 0 of ${total}`;
-
-  const keyJobs = keys.map((k) => () => {
-    const { keyOf, mode } = camelotToKey(k.c);
-    return api({ mode: 'key', key_of: keyOf, key_mode: mode });
-  });
-  const bpmJobs = bpms.map((b) => () => api({ mode: 'tempo', bpm: b }));
-  const answers = await fewAtATime([...keyJobs, ...bpmJobs], 4, progress);
-  if (state.seed !== seed) return; // picked another song meanwhile
-
-  // Every song in a key list: its key, and how that key relates to the seed's.
-  const keyOfSong = new Map();
-  answers.slice(0, keys.length).forEach((a, i) => {
-    for (const s of (a && a.key_of) || []) {
-      const raw = s.music_key && s.music_key.raw ? String(s.music_key.raw).split(',').map(Number) : null;
-      const c = raw ? keyToCamelot(raw[0], raw[1]) : keys[i].c;
-      keyOfSong.set(s.song_id, { c, rel: keys[i].rel });
-    }
-  });
-  // Songs in a BPM list too: now both are known.
-  const seen = new Set(state.candidates.map((s) => s.id));
-  for (const a of answers.slice(keys.length)) {
-    for (const s of (a && a.tempo) || []) {
-      const k = keyOfSong.get(s.song_id);
-      if (!k || seen.has(s.song_id)) continue;
-      seen.add(s.song_id);
-      state.candidates.push({
-        id: s.song_id, title: s.song_title, artist: (s.artist && s.artist.name) || '?',
-        genres: (s.artist && s.artist.genres) || [], bpm: Number(s.tempo), camelot: k.c, rel: k.rel,
-      });
+  // Everything that fits (BPM within 6%, a compatible key): My songs first, then the built-in list.
+  // The same song is only counted once (by its id, or by its title and artist).
+  const seen = new Set([seed.id, `${norm(seed.title)}|${norm(seed.artist)}`]);
+  state.candidates = [];
+  for (const [list, mine] of [[loadMine(), true], [CATALOG, false]]) {
+    for (const s of list) {
+      const key = `${norm(s.title)}|${norm(s.artist)}`;
+      if (seen.has(s.id) || seen.has(key)) continue;
+      const rel = relationTo(seed, s);
+      if (!rel) continue;
+      seen.add(s.id);
+      seen.add(key);
+      state.candidates.push({ ...s, rel, mine });
     }
   }
-  const failed = answers.filter((a) => a && a.failed).length;
   // Start on the first energy that has songs (usually "keep").
   state.energy = ['keep', 'build', 'down'].find((e) => pickMatches(seed, state.candidates, e).length) || 'keep';
-  renderMatches(failed);
+  renderMatches();
 }
 
 document.querySelectorAll('[data-energy]').forEach((b) => b.addEventListener('click', () => {
@@ -194,7 +210,7 @@ document.querySelectorAll('[data-energy]').forEach((b) => b.addEventListener('cl
   renderMatches();
 }));
 
-function renderMatches(failed = 0) {
+function renderMatches() {
   const seed = state.seed;
   document.querySelectorAll('[data-energy]').forEach((b) => {
     const n = pickMatches(seed, state.candidates, b.dataset.energy).length;
@@ -216,8 +232,7 @@ function renderMatches(failed = 0) {
   }
   $('pg-match-status').textContent = state.matches.length
     ? `${ENERGY[state.energy]}: ${state.matches.length} song${state.matches.length > 1 ? 's' : ''}. Pick one for the transition plan.`
-    : 'No matching songs found in GetSongBPM\'s lists.';
-  if (failed) $('pg-match-status').textContent += ` (${failed} list${failed > 1 ? 's' : ''} didn't load, so some songs may be missing.)`;
+    : 'No matching songs yet. Add your own songs under "My songs" on the first screen.';
 }
 
 // ---------- Screen 3: the plan ----------
@@ -332,4 +347,5 @@ $('pg-yt-btn').addEventListener('click', async () => {
 });
 
 show('search');
+renderMine();
 $('pg-q').focus();

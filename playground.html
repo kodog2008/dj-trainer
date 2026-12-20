@@ -31,6 +31,23 @@
       </form>
       <p id="pg-search-status" class="pg-status" aria-live="polite"></p>
       <ol id="pg-results" class="pg-list"></ol>
+
+      <!-- My songs: paste your own songs; they're suggested first whenever they fit. -->
+      <details id="pg-mine" class="pg-mine">
+        <summary>My songs <span id="pg-mine-count"></span></summary>
+        <p class="pg-small">Paste song names, one per line, like <i>Calvin Harris - Feel So Close</i>
+          (or a rekordbox playlist exported as text). They're looked up on GetSongBPM and suggested first whenever
+          they mix well. GetSongBPM doesn't know many newer tech house tracks: for those, add the BPM and key from
+          rekordbox at the end, like <i>Prospa - Prayer 125 8A</i> (then rekordbox's numbers are used).
+          Saved in this browser only. Click a song to mix from it.</p>
+        <textarea id="pg-mine-text" rows="6" placeholder="Calvin Harris - Feel So Close&#10;Black Eyed Peas - I Gotta Feeling&#10;Pitbull - Hotel Room Service"></textarea>
+        <div class="pg-row"><button id="pg-mine-add" class="primary">Add my songs</button>
+          <button id="pg-mine-clear" class="link" hidden>Remove all</button></div>
+        <p id="pg-mine-status" class="pg-status" aria-live="polite"></p>
+        <div id="pg-mine-missing" hidden><p class="pg-small">Not found on GetSongBPM (left in the box, to fix and try again):</p>
+          <pre id="pg-mine-missing-list" class="pg-missing"></pre></div>
+        <ol id="pg-mine-list" class="pg-mine-list"></ol>
+      </details>
     </section>
 
     <!-- Screen 2: songs that mix well -->
@@ -44,7 +61,9 @@
       </div>
       <p id="pg-match-status" class="pg-status" aria-live="polite"></p>
       <ol id="pg-match-list" class="pg-list"></ol>
-      <p class="pg-small">Mixes well = BPM within about 6% and a matching key on the Camelot wheel (the same key, one step either way, or the A/B swap). Energy comes from the tempo and the key step only.</p>
+      <p class="pg-small">Suggestions come from My songs first, then a built-in list of well-known dance songs.
+        Mixes well = BPM within about 6% and a matching key on the Camelot wheel (the same key, one step either way,
+        or the A/B swap). Energy comes from the tempo and the key step only.</p>
     </section>
 
     <!-- Screen 3: the transition plan card -->
@@ -111,7 +130,8 @@
 
   <!-- GetSongBPM requires this link wherever its data is shown. -->
   <footer class="site-footer">
-    <a href="https://getsongbpm.com">Song data from GetSongBPM.com</a> · BPM and keys are approximate: check them in rekordbox ·
+    <a href="https://getsongbpm.com">Song data from GetSongBPM.com</a>
+    (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · BPM and keys are approximate: check them in rekordbox ·
     <a href="privacy.html">Privacy and terms</a>
   </footer>
 

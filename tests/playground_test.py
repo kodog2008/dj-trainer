@@ -1,6 +1,6 @@
-"""Tests Playground Part A: the rules (match.js), the three screens, YouTube's display rules, 1001Tracklists,
-the GetSongBPM backlink, and the YouTube server function. No network: GetSongBPM and YouTube are answered
-with made-up replies.
+"""Tests Playground Part A: the rules (match.js), the lookup rules (lookup.js), the three screens, My songs,
+the built-in song list, YouTube's display rules, 1001Tracklists, the GetSongBPM backlink, and the YouTube
+server function. No network: GetSongBPM, YouTube and the built-in list (catalog.js) are made up.
 
 Run it (with the app served at http://localhost:8000, from the repo's top folder):
     python3 -m http.server 8000 &
@@ -65,7 +65,23 @@ def fake_songbpm(route):
                           for (i, t, a, g, b, k, m) in SONGS if b == bpm]}
     else:
         body = {"error": "?"}
+    if mode == "search" and q.get("q") in MINE:  # a song for My songs
+        i, a, b, ok = MINE[q["q"]]
+        body = {"search": [] if q.get("artist") not in (None, a) else
+                [{"id": i, "title": q["q"], "tempo": b, "open_key": ok, "artist": artist(a, ["electronic"])},
+                 {"id": i + "r", "title": q["q"] + " (Club Remix)", "tempo": 140, "open_key": "5d", "artist": artist(a, [])}]}
     route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+
+
+# Songs GetSongBPM "knows" for My songs: title → (id, artist, bpm, open key). 1m = 8A.
+MINE = {"My Banger": ("M1", "Me", 129, "1m"), "My Slow One": ("M2", "Me Too", 100, "1m"),
+        "Half Time": ("M3", "Half Artist", 64, "1m")}
+
+# The built-in list, made from SONGS: GetSongBPM's (key_of, mode) → Camelot.
+CAMELOT = {(9, 0): (8, "A"), (4, 0): (9, "A"), (2, 0): (7, "A"), (0, 1): (8, "B")}
+FAKE_CATALOG = "export const CATALOG_DATE = '2026-12-20';\nexport const CATALOG = " + json.dumps([
+    {"id": i, "title": t, "artist": a, "genres": g, "bpm": b, "camelot": {"n": CAMELOT[(k, m)][0], "ab": CAMELOT[(k, m)][1]}}
+    for (i, t, a, g, b, k, m) in SONGS]) + ";"
 
 
 VIDEOS = {"videos": [{"videoId": "vid_AAAAAAA", "title": "Bass swap &amp; more", "channel": "DJ School"}]}
@@ -121,7 +137,61 @@ with sync_playwright() as p:
     check(any("CFX" in s for s in r["stepsFilter"]), "filter fade steps use the CFX knob")
 
     # ---- 2. Screen 1: search ----
+    # The lookup rules (lookup.js).
+    lk = page.evaluate("""async () => {
+      const l = await import('/js/playground/lookup.js');
+      const res = (title, name, tempo = 128, ok = '1m') => ({ id: title + name, title, tempo, open_key: ok, artist: { name, genres: [] } });
+      return {
+        norm: [l.norm('Feel So Close (Radio Edit)'), l.norm('Beyoncé'), l.norm('Hey Mama (feat. Nicki Minaj)'), l.norm('Girl$')],
+        parse: [l.parseLine('Calvin Harris - Feel So Close'), l.parseLine('12. Prayer by Prospa'), l.parseLine('Sandstorm')],
+        paste: l.splitPaste('#\\tTrack Title\\tArtist\\tBPM\\n1\\tFeel So Close\\tCalvin Harris\\t128\\n2\\tLosing It\\tFisher\\t125'),
+        plain: l.splitPaste('Calvin Harris - Feel So Close\\n\\n# a note\\nFisher - Losing It'),
+        original: l.bestMatch([res('Feel So Close (Butch Clancy Remix)', 'Calvin Harris', 127), res('Feel So Close (radio edit)', 'Calvin Harris', 129)], 'Feel So Close', 'Calvin Harris'),
+        theBand: l.bestMatch([res('I Gotta Feeling', 'The Black Eyed Peas')], 'I Gotta Feeling', 'Black Eyed Peas'),
+        wrongArtist: l.bestMatch([res('Losing It', 'Rush')], 'Losing It', 'Fisher'),
+        noKey: l.bestMatch([res('Sandstorm', 'Darude', 136, null)], 'Sandstorm', 'Darude'),
+        half: l.toSong(res('Slow', 'X', 63)).bpm,
+        double: l.toSong(res('Fast', 'X', 198)).bpm,
+        keys: ['8A', '12b', 'Am', 'F#m', 'Bbm', 'C', 'Eb maj', 'H'].map((k) => { const c = l.keyTextToCamelot(k); return c ? c.n + c.ab : null; }),
+        given: [l.givenBpmKey('Prospa - Prayer 125 8A'), l.givenBpmKey('Fisher - Losing It | 125.00 | F#m'), l.givenBpmKey('Daft Punk - One More Time'), l.givenBpmKey('Tiësto - 10:35')],
+        rbx: l.splitPaste('#\\tTrack Title\\tArtist\\tBPM\\tKey\\n1\\tPrayer\\tProspa\\t125.00\\t8A'),
+        noAsk: await l.lookupLine(() => { throw new Error('asked'); }, 'Prospa - Prayer 125 8A'),
+      };
+    }""")
+    check(lk["norm"] == ["feel so close", "beyonce", "hey mama", "girl$"], f"names compared without versions, accents or 'feat.' ({lk['norm']})")
+    check(lk["parse"][0]["a"] == "Calvin Harris" and lk["parse"][0]["b"] == "Feel So Close" and lk["parse"][1]["a"] == "Prospa"
+          and lk["parse"][1]["b"] == "Prayer" and lk["parse"][2]["a"] is None, "pasted lines: 'Artist - Title', '12. Title by Artist', 'Title'")
+    check(lk["paste"] == ["Calvin Harris - Feel So Close", "Fisher - Losing It"], f"a rekordbox playlist pasted as text: its Title and Artist columns ({lk['paste']})")
+    check(lk["plain"] == ["Calvin Harris - Feel So Close", "Fisher - Losing It"], "plain lines: blanks and # notes skipped")
+    check(lk["original"] and lk["original"]["bpm"] == 129, "the original version wins over a remix")
+    check(lk["theBand"] and lk["theBand"]["artist"] == "The Black Eyed Peas", "'Black Eyed Peas' finds 'The Black Eyed Peas'")
+    check(lk["wrongArtist"] is None and lk["noKey"] is None, "a song by another artist, or with no key, isn't used")
+    check(lk["half"] == 126 and lk["double"] == 99, f"BPMs under 80 doubled, over 190 halved ({lk['half']}, {lk['double']})")
+    check(lk["keys"] == ["8A", "12B", "8A", "11A", "3A", "8B", "5B", None], f"keys as rekordbox shows them → Camelot ({lk['keys']})")
+    g = lk["given"]
+    check(g[0] and g[0]["bpm"] == 125 and g[0]["camelot"] == {"n": 8, "ab": "A"} and g[0]["name"] == "Prospa - Prayer"
+          and g[1] and g[1]["camelot"] == {"n": 11, "ab": "A"} and g[2] is None and g[3] is None,
+          "a typed BPM and key at the end of a line is read ('125 8A', '| 125.00 | F#m'); titles alone aren't")
+    check(lk["rbx"] == ["Prospa - Prayer | 125.00 | 8A"], f"a rekordbox paste with BPM and Key columns keeps them ({lk['rbx']})")
+    nk = lk["noAsk"]
+    check(nk and nk["title"] == "Prayer" and nk["artist"] == "Prospa" and nk["bpm"] == 125 and nk["given"],
+          "a song with its BPM and key typed in is added without asking GetSongBPM (it doesn't know newer tech house)")
+
+    # The real built-in list (catalog.js, made by tools/build_catalog.mjs).
+    cat = page.evaluate("""async () => {
+      const { CATALOG } = await import('/js/playground/catalog.js');
+      const m = await import('/js/playground/match.js');
+      const seed = CATALOG.find((s) => s.title === 'I Gotta Feeling');
+      const cands = CATALOG.filter((s) => s.id !== seed.id).map((s) => ({ ...s, rel: m.relationTo(seed, s) })).filter((s) => s.rel);
+      return { n: CATALOG.length, ids: new Set(CATALOG.map((s) => s.id)).size,
+        ok: CATALOG.every((s) => s.bpm >= 80 && s.bpm <= 190 && s.camelot && s.camelot.n >= 1 && s.camelot.n <= 12 && /^[AB]$/.test(s.camelot.ab) && s.title && s.artist),
+        keep: m.pickMatches(seed, cands, 'keep').map((s) => s.title), fits: cands.length };
+    }""")
+    check(cat["n"] >= 300 and cat["ids"] == cat["n"] and cat["ok"], f"built-in list: {cat['n']} songs, each once, every one with a BPM (80-190) and a Camelot key")
+    check(cat["keep"] and cat["keep"][0].startswith("Feel So Close"), f"I Gotta Feeling → Feel So Close first ({cat['keep']}; {cat['fits']} songs fit)")
+
     page.evaluate("localStorage.clear()")
+    page.route("**/js/playground/catalog.js", lambda rt: rt.fulfill(status=200, content_type="text/javascript", body=FAKE_CATALOG))
     page.route("**/api/songbpm*", fake_songbpm)
     page.route("**/api/youtube*", lambda rt: rt.fulfill(status=200, content_type="application/json", body=json.dumps(VIDEOS)))
     page.reload()
@@ -138,11 +208,8 @@ with sync_playwright() as p:
     # ---- 3. Screen 2: matches ----
     calls.clear()
     page.click("#pg-results .pg-song-btn >> nth=0")
-    page.wait_for_function("document.getElementById('pg-match-status').textContent.indexOf('Looking') < 0")
-    modes = [c["mode"] for c in calls]
-    check(modes.count("key") == 4 and modes.count("tempo") == 15, f"asks 4 key lists and 15 BPM lists ({modes.count('key')}, {modes.count('tempo')})")
-    keys = sorted((c["key_of"], c["key_mode"]) for c in calls if c["mode"] == "key")
-    check(keys == [("0", "1"), ("2", "0"), ("4", "0"), ("9", "0")], f"the key lists are 8A, 9A, 7A and 8B ({keys})")
+    page.wait_for_selector("#pg-match-list .pg-song-btn")
+    check(calls == [], f"suggestions come from the built-in list: no GetSongBPM requests ({len(calls)})")
     titles = lambda: page.eval_on_selector_all("#pg-match-list b", "bs => bs.map(b => b.textContent)")
     check(page.get_attribute("[data-energy=keep]", "class") == "on" and titles()[0] in ("Same Same", "Also Ann") and titles()[1:] == ["Swap Song"], f"keep: same key first, then the A/B swap; one song per artist ({titles()})")
     reasons = page.eval_on_selector_all("#pg-match-list .pg-reason", "s => s.map(x => x.textContent)")
@@ -205,18 +272,30 @@ with sync_playwright() as p:
     check(page.get_attribute("#pg-yt-status a", "href") == "https://www.youtube.com/results?search_query=filter%20fade%20transition%20DJ",
           "no YouTube key: a link to search YouTube instead")
 
-    # Your songs: picked before, suggested first when they fit.
-    mine = page.evaluate("JSON.parse(localStorage.getItem('djtrainer.playground.mine.v1'))")
-    check(len(mine) == 1 and mine[0]["id"] == "S1", "the song you picked is remembered (in this browser only)")
-    page.evaluate("""localStorage.setItem('djtrainer.playground.mine.v1', JSON.stringify([
-      { id: 'M1', title: 'My Banger', artist: 'Me', genres: [], bpm: 129, camelot: { n: 8, ab: 'A' } },
-      { id: 'M2', title: 'My Slow One', artist: 'Me Too', genres: [], bpm: 100, camelot: { n: 8, ab: 'A' } }]))""")
+    # My songs: paste a list, look each up, suggest them first.
     page.click("#pg-plan .pg-back")
     page.click("#pg-matches .pg-back")
+    check(page.evaluate("localStorage.getItem('djtrainer.playground.mine.v1')") is None, "searching a song doesn't add it to My songs")
+    page.click("#pg-mine summary")
+    page.fill("#pg-mine-text", "Me - My Banger\nMy Slow One - Me Too\nHalf Artist - Half Time\nNobody Knows This")
+    page.click("#pg-mine-add")
+    page.wait_for_function("document.getElementById('pg-mine-status').textContent.startsWith('Added')")
+    mine = page.evaluate("JSON.parse(localStorage.getItem('djtrainer.playground.mine.v1'))")
+    check(sorted(m["title"] for m in mine) == ["Half Time", "My Banger", "My Slow One"], f"3 songs added, either way round ({[m['title'] for m in mine]})")
+    check(page.input_value("#pg-mine-text") == "Nobody Knows This" and "1 not found" in page.text_content("#pg-mine-status") and "125 8A" in page.text_content("#pg-mine-status"),
+          "a song GetSongBPM doesn't know is left in the box, and listed")
+    check(next(m for m in mine if m["title"] == "Half Time")["bpm"] == 128 and next(m for m in mine if m["title"] == "My Banger")["bpm"] == 129,
+          "the original version is used (not the remix), half-speed BPMs doubled")
+    check(page.text_content("#pg-mine-count") == "(3)" and page.locator("#pg-mine-list li").count() == 3, "My songs list shows 3")
     page.click("#pg-results .pg-song-btn >> nth=0")
-    page.wait_for_function("document.getElementById('pg-match-status').textContent.indexOf('Looking') < 0")
-    check(titles()[0] == "My Banger" and "One of your songs" in page.text_content("#pg-match-list .pg-reason"), f"your own song comes first when it fits ({titles()})")
-    check("My Slow One" not in page.evaluate("playground.candidates.map(s => s.title)"), "your songs that don't fit aren't suggested")
+    check(sorted(titles()[:2]) == ["Half Time", "My Banger"] and "One of your songs" in page.text_content("#pg-match-list .pg-reason"), f"My songs come first when they fit ({titles()})")
+    check("My Slow One" not in page.evaluate("playground.candidates.map(s => s.title)"), "my songs that don't fit (100 BPM) aren't suggested")
+    page.click("#pg-matches .pg-back")
+    page.click("#pg-mine-list li:has-text('Half Time') .pg-mine-del")
+    check(page.locator("#pg-mine-list li").count() == 2 and page.text_content("#pg-mine-count") == "(2)", "✕ removes a song from My songs")
+    page.click("#pg-mine-list li:has-text('My Banger') .pg-mine-pick")
+    check(page.is_visible("#pg-matches") and page.text_content("#pg-seed b") == "My Banger", "clicking one of My songs mixes from it")
+    check(page.is_visible(".site-footer a[href='https://creativecommons.org/licenses/by/4.0/']"), "credit says CC BY 4.0")
     check(not errors, f"no JavaScript errors ({errors})")
 
     # ---- 5. The main page and the privacy page ----
