@@ -68,10 +68,19 @@ function showFx(fx) {
 }
 engine.fx.onChange(showFx);
 showFx(engine.fx);
+// The lessons' demos play the FLX4 themselves: this does what a real message does
+// (moves or lights the control on the drawing, and acts on it), without any MIDI.
+function perform(id, event) {
+  if ('pressed' in event) diagram.setPressed(id, event.pressed);
+  if ('value' in event) diagram.setValue(id, event.value);
+  act(id, event);
+}
+
 const lessons = createLessons({
   engine,
   strips,
   diagram,
+  perform,
   isConnected: () => !$('learn-all-btn').disabled, // the Learn buttons switch on once connected
   padsLearned: (deck) => [1, 2, 3, 4, 5, 6, 7, 8].every((k) => isLearned(profile, `d${deck}.pad${k}`)),
 });

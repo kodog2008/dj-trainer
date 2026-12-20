@@ -59,6 +59,7 @@ def main():
         print("Setup check")
         page.click('[data-lesson="bass-swap"]')
         page.wait_for_selector("#lesson-intro:not([hidden])")
+        page.click("#lesson-skip-btn")  # straight to the full run (the demo is tested in lesson_flow_test.py)
         page.wait_for_timeout(150)
         names = js("() => window.djTrainer.engine.decks.map(d => d.name)")
         check(names == ["Night Shift", "Copper Lines"] and round(beat(1)) == 72 * 4 and round(beat(2)) == 0,
@@ -88,8 +89,7 @@ def main():
         check(state()["steps"][0]["done"] and text("#lesson-do") == "Start deck 2 on deck 1's bar 81" and pulsing("d2.play"),
               "step 2: start deck 2 on deck 1's bar 81")
         jump(80 * 4 - 3)
-        check("Next: in 3 beats" in text("#lesson-countdown") or "Next: in 2 beats" in text("#lesson-countdown"),
-              f"countdown: \"{text('#lesson-countdown')}\"")
+        check(text("#lesson-bigcount") in ("3", "2"), f"the big countdown: \"{text('#lesson-bigcount')}\"")
         guide = js("() => { const d = window.djTrainer.engine.deck(1); const g = d.guides[0]; return [d.beatAt(g.time), d.beatAt(g.until), g.label]; }")
         check([round(guide[0]), round(guide[1]), guide[2]] == [320, 324, "START DECK 2"], "deck 1's bar 81 is shaded: START DECK 2")
 

@@ -22,6 +22,7 @@ export default {
     1: { track: 'night-shift', bar: 73 },
     2: { track: 'copper-lines', bar: 1 },
   },
+  watchStart: 'The starting position: deck 2\'s SYNC on, its LOW down, its fader down. Deck 1 waits at bar 73.',
   setup: [
     { sync: 2, text: 'Deck 2\'s BEAT SYNC on (it plays at deck 1\'s speed, in time)' },
     { control: 'm2.low', to: 0, text: 'Deck 2\'s LOW turned fully left (its bass is off)' },
@@ -34,26 +35,31 @@ export default {
     {
       action: 'play', deck: 1, control: 'd1.play',
       do: 'Start deck 1',
+      watch: 'PLAY on deck 1: this is the track the crowd is dancing to.',
       how: 'Press PLAY on deck 1. It starts at bar 73, near the end of its drop. This is the track the crowd is dancing to.',
     },
     {
       action: 'startOnPhrase', deck: 2, with: 1, bars: [81, 89], slack: 0.5, control: 'd2.play',
       do: 'Start deck 2 on deck 1\'s bar {bar}',
+      watch: 'Deck 1\'s bar 81 is coming, a new phrase. PLAY on deck 2, right on the "1". Its fader is down, so nobody hears it yet.',
       how: 'Watch the counter and count along with deck 1: "1, 2, 3, 4". When deck 1 reaches bar {bar}, a new phrase, press PLAY on deck 2 right on the "1". You won\'t hear it yet: its fader is down.',
     },
     {
       action: 'move', goals: { 'm2.fader': 1 }, tol: 0.1, by: { deck: 2, bar: 17 }, control: 'm2.fader',
       do: 'Bring channel 2\'s fader up',
+      watch: 'Channel 2\'s fader comes up slowly, over 4 bars: deck 2\'s drums join in, but not its bass.',
       how: 'Slowly push channel 2\'s fader all the way up, over a few bars. You hear deck 2\'s drums join in, but not its bass, because its LOW is down. Get it up before deck 2\'s bar 17.',
     },
     {
       action: 'move', goals: { 'm1.low': 0, 'm2.low': 0.5 }, deck: 2, bar: 17, slack: 2, short: 'SWAP', control: ['m1.low', 'm2.low'],
       do: 'Swap the bass on deck 2\'s bar 17',
+      watch: 'Deck 2\'s bar 17 is coming, where its bass comes in. On the "1": deck 1\'s LOW down, deck 2\'s LOW up, together.',
       how: 'On the next phrase change (deck 2\'s bar 17, where its bass comes in), do both at once: turn deck 1\'s LOW fully left and deck 2\'s LOW up to the middle. Use one hand on each knob.',
     },
     {
-      action: 'move', goals: { 'm1.fader': 0 }, tol: 0.05, by: { deck: 1, bar: 113 }, smooth: true, control: 'm1.fader',
+      action: 'move', goals: { 'm1.fader': 0 }, tol: 0.05, by: { deck: 1, bar: 113 }, smooth: true, demoBars: 8, control: 'm1.fader',
       do: 'Fade deck 1 out',
+      watch: 'Deck 1 fades out slowly over 8 bars of its outro. Deck 2 is now the track playing.',
       how: 'Deck 1 is on its outro now (drums only). Slowly pull channel 1\'s fader all the way down over a few bars, before deck 1 ends. Deck 2 is now the track playing.',
     },
   ],

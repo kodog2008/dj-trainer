@@ -251,7 +251,7 @@ label.check { display: inline-flex; align-items: center; gap: 6px; font-size: 13
 .lesson-pick.done { border-color: var(--good); }
 .lesson-soon { color: var(--muted); font-size: 13px; }
 body.in-lesson .notes, body.in-lesson .lessons, body.in-lesson .tour { display: none; }
-.lesson[hidden], .lesson > [hidden] { display: none; }
+.lesson[hidden], .lesson [hidden] { display: none !important; } /* (hidden always wins, even on flex rows) */
 .lesson { margin-top: 12px; }
 .lesson > div, .lesson .lesson-head { background: var(--panel); border: 1px solid #5b4fc4; border-radius: 10px; }
 .lesson > div { padding: 12px 16px; }
@@ -283,11 +283,18 @@ body.in-lesson .notes, body.in-lesson .lessons, body.in-lesson .tour { display: 
 
 /* Lesson: the control to use pulses purple on the drawing */
 .control.lesson-pulse { opacity: 1; }
-.control.lesson-pulse .face, .control.lesson-pulse .track { stroke: #9d8cff; stroke-width: 3; stroke-dasharray: none; animation: lesson-pulse 1s ease-in-out infinite; }
+.control.lesson-pulse .face, .control.lesson-pulse .track { stroke: #d6ccff; stroke-width: 5; stroke-dasharray: none; animation: lesson-pulse 0.7s ease-in-out infinite; }
 @keyframes lesson-pulse {
-  0%, 100% { filter: drop-shadow(0 0 2px #9d8cff); }
-  50% { filter: drop-shadow(0 0 14px #9d8cff); }
+  0%, 100% { filter: drop-shadow(0 0 3px #b9a8ff); fill: #2a2350; }
+  50% { filter: drop-shadow(0 0 22px #c9bcff) drop-shadow(0 0 8px #fff); fill: #6a58e0; }
 }
+/* The arrow next to the control: which way to turn, slide or press */
+.control .arrow { fill: #ffe066; font-size: 30px; font-weight: 900; pointer-events: none; animation: arrow-bob 0.7s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px #ffcc00); }
+@keyframes arrow-bob { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+/* "Do it with me": the demo's ghost hands */
+.control .ghost { stroke: #7fe3ff; stroke-width: 3; fill: rgba(127, 227, 255, 0.25); opacity: 0.6; pointer-events: none; }
+.control.ghost-press .face { fill: rgba(127, 227, 255, 0.35); stroke: #7fe3ff; }
 /* Goal needle (faint, dashed) and the real needle turning green when they match */
 .control .goal { stroke: #c9c0ff; stroke-width: 3; stroke-dasharray: 4 3; opacity: 0.75; pointer-events: none; }
 .control.goal-met .pointer, .control.goal-met .cap { stroke: var(--good); fill: var(--good); }
@@ -311,3 +318,17 @@ body.in-lesson .lesson-turn { grid-template-columns: minmax(0, 0.9fr) minmax(0, 
 body.in-lesson .lesson-now h3 { font-size: 16px; }
 body.in-lesson .lesson-turn p { font-size: 13px; }
 body.in-lesson .lesson-cols { grid-template-columns: minmax(0, 1fr); }
+
+/* Lesson: the three parts, the options, the caption, the big countdown */
+.lesson .lesson-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 6px 16px;
+  background: #171a22; border: 1px solid #5b4fc4; border-top: none; border-bottom: none; border-radius: 0; font-size: 13px; }
+.lesson-phase { color: var(--muted); padding: 2px 8px; border-radius: 10px; }
+.lesson-phase.here { background: #5b4fc4; color: #fff; font-weight: 700; }
+.lesson .lesson-head + .lesson-bar + div, .lesson .lesson-bar ~ div { border-radius: 0 0 10px 10px; }
+.big-btn { font-size: 17px; padding: 12px 22px; }
+.lesson-caption { font-size: 19px !important; line-height: 1.4; min-height: 54px; color: #fff; margin: 8px 0 !important; }
+#lesson-half.on { border-color: var(--accent); color: var(--accent); }
+.lesson-bigcount { font-size: 72px; font-weight: 900; line-height: 1; color: #ffe066; min-height: 0; text-shadow: 0 0 18px rgba(255, 208, 0, 0.5); }
+.lesson-bigcount:empty { display: none; }
+.lesson-bigcount.now { color: var(--good); text-shadow: 0 0 24px rgba(60, 220, 120, 0.7); }
+#lesson-ready h3 { margin: 4px 0 8px; }

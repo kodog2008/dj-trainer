@@ -54,6 +54,9 @@ def main():
               "opening it puts Copper Lines on deck 1: no hot cues, paused on bar 1")
         check("bars 17 and 33" in text("#lesson-what") and "16 bars" in text("#lesson-why") and "HOT CUE mode" in text("#lesson-need"),
               "the card says what you'll learn, why, and what you need")
+        page.click("#lesson-skip-btn")  # (the watch-it-first and step-by-step parts are tested in lesson_flow_test.py)
+        page.wait_for_selector("#lesson-setup:not([hidden])")
+        page.wait_for_timeout(150)
         check("✗ FLX4 connected" in text("#lesson-checks") and page.is_disabled("#lesson-start-btn"), "not connected: Start is off")
         check(js("() => document.querySelector('main').parentElement.id") == "lesson-area", "the drawing moves next to the lesson")
 
@@ -61,6 +64,7 @@ def main():
         flx4.connect()
         page.click('[data-lesson="hot-cue-prep"]')
         page.wait_for_selector("#lesson-intro:not([hidden])")
+        page.click("#lesson-skip-btn")
         page.wait_for_timeout(150)
         check("✓ FLX4 connected" in text("#lesson-checks") and "✓ Deck 1's pads learned" in text("#lesson-checks")
               and page.is_enabled("#lesson-start-btn"), "connected, pads learned: ticked, Start is on")

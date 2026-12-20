@@ -47,30 +47,76 @@
       <span id="lesson-label" class="lesson-label"></span>
       <h2 id="lesson-title"></h2>
       <span class="spacer"></span>
+      <button id="lesson-skip-btn" class="link">Skip to the full run</button>
       <button id="lesson-exit-btn" class="small-btn">Exit lesson</button>
     </div>
+    <!-- The three parts of every lesson, and the options -->
+    <div class="lesson-bar">
+      <span class="lesson-phase" data-phase="1">1 · Watch</span>
+      <span class="lesson-phase" data-phase="2">2 · Step by step</span>
+      <span class="lesson-phase" data-phase="3">3 · Full run</span>
+      <span class="spacer"></span>
+      <label class="check"><input id="lesson-opt-narrate" type="checkbox"> Spoken narration</label>
+      <label class="check"><input id="lesson-opt-click" type="checkbox"> Click on the countdown</label>
+      <label class="check" title="A faint ghost of the demo on the drawing, to follow during the full run"><input id="lesson-opt-ghost" type="checkbox"> Do it with me</label>
+    </div>
     <div id="lesson-loading" hidden><p>Getting the practice tracks ready…</p></div>
-    <!-- 1 and 2: the lesson card and the setup check -->
+    <!-- The lesson card -->
     <div id="lesson-intro" hidden>
       <p><strong>What you'll learn:</strong> <span id="lesson-what"></span></p>
       <p><strong>Why:</strong> <span id="lesson-why"></span></p>
-      <div class="lesson-cols">
-        <div><strong>You need</strong><ul id="lesson-need"></ul></div>
-        <div>
-          <strong>Setup check</strong>
-          <ul id="lesson-checks" class="lesson-checks"></ul>
-          <p class="help">It ticks each one off as it sees it. The app only knows where a knob or fader is after you
-            move it, so give each one a small nudge. On the drawing, a dashed needle shows where each one should go.</p>
-        </div>
-      </div>
+      <p><strong>You need:</strong></p><ul id="lesson-need"></ul>
+      <p class="help"><strong>How it works:</strong> 1. watch the app do the whole thing, with the music.
+        2. Step by step: watch each step, then try it yourself until you get it.
+        3. The full run, start to finish.</p>
       <div class="lesson-actions">
-        <button id="lesson-start-btn" class="primary">Start</button>
+        <button id="lesson-watch-btn" class="primary big-btn">▶ Watch it first</button>
       </div>
     </div>
-    <!-- 3: your turn -->
+    <!-- 1 and 2: the app shows you -->
+    <div id="lesson-watch" hidden>
+      <div id="lesson-watch-title" class="lesson-now-label"></div>
+      <p id="lesson-caption" class="lesson-caption"></p>
+      <div id="lesson-watch-controls" class="lesson-actions">
+        <button id="lesson-pause">❚❚ Pause</button>
+        <button id="lesson-replay">↺ Replay</button>
+        <button id="lesson-half">½ speed</button>
+      </div>
+      <div id="lesson-after-watch" class="lesson-actions" hidden>
+        <button id="lesson-your-turn" class="primary big-btn">Your turn ▶</button>
+        <button id="lesson-watch-again">↺ Watch again</button>
+      </div>
+    </div>
+    <!-- 2: get ready for one step -->
+    <div id="lesson-ready" hidden>
+      <div class="lesson-now-label">Get ready</div>
+      <h3 id="lesson-ready-title"></h3>
+      <ul id="lesson-ready-checks" class="lesson-checks"></ul>
+      <p id="lesson-ready-status" class="help"></p>
+      <div class="lesson-actions">
+        <button id="lesson-ready-watch">↺ Watch this step again</button>
+        <button id="lesson-ready-skip">Skip this step</button>
+      </div>
+    </div>
+    <!-- 3: the full run's setup check -->
+    <div id="lesson-setup" hidden>
+      <div class="lesson-now-label">The full run</div>
+      <p id="lesson-setup-intro"></p>
+      <strong>Setup check</strong>
+      <ul id="lesson-checks" class="lesson-checks"></ul>
+      <p class="help">It ticks each one off as it sees it. The app only knows where a knob or fader is after you
+        move it, so give each one a small nudge. On the drawing, a dashed needle shows where each one should go.
+        Tick "Do it with me" (above) to see a faint ghost of the demo on the drawing while you play.</p>
+      <div class="lesson-actions">
+        <button id="lesson-start-btn" class="primary big-btn">Start</button>
+      </div>
+    </div>
+    <!-- 2 and 3: your turn -->
     <div id="lesson-turn" class="lesson-turn" hidden>
       <div>
+        <div id="lesson-turn-title" class="lesson-now-label"></div>
         <div id="lesson-counter" class="lesson-counter"></div>
+        <div id="lesson-bigcount" class="lesson-bigcount"></div>
         <div id="lesson-countdown" class="lesson-countdown"></div>
         <ol id="lesson-steps" class="lesson-steps"></ol>
       </div>
@@ -84,12 +130,13 @@
         <button id="lesson-restart-btn" class="link">Start over</button>
       </div>
     </div>
-    <!-- 4: done -->
+    <!-- Done -->
     <div id="lesson-done" hidden>
       <h3 id="lesson-done-head"></h3>
       <ul id="lesson-summary" class="lesson-summary"></ul>
       <div class="lesson-actions">
-        <button id="lesson-again-btn">Try again</button>
+        <button id="lesson-again-btn">Full run again</button>
+        <button id="lesson-rewatch-btn">↺ Watch it again</button>
         <button id="lesson-back-btn" class="primary">Back to lessons</button>
       </div>
     </div>

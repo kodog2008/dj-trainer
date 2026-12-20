@@ -139,6 +139,50 @@ export function setGoal(id, v) {
   }
 }
 
+// "Do it with me": a faint ghost needle (knobs) or line (faders) showing where the
+// demo's hands would have the control right now. null takes it away.
+export function setGhost(id, v) {
+  const p = parts.get(id);
+  if (!p) return;
+  if (v === null || v === undefined) {
+    p.ghost?.remove();
+    p.ghost = null;
+    return;
+  }
+  const { c } = p;
+  if (!p.ghost) {
+    if (c.type === 'knob') p.ghost = el('line', { x1: c.cx, y1: c.cy, x2: c.cx, y2: c.cy - c.r + 2, class: 'ghost' }, p.g);
+    else if (c.type === 'fader') p.ghost = el('rect', { x: c.cx - c.w / 2, y: 0, width: c.w, height: 14, rx: 3, class: 'ghost' }, p.g);
+    else if (c.type === 'crossfader') p.ghost = el('rect', { x: 0, y: c.cy - c.h / 2, width: 14, height: c.h, rx: 3, class: 'ghost' }, p.g);
+    else return;
+  }
+  if (c.type === 'knob') p.ghost.setAttribute('transform', `rotate(${-135 + 270 * v} ${c.cx} ${c.cy})`);
+  else if (c.type === 'fader') p.ghost.setAttribute('y', c.cy - c.h / 2 + (1 - v) * (c.h - 14));
+  else if (c.type === 'crossfader') p.ghost.setAttribute('x', c.cx - c.w / 2 + v * (c.w - 14));
+}
+
+// A big arrow next to a control, showing what to do with it:
+// 'cw' / 'ccw' turn a knob right / left, 'up' / 'down' slide a fader, 'left' / 'right'
+// slide the crossfader, 'press' press a button or pad. null takes it away.
+const ARROWS = { cw: '↻', ccw: '↺', up: '▲', down: '▼', left: '◀', right: '▶', press: '▼' };
+export function setArrow(id, dir) {
+  const p = parts.get(id);
+  if (!p) return;
+  if (p.arrowDir === dir) return;
+  p.arrow?.remove();
+  p.arrow = null;
+  p.arrowDir = dir;
+  if (!dir) return;
+  const { c } = p;
+  const half = c.r ?? c.h / 2;
+  let x = c.cx;
+  let y = c.cy - half - 14; // above the control
+  if (c.type === 'knob') { x = c.cx + (dir === 'cw' ? c.r + 12 : -c.r - 12); y = c.cy - c.r; }
+  if (c.type === 'fader') { x = c.cx + c.w / 2 + 16; y = c.cy + (dir === 'up' ? -c.h / 4 : c.h / 4); }
+  p.arrow = el('text', { x, y, class: `arrow arrow-${dir}`, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, p.g);
+  p.arrow.textContent = ARROWS[dir];
+}
+
 // Spin the jog wheel marker (or the browse knob's dot) by some number of degrees.
 export function turn(id, degrees) {
   const p = parts.get(id);

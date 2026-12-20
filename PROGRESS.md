@@ -31,7 +31,7 @@ A running record of how DJ Trainer was built, for my Claude Corps application (C
 |---|---|---|---|
 | 1 | Live controller mirror | Done, live | Dec 13, 2026 |
 | 2 | Practice decks v1 (the trainer plays the music) | Done: all 3 stages built and checked on my FLX4 (decks, mixer, hot cues, loops, jog, SYNC, 4 practice tracks, Echo) | Dec 18, 2026 |
-| 3 | Controller tour and lessons | In progress: controller tour redone Dec 20; lesson engine, Lesson 1 and Lesson 3 (bass swap) built Dec 20; all need my FLX4 check | |
+| 3 | Controller tour and lessons | In progress: controller tour redone Dec 20; lesson engine, Lesson 1 and Lesson 3 (bass swap) built Dec 20 and work on my FLX4; then "Watch it first", step by step, the full run with "Do it with me" added Dec 20 (needs my FLX4 check) | |
 | 4 | Grading, progress and more effects | Not started | |
 | 4b | Coach over rekordbox (for Spotify users) | Not started (planned mid-January) | |
 | 5 | AI coach | Not started | |
@@ -44,7 +44,7 @@ Update these as they change. Real numbers make the application stronger.
 | What | Count |
 |---|---|
 | Controls working on the FLX4 | All 77: the 26 new ones learned Dec 18, and I found everything working |
-| Lessons built | 2 of 7 (Lesson 1 and Lesson 3, not yet tried on my FLX4) |
+| Lessons built | 2 of 7 (Lesson 1 and Lesson 3, both work on my FLX4; new watch / step-by-step flow not yet tried) |
 | Bugs found and fixed | 3 |
 | People who have tried it | 0 |
 | Pieces of feedback received | 0 |
@@ -66,6 +66,7 @@ The best material for the "time you used AI to get something real done" answer a
 | Dec 18 | The four practice tracks sounded way too similar. | I listened to them on my MacBook. | Claude measured it first: a rhythm "fingerprint" (how loud each 16th step is in the lows, mids and highs) matched 0.98 to 0.999 between tracks. It rebuilt each as its own style of house (deep, disco, tech, piano) with its own sounds and groove, and added the fingerprint to the test: now 0.81 to 0.95. | Measure a fuzzy problem like "too similar" so you can tell when it's fixed. The ear still decides. |
 | Dec 18 | Turning MID fully down only took the chords down 10 dB, and LOW also took 3 to 4 dB off them, so MID didn't clearly remove them. | The new practice tracks test plays each part through the app's mixer with each EQ knob down. | Claude worked out that the chords' lowest notes (around 330 Hz) sat where the LOW and MID knobs overlap. It moved the chords up (G4 to F#5) and cut everything below 450 Hz. MID now takes them down 12 to 14 dB, and LOW under 3 dB. | An EQ knob isn't a wall between sounds. Each part has to be written to sit in its own band. |
 | Dec 18 | The new loop test said loops weren't seamless: the sound after one loop differed from the first time through (only 29 dB apart; the goal was 40). | The automated test for stage 2. | Claude worked out that the app was fine and the test was wrong. A 4-beat loop at 124 BPM is 85,354.8 samples long, so the test compared samples a fraction of a sample apart, and sharp sounds like hi-hats change a lot in that time. It changed the test to loop a click track and time every click: all 12 clicks were exactly one beat apart across 3 loop jumps (worst 0.016 ms off). | A failing test isn't always a bug in the app. Check what the test really measures. |
+| Dec 20 | Lessons 1 and 3 worked, but a beginner wouldn't know what to do: the app only told you, it never showed you. | Trying them on my FLX4. | I described a three-part lesson (watch it, step by step, full run) plus "Do it with me". Claude built it into the engine so it's worked out from each lesson's steps: the demo moves the drawing and plays the music through the same code as the real FLX4, and each step can be practised alone with the music rewound before it. A new test with 47 checks found two more bugs (buttons that should be hidden were showing; leaving a lesson didn't stop the music), both fixed. | Show, then try: the demo and the checking come from the same list of steps, so they always agree. |
 | Dec 13 | BPM detection found the right tempo, but bar 1 was up to 85 ms off on house beats. | The practice-deck test measures bar 1 against beats with a known start. | Claude worked out that averaging all the drum hits let the hi-hats and bass notes between beats pull the answer away from the kick. It switched to finding where the hits pile up most (the kick), then added a straight-line fit for short tracks. Bar 1 is now within 1 ms. | A test with a known right answer shows how far off you are, not just whether it "looks fine". |
 | Dec 13 | My plan (CLAUDE.md) and the test file were readable on the live site, because Vercel publishes every file in the repo. | Claude Code warned me before I deployed, then checked the live site after I deployed and found them public. | Added a `.vercelignore` file listing what to keep off the site, pushed it, and checked both addresses returned "not found." They were public for a few minutes, before anyone had the link. | Everything in the repo is public on the website unless you say otherwise. Check the live site, not just the code. |
 | Dec 13 | My work email was in the code's history, which would be public once the repo was. | Claude Code warned me before making the repo public. | Switched to GitHub's private email and rewrote the history while it was safe (one commit, private repo). | Check what's being shared before making anything public. |
@@ -78,7 +79,7 @@ The best material for the "time you used AI to get something real done" answer a
 
 ## Log
 
-### Dec 20, 2026: Controller tour redone, lesson engine, Lessons 1 and 3
+### Dec 20, 2026: Controller tour redone, lesson engine, Lessons 1 and 3, then "Watch it first" and step by step
 
 - I didn't like the first controller tour (Dec 18): it was a checklist of "try every control" with one shared card for groups of controls. Rebuilt it the way I first described it:
   - **A card for every one of the 77 controls**, written for total beginners: its name, what it does in plain words, why DJs use it, and one "Try it" using the practice decks. Deck 2's cards talk about deck 2, and each pad has its own card (pad 1: bar 1, pad 2: the groove, pad 3: the breakdown...). The 18 controls the trainer doesn't use yet (LOAD, MIC, headphones...) say so.
@@ -101,7 +102,20 @@ The best material for the "time you used AI to get something real done" answer a
 
 **What I learned (lessons):** the app can tell if two tracks' phrases line up by comparing their beat counts: if deck 2 started on deck 1's bar 81, deck 1 is always exactly 320 beats ahead. And a lesson screen has to fit on one screen with the controller drawing, or the hints on the drawing are useless.
 
-**Next:** Try the tour, Lesson 1 and Lesson 3 on my FLX4 (README: "Controller tour check", "Lesson 1 check", "Lesson 3 check"), and say what's confusing, too wordy, or too fast. Then Lesson 2: counting phrases.
+- **Tried Lessons 1 and 3 on my FLX4: they work, but a beginner wouldn't know what to do.** So before building more lessons, I asked for the lesson engine to show, not just tell. Every lesson now runs in three parts:
+  1. **Watch it first:** the app does the whole lesson by itself, with real sound on the practice decks. On the drawing the pads light up, knobs turn and faders slide exactly as my hands should, and a caption explains each move as it happens. Pause, Replay, half speed, and an option for spoken narration (the browser's built-in voice). Then a big "Your turn" button.
+  2. **Step by step:** for each step, the app demos just that step, then "Get ready" lists what to set first (with arrows on the drawing), then it rewinds the music 4 bars before the step and I try just that step. Wrong, late or missed: it goes back and I try again, until I get it. Right: on to the next step's demo. "Watch this step again" and "Skip this step" buttons.
+  3. **The full run** from start to finish, with **"Do it with me"**: a faint ghost of the demo moving on the drawing while I play, to follow along.
+  - A **"Skip to the full run"** button, and the three parts shown at the top so I know where I am.
+  - **"Your turn" is more obvious:** the control to touch flashes brighter and bigger, a yellow arrow shows which way to turn, slide or press it, and a big **4, 3, 2, 1, NOW** countdown runs on the beats, with an optional click.
+- It's all built into the engine: a new file (`js/lessons/plan.js`) works out the demo, the rewind points and the ghost from the lesson's own steps, so every future lesson gets all of this without extra work. Lessons 1 and 3 only needed a caption added to each step. `js/lessons/demo.js` plays the demo through the same "press a button / move a fader" code the FLX4 uses, so the sound and the drawing match what my hands would do.
+- Half speed slows the decks themselves, not their tempo, because SYNC limits how far the tempo can move.
+- New `tests/lesson_flow_test.py`: 47 checks (the demo's captions in order, pause, half speed, replay, the knobs put back after a demo, rewinding for each step, a miss and a wrong press sending me back to try again, skipping, ghosts, arrows, the countdown and its click). Lesson 1 and 3 tests updated for the new flow (31 + 31). All nine test files pass: 384 checks.
+- Found by the new test: hidden buttons on the demo screen still showed (the page's layout style overrode "hidden"), so Pause showed after the demo had ended. Fixed. And leaving a lesson didn't stop the music; now it does.
+
+**What I learned (demos):** if the demo works out its moves from the same step list that checks me, it can never show something different from what the lesson grades. And a demo that goes through the same code as the real controller sounds and looks exactly like doing it.
+
+**Next:** Try the new lesson flow on my FLX4 (README: "How every lesson runs", then Lesson 1 and Lesson 3), especially whether the demo and the countdown are easy to follow. Then Lesson 2: counting phrases.
 
 
 ### Dec 18, 2026: 26 new controls learned, practice decks finished and checked on my FLX4, Spotify finding, practice tracks, Echo, controller tour, Lesson 1

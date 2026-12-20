@@ -46,6 +46,7 @@ export class Deck {
     this.tempoPct = 0; // tempo slider, in percent (+10 = 10% faster)
     this.tempoRange = 10; // the slider covers −10% to +10%, like rekordbox's default
     this.nudge = 0; // a small temporary speed change from the jog wheel
+    this.speed = 1; // practice speed for the lessons' demos (0.5 = half speed, like slowing a video). Not the tempo.
     this.jogTicks = []; // recent jog movements: { at: time in ms, delta }
     this.jogTimer = null;
     this.other = null; // the other deck (set by the engine), which SYNC follows
@@ -117,7 +118,14 @@ export class Deck {
 
   // Speed: 1 = normal. Tempo slider plus any nudge from the jog wheel.
   rate() {
-    return (1 + this.tempoPct / 100) * (1 + this.nudge);
+    return (1 + this.tempoPct / 100) * (1 + this.nudge) * this.speed;
+  }
+
+  // Slow everything down (or speed it up) without touching the tempo or SYNC.
+  // Both decks get the same speed, so they stay in time with each other.
+  setSpeed(speed) {
+    this.speed = speed;
+    this._speedChanged();
   }
 
   // The BPM you hear right now (the track's BPM changed by the tempo slider).
