@@ -36,24 +36,41 @@ Why a server and not just double-clicking `index.html`? Browsers won't load the 
 JavaScript files from a double-clicked file, and Web MIDI only runs on "secure" pages
 (`localhost` counts as one).
 
+## Getting around (redesigned Dec 20)
+
+Every page has the same **top bar**: **DJ Trainer** (home), **Learn**, **Practice**, **Playground**,
+**Controller tour**, then **Connect controller** and **⚙ Settings** on the right.
+
+- **Home** (<https://dj-trainer-sigma.vercel.app>): four big choices: Learn, Practice, Playground, Controller tour.
+- **Learn** (`#learn`): the lesson map. A lesson fills the whole screen; ✕ brings you back here.
+- **Practice** (`#practice`): the two decks on top, the controller drawing below, and a side column with the
+  echo status, the controller tour button and tips. A card about any control you touch appears in the side column.
+- **Controller tour** (`#tour`): the practice screen with the tour running in the side column.
+- **⚙ Settings** (`#settings`): the technical things: learning the controls, choosing the controller and where
+  sound plays, export/import/reset of your setup, the checklist and the MIDI message log.
+  Learning controls opens the practice screen, so you can see the drawing.
+
+Every screen fits a MacBook screen (1280×800 and up) without scrolling. The browser's Back button works.
+Screenshots: `screenshots/app-*.png`.
+
 ## Milestone 1 check (with the real FLX4)
 
 1. Plug in the FLX4 and **close rekordbox** (the trainer plays the music itself now).
 2. Set both decks' pads to **HOT CUE** mode. Don't hold **SHIFT** during setup.
-3. Click **Learn all controls** and touch each control when the app asks.
+3. Open **⚙ Settings**, click **Learn all controls** and touch each control when the app asks.
    Already have a saved setup? Click **Learn these controls** in the orange notice instead: it only asks for
    controls your setup doesn't have yet. Some mixer knobs (like MASTER) send no MIDI: wait a few seconds or
    press **Sends nothing**, and they're shown as a label only.
    Made a mistake? Press **Back**, or later click that control on the drawing to learn it again.
 4. Click **Export profile** to keep a backup copy of what it learned.
-5. Touch every control. The checklist says "X of X working" when everything is seen
+5. Touch every control. The checklist (in **⚙ Settings**) says "X of X working" when everything is seen
    (controls that send no MIDI are left out of the count).
    Watch the drawing: does each control light up and move the right way?
 
 ## Practice decks check (stage 1, with the real FLX4)
 
 1. Close rekordbox. Open the site in Chrome and connect the controller.
-2. Under **Sound to**, pick where to listen (for speakers plugged into the FLX4, choose the FLX4).
+2. In **⚙ Settings**, under **Sound**, pick where to listen (for speakers plugged into the FLX4, choose the FLX4). Then open **Practice**.
 3. Each deck starts with a practice track. To change it, pick one from the menu on the deck, or drag a music file onto the deck strip.
 4. Check the BPM and the beat lines. If they're off: type the BPM, use ×2 / ÷2 or **Tap**,
    and use **Set bar 1** then click where bar 1 starts.
@@ -195,7 +212,7 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
 
 ## Playground check (Part A)
 
-Open the live site and press **🎧 Playground** (top right), or go to
+Open the live site and press **Playground** (top bar, or the home screen), or go to
 **https://dj-trainer-sigma.vercel.app/playground.html**. No controller needed.
 
 1. **What song are you playing?** Start typing: songs appear instantly, typos are fine (try *feel so cloes*).
@@ -240,8 +257,9 @@ It needs a GetSongBPM key first (until then it says "No GetSongBPM key yet"):
 
 | File | What it does |
 |---|---|
-| `index.html` | The page: buttons, the drawing area, the checklist and the message log. |
-| `css/style.css` | Colours and layout. Blue glow = just moved; orange = held down; dashed = not learned yet. |
+| `index.html` | The main page: the top bar and four views (home, learn, practice, settings), plus the lesson stage. Each part says which views it shows in (`data-views`). |
+| `js/nav.js` | Getting around: switches the views from the address (`#learn`, `#practice`, `#settings`, `#tour`), lights up the top bar, makes the Back button work, and opens the practice screen when the tour or learning starts. Changes nothing about how a feature works. |
+| `css/style.css` | One look for the whole app (the colours at the top are shared by every page), the top bar, the views, and the controller drawing. Blue glow = just moved; orange = held down; dashed = not learned yet. |
 | `js/main.js` | Connects the pieces. Every MIDI message goes through `onMidiMessage` here. |
 | `js/midi.js` | Asks Chrome for MIDI access, finds the FLX4, and turns raw messages (three numbers) into readable ones. |
 | `js/controls.js` | The list of the 77 controls and where each one is drawn, measured from a photo of the real FLX4. |
@@ -387,4 +405,5 @@ python3 tests/lesson_flow_test.py
 python3 tests/lesson_stage_test.py
 python3 tests/songbpm_test.py
 python3 tests/playground_test.py
+python3 tests/nav_test.py
 ```

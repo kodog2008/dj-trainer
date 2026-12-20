@@ -20,7 +20,7 @@ Needs: pip install playwright && python3 -m playwright install chromium
 import sys
 from playwright.sync_api import sync_playwright
 
-URL = "http://localhost:8000/index.html"
+URL = "http://localhost:8000/index.html#settings"  # learning controls starts in Settings
 PROFILE_KEY = "djtrainer.profile.v1"
 
 # The controls added on 2026-12-13 (layout redo). Every other control existed before.

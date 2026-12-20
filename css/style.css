@@ -1,45 +1,56 @@
 /* style.css: colours and layout for the whole app. */
 
 :root {
-  --bg: #0f1115;
-  --panel: #1a1d24;
-  --panel-edge: #2a2f3a;
-  --text: #e8eaf0;
-  --muted: #8b93a7;
-  --accent: #36c5f0; /* "this control is moving" */
+  /* One look for the whole app (home, lessons, practice, Playground, settings): the lesson stage's dark style. */
+  --bg: #0b0d13;
+  --panel: #161925;      /* buttons, inputs, solid panels */
+  --panel-edge: #2a2e40;
+  --card: rgba(255, 255, 255, 0.045); /* cards on the dark background */
+  --card-edge: rgba(255, 255, 255, 0.09);
+  --text: #f1f2f7;
+  --muted: #9aa0b4;
+  --accent: #36c5f0; /* "this control is moving"; also the main button colour */
   --press: #ffb020; /* "this control is held down" */
   --good: #3ecf8e; /* "checked and working" */
   --danger: #ff5c5c;
   --lit: #3ecf8e; /* "this is switched on" (SYNC, a loop, a saved hot cue) */
+  --violet: #8b7bff; /* "you are here" */
+  --gold: #ffcf40;
+  --d1: #36c5f0; /* deck 1 */
+  --d2: #f05fa6; /* deck 2 */
+  --topbar: 60px;
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: var(--bg);
+  min-height: 100vh;
+  background: radial-gradient(1200px 520px at 50% -10%, #1b1733 0%, #0b0d13 60%) fixed, var(--bg);
   color: var(--text);
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-header, .toolbar, main, .panels, .learn-bar, .new-controls, .notes, .decks, .fx-bar, .tour, .lessons {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 0 20px;
-}
+.lessons, .home, .settings, .new-controls { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
 
-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 18px;
-  gap: 16px;
-  flex-wrap: wrap;
+/* ---------- The top bar (the same on every page) ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; height: var(--topbar);
+  display: flex; align-items: center; gap: 24px; padding: 0 24px;
+  background: rgba(11, 13, 19, 0.86); backdrop-filter: blur(10px); border-bottom: 1px solid var(--card-edge);
 }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 900; font-size: 19px; letter-spacing: -0.01em; white-space: nowrap; }
+.brand-mark { width: 26px; height: 26px; border-radius: 50%; background: conic-gradient(var(--d1) 0 50%, var(--d2) 50% 100%); box-shadow: inset 0 0 0 7px #0b0d13; }
+.topnav { display: flex; gap: 4px; }
+.topnav a { padding: 7px 14px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.topnav a:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+.topnav a.here { color: #fff; background: rgba(139, 123, 255, 0.2); }
+.connection { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.connection button { padding: 7px 14px; }
+.gear { color: var(--muted); text-decoration: none; font-weight: 700; white-space: nowrap; padding: 7px 10px; border-radius: 10px; }
+.gear:hover, .gear.here { color: #fff; background: rgba(255, 255, 255, 0.07); }
 h1 { margin: 0; font-size: 26px; }
-.sub { margin: 2px 0 0; color: var(--muted); }
-.connection { display: flex; align-items: center; gap: 10px; }
-.status { color: var(--muted); }
+.status { color: var(--muted); font-size: 14px; white-space: nowrap; }
 .status.ok { color: var(--good); }
 .status.bad { color: var(--danger); }
 
@@ -47,7 +58,7 @@ button, select, .file-btn {
   background: var(--panel);
   color: var(--text);
   border: 1px solid var(--panel-edge);
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 8px 14px;
   font: inherit;
   cursor: pointer;
@@ -58,7 +69,7 @@ button.primary { background: var(--accent); color: #002431; border-color: var(--
 button.danger:hover { border-color: var(--danger); }
 button.link { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; }
 
-.toolbar { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.toolbar { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
 .spacer { flex: 1; }
 
 /* "New controls to learn" notice */
@@ -98,8 +109,6 @@ button.link { background: none; border: none; padding: 0; color: var(--accent); 
 .learn-last { color: var(--muted); font-size: 13px; min-height: 1.4em; }
 .learn-actions { display: flex; gap: 8px; }
 
-main { margin-top: 16px; }
-#controller { width: 100%; height: auto; display: block; }
 .note { color: var(--muted); font-size: 13px; text-align: center; margin: 6px 0 0; }
 
 /* ---------- The controller drawing ---------- */
@@ -146,16 +155,8 @@ main { margin-top: 16px; }
   50% { filter: drop-shadow(0 0 14px var(--accent)); }
 }
 
-/* ---------- Checklist and MIDI log ---------- */
-.panels {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-top: 18px;
-  margin-bottom: 30px;
-}
-@media (max-width: 900px) { .panels { grid-template-columns: 1fr; } }
-.card { background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 12px; padding: 14px 16px; }
+/* ---------- Checklist and MIDI log (Settings) ---------- */
+.card { background: var(--card); border: 1px solid var(--card-edge); border-radius: 16px; padding: 16px 18px; }
 .card h2 { margin: 0 0 4px; font-size: 17px; }
 .count { color: var(--good); font-weight: 400; }
 .help { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
@@ -414,6 +415,119 @@ body.in-lesson > :not(.stage) { display: none !important; } /* everything else (
 .site-footer { max-width: 1240px; margin: 32px auto 24px; padding: 0 20px; text-align: center; font-size: 14px; color: #9aa0b4; }
 .site-footer a { color: #9ec9ff; }
 
-/* The Playground button in the header (a link that looks like a button). */
-.playground-btn { padding: 8px 16px; border-radius: 8px; background: #8b7bff; color: #fff; font-weight: 700; text-decoration: none; white-space: nowrap; }
-.playground-btn:hover { filter: brightness(1.1); }
+
+
+/* =====================================================================================
+   Views: one page, four views (js/nav.js). Each part says where it shows with data-views="...".
+   ===================================================================================== */
+body[data-view="home"] [data-views]:not([data-views~="home"]),
+body[data-view="learn"] [data-views]:not([data-views~="learn"]),
+body[data-view="practice"] [data-views]:not([data-views~="practice"]),
+body[data-view="settings"] [data-views]:not([data-views~="settings"]) { display: none !important; }
+
+.kicker { margin: 0 0 6px; color: var(--violet); font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.view-head { margin: 28px 0 20px; }
+.view-head h1 { font-size: 34px; font-weight: 900; letter-spacing: -0.01em; }
+.view-sub { margin: 6px 0 0; color: var(--muted); font-size: 16px; }
+
+/* "Sound is off" floats at the bottom of the screen, so it never pushes anything down. */
+.note-sound { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 30; margin: 0;
+  padding: 10px 12px 10px 18px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); font-size: 15px; }
+
+/* ---------- Home: four big choices ---------- */
+.home { padding-top: 8vh; padding-bottom: 12px; }
+.hero { text-align: center; margin-bottom: 40px; }
+.hero h1 { font-size: 48px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.1; }
+.hero-sub { margin: 14px 0 0; color: var(--muted); font-size: 18px; }
+.choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.choice {
+  --c: var(--violet);
+  display: flex; flex-direction: column; gap: 8px; min-height: 260px; padding: 24px 22px; border-radius: 20px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 20%, transparent), rgba(255, 255, 255, 0.03) 60%);
+  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  color: var(--text); text-decoration: none; transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.choice:hover, .choice:focus-visible { transform: translateY(-3px); border-color: var(--c); box-shadow: 0 12px 34px color-mix(in srgb, var(--c) 22%, transparent); outline: none; }
+.choice-icon { width: 58px; height: 58px; margin-bottom: 8px; border-radius: 16px; display: grid; place-items: center; font-size: 30px;
+  background: color-mix(in srgb, var(--c) 22%, transparent); }
+.choice b { font-size: 25px; font-weight: 900; letter-spacing: -0.01em; }
+.choice-text { flex: 1; color: #c8cbe0; font-size: 16px; }
+.choice-go { color: var(--c); font-weight: 800; }
+.c-learn { --c: var(--violet); }
+.c-practice { --c: var(--d1); }
+.c-playground { --c: var(--d2); }
+.c-tour { --c: var(--gold); }
+
+/* ---------- Learn: the lesson map, bigger ---------- */
+.lessons { margin-top: 0; padding-bottom: 10px; }
+.lessons .lesson-map { margin-top: 0; padding: 34px 12px 28px; border-radius: 20px; background: var(--card); border: 1px solid var(--card-edge); }
+.lessons .map-node { gap: 6px; }
+.lessons .map-num { width: 64px; height: 64px; font-size: 24px; }
+.lessons .map-node::before { top: 31px; }
+.lessons .map-title { font-size: 15px; max-width: 150px; }
+.lessons .map-stars { font-size: 14px; }
+.lessons-tour { margin: 18px 4px 0; color: var(--muted); }
+.lessons-tour .link { font-size: inherit; }
+
+/* ---------- Practice: decks on top; a side column next to the controller drawing. Fits the screen. ---------- */
+.practice { height: calc(100vh - var(--topbar)); max-width: 1500px; margin: 0 auto; padding: 10px 20px 10px;
+  display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+.practice .decks { margin: 0; gap: 8px; max-width: none; padding: 0; }
+.practice .deck-strip { padding: 6px 12px 7px; border-radius: 14px; background: var(--card); border-color: var(--card-edge); }
+.practice .strip-head { line-height: 1.2; }
+.practice .bpm { font-size: 21px; }
+.practice .strip-tools { margin: 3px 0 5px; }
+.practice .strip-tools .small-btn, .practice .strip-tools select, .practice .bpm-edit input { padding-top: 2px; padding-bottom: 2px; }
+/* The waveforms get shorter on shorter screens, so the drawing keeps its room. */
+.practice .deck-strip .wave { height: clamp(46px, 9vh - 16px, 76px); }
+.practice .deck-strip .overview { height: 18px; margin-top: 3px; }
+.practice-bottom { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; min-height: 0; }
+.practice-side [hidden], .settings [hidden] { display: none !important; } /* (hidden always wins over the layouts below) */
+.practice-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.practice-side > section, .practice-side .tour { max-width: none; margin: 0; padding: 0; }
+.practice-side .tour.touring { position: static; background: none; padding: 0; margin: 0; }
+.practice-side .tour-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; }
+.practice-side .tour-bar > :not(#tour-back):not(#tour-next) { grid-column: 1 / -1; }
+.practice-side .tour-bar .spacer { display: none; }
+.practice-side #tour-end { justify-self: start; }
+.practice-side #tour-status { order: 1; }
+.practice-side #tour-back, .practice-side #tour-next, .practice-side #tour-end { order: 2; }
+.practice-side .tour-card-head { flex-wrap: wrap; gap: 4px 12px; }
+.practice-side .tour-finished { flex-wrap: wrap; }
+.practice-side .learn-bar { flex-direction: column; align-items: stretch; margin: 0; padding: 12px 14px; }
+.practice-side .learn-actions { flex-wrap: wrap; }
+.practice-side .fx-status { margin: 0; }
+.side-btn { width: 100%; text-align: left; font-weight: 700; }
+.practice .notes p { margin: 0; font-size: 13px; }
+.note-spotify { font-size: 13px; color: var(--muted); }
+.note-spotify summary { cursor: pointer; padding: 4px 2px; }
+.note-spotify p { margin-top: 6px !important; }
+.practice .notes { display: grid; gap: 8px; margin-top: auto; }
+.practice main { min-height: 0; display: flex; flex-direction: column; }
+.practice #controller { flex: 1; min-height: 0; width: 100%; height: 100%; display: block; }
+.practice main .note { margin: 4px 0 0; font-size: 12px; }
+
+/* ---------- Settings ---------- */
+/* Settings fills the screen exactly: the checklist and the MIDI log scroll inside their cards. */
+.settings { height: calc(100vh - var(--topbar)); display: flex; flex-direction: column; }
+.settings .view-head { margin: 18px 0 14px; }
+.settings .view-head h1 { font-size: 28px; }
+.settings-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; padding-bottom: 16px; }
+.settings-col { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.settings-col .card { flex: none; }
+.settings-col .log-card { flex: 1; min-height: 120px; display: flex; flex-direction: column; }
+.checklist-card { display: flex; flex-direction: column; min-height: 0; }
+.settings .card h3 { margin: 16px 0 0; color: var(--muted); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+.settings .help { margin: 4px 0 0; }
+.settings .output { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.settings .output:not([hidden]) + .help { display: none; }
+.input-pick:not(:has(select:not([hidden]))) { display: none; } /* (only once the app has found a controller) */
+.log-card .log { flex: 1; min-height: 0; max-height: none; margin-top: 6px; }
+.checklist-card #checklist { flex: 1; min-height: 0; overflow: auto; margin-top: 4px; }
+
+/* Narrow windows */
+@media (max-width: 1100px) {
+  .topnav a { padding: 7px 10px; }
+  .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .choice { min-height: 0; }
+}

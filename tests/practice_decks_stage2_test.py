@@ -26,7 +26,7 @@ import sys
 from playwright.sync_api import sync_playwright
 from fake_controller_test import FAKE_MIDI, PROFILE_KEY, SENDS_NOTHING, numbers, expected_keys
 
-URL = "http://localhost:8000/index.html"
+URL = "http://localhost:8000/index.html#practice"  # the practice screen (decks + drawing)
 PAD_CHANNEL = 15  # the pretend pads send notes on channel 15, and channel 16 with SHIFT (like the FLX4's +1)
 
 
@@ -97,6 +97,7 @@ def main():
         pad(2, 1); pad(2, 1, False)
         check(deck(2, "d.hotCues[0]") is None and "(not learned)" in page.inner_text("#midi-log li"),
               "(setup) deck 2's pads in HOT CUE mode: '(not learned)', nothing happens")
+        page.click(".topbar [data-go=settings]")  # Relearn pads is in Settings (it opens the practice screen)
         page.click("#learn-pads-btn")
         check("HOT CUE" in page.inner_text("#learn-hint"), "the Learn hint says to press HOT CUE first")
         for d in (1, 2):

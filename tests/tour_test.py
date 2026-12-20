@@ -24,7 +24,7 @@ import sys
 from playwright.sync_api import sync_playwright
 from fake_controller_test import FAKE_MIDI, PROFILE_KEY, SENDS_NOTHING, expected_keys, messages_for
 
-URL = "http://localhost:8000/index.html"
+URL = "http://localhost:8000/index.html#practice"  # the practice screen (decks + drawing)
 
 # The tour's order, as the cards' titles.
 ORDER = ["PLAY / PAUSE", "CUE", "BEAT SYNC", "TEMPO slider", "HI (high EQ)", "MID (middle EQ)", "LOW (low EQ)",
@@ -108,7 +108,7 @@ def main():
 
         # ---- 2. Touch a control, see its card ----
         print("Cards when you touch a control")
-        check(not page.is_visible("#tour-card") and not page.is_visible("#tour-bar"), "no card and no tour to start with")
+        check(not page.is_visible("#tour-card") and not page.is_visible("#tour-bar"), f"no card and no tour to start with ({page.is_visible('#tour-card')}, {page.is_visible('#tour-bar')}, {page.evaluate('location.hash')})")
         touch("d1.play")
         check(title() == "PLAY / PAUSE" and page.inner_text("#tour-card-control") == "Deck 1 · Play/Pause"
               and "deck 1" in page.inner_text("#tour-card-try") and lit("d1.play"),
@@ -137,6 +137,7 @@ def main():
 
         # ---- 3. The tour ----
         print("The tour")
+        page.click(".topbar [data-go=learn]")  # the lesson map's "Start with the controller tour" link
         page.click("#tour-start-top")
         check(page.is_visible("#tour-bar") and page.inner_text("#tour-step") == "Step 1 of 13: PLAY" and title() == "PLAY / PAUSE"
               and lit("d1.play") and lit("d2.play"), "Start: step 1 of 13, PLAY, lit on both decks")

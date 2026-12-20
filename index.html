@@ -6,42 +6,73 @@
   <title>DJ Trainer</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-  <header>
-    <div>
-      <h1>DJ Trainer</h1>
-      <p class="sub">Practice decks: mix on your FLX4, the trainer plays the music</p>
-    </div>
+<!-- One page, five views: home, learn, practice, settings (+ #tour, which opens practice with the tour).
+     js/nav.js switches them from the address (#learn, #practice...); each part says where it shows
+     with data-views. The lesson stage covers everything while a lesson runs. -->
+<body data-view="home">
+  <!-- The top bar: the same on every page -->
+  <header class="topbar">
+    <a href="#" class="brand" data-go="home" title="Home"><span class="brand-mark" aria-hidden="true"></span>DJ Trainer</a>
+    <nav class="topnav" aria-label="Main">
+      <a href="#learn" data-go="learn">Learn</a>
+      <a href="#practice" data-go="practice">Practice</a>
+      <a href="playground.html" id="playground-btn">Playground</a>
+      <a href="#tour" data-go="tour">Controller tour</a>
+    </nav>
     <div class="connection">
-      <a href="playground.html" class="playground-btn" id="playground-btn">🎧 Playground</a>
-      <label class="output" id="output-box" hidden>Sound to
-        <select id="output-select"><option value="">Computer default</option></select>
-        <button id="output-names-btn" class="link" hidden>Show device names</button>
-      </label>
       <span id="midi-status" class="status">Not connected</span>
       <button id="connect-btn" class="primary">Connect controller</button>
-      <select id="input-select" hidden></select>
+      <a href="#settings" class="gear" data-go="settings" title="Settings and advanced tools">⚙ Settings</a>
     </div>
   </header>
 
-  <section class="notes">
-    <p class="note-rekordbox"><strong>Close rekordbox while you practice.</strong> The trainer plays the music itself,
-      and rekordbox would react to the same buttons and can keep the FLX4's sound output busy.</p>
-    <p class="note-music"><strong>Why can't I load my Spotify songs?</strong> Spotify's rules don't allow other apps
-      to mix its songs, and its music is locked so apps can't change the sound (EQ, effects). Rekordbox can only do it
-      through a special deal with Spotify. So practice here with the built-in tracks, which the app makes itself.
-      Your own music files (MP3, WAV…) work too, and they never leave your computer.</p>
-    <p id="sound-off" class="note-sound" hidden>🔇 Sound is off: browsers wait until you click the page once.
-      <button id="sound-on-btn" class="primary">Turn sound on</button></p>
+  <!-- Shown when the browser is waiting for a click before it plays sound -->
+  <p id="sound-off" class="note-sound" hidden>🔇 Sound is off: browsers wait until you click the page once.
+    <button id="sound-on-btn" class="primary">Turn sound on</button></p>
+
+  <!-- Shown when a saved setup is missing some controls (for example, new ones added to the app) -->
+  <section id="new-controls" class="new-controls" hidden>
+    <span><strong id="new-controls-count"></strong> controls haven't been learned yet. Your saved setup is kept: you only need to learn these.</span>
+    <button id="learn-new-btn" class="primary" disabled>Learn these controls</button>
   </section>
 
-  <!-- Lessons: the lesson map (2 stars on a lesson unlock the next one) -->
-  <section id="lessons" class="lessons" aria-label="Lessons">
-    <div class="lessons-head">
-      <strong>Lessons</strong>
-      <button id="tour-start-top" class="tour-start">New to the FLX4? Start with the controller tour</button>
+  <!-- ===== Home: four big choices ===== -->
+  <section class="home" data-views="home">
+    <div class="hero">
+      <p class="kicker">For beginner DJs on the DDJ-FLX4</p>
+      <h1>Learn to mix, one move at a time.</h1>
+      <p class="hero-sub">Plug in your controller, press <b>Connect controller</b>, then pick where to start.</p>
+    </div>
+    <div class="choices">
+      <a class="choice c-learn" href="#learn" data-go="learn">
+        <span class="choice-icon" aria-hidden="true">🎓</span>
+        <b>Learn</b><span class="choice-text">Short lessons that show you which control to touch, and exactly when.</span>
+        <span class="choice-go">Start a lesson →</span></a>
+      <a class="choice c-practice" href="#practice" data-go="practice">
+        <span class="choice-icon" aria-hidden="true">🎛️</span>
+        <b>Practice</b><span class="choice-text">Mix freely on two decks with built-in house tracks, or your own files.</span>
+        <span class="choice-go">Open the decks →</span></a>
+      <a class="choice c-playground" href="playground.html">
+        <span class="choice-icon" aria-hidden="true">🎧</span>
+        <b>Playground</b><span class="choice-text">Pick a song you love and find songs that mix well with it.</span>
+        <span class="choice-go">Find a next song →</span></a>
+      <a class="choice c-tour" href="#tour" data-go="tour">
+        <span class="choice-icon" aria-hidden="true">🧭</span>
+        <b>Controller tour</b><span class="choice-text">New to the FLX4? See what every button and knob does.</span>
+        <span class="choice-go">Take the tour →</span></a>
+    </div>
+  </section>
+
+  <!-- ===== Learn: the lesson map (2 stars on a lesson unlock the next one) ===== -->
+  <section id="lessons" class="lessons" aria-label="Lessons" data-views="learn">
+    <div class="view-head">
+      <p class="kicker">Learn</p>
+      <h1>Lessons</h1>
+      <p class="view-sub">Each lesson: watch it, try it step by step, then do the full run.
+        Get 2 stars to unlock the next one.</p>
     </div>
     <div id="lesson-list" class="lesson-map"></div>
+    <p class="lessons-tour">New to the FLX4? <button id="tour-start-top" class="tour-start link">Start with the controller tour</button></p>
   </section>
 
   <!-- Lesson mode: a full-screen stage over the page, so only what you need shows -->
@@ -162,100 +193,137 @@
     </section>
   </div>
 
-  <section id="decks" class="decks" aria-label="Practice decks"></section>
-  <section class="fx-bar" aria-label="Beat FX"><p id="fx-status" class="fx-status" aria-live="polite"></p></section>
+  <!-- ===== Practice: the two decks, the controller drawing, and a side column ===== -->
+  <div class="practice" data-views="practice">
+    <section id="decks" class="decks" aria-label="Practice decks"></section>
+    <div class="practice-bottom">
+      <aside class="practice-side">
+        <!-- The controller tour, and the card that explains a control -->
+        <section id="tour" class="tour" aria-label="Controller tour">
+          <div id="tour-bar" class="tour-bar" hidden>
+            <strong>Controller tour</strong>
+            <span id="tour-step" class="tour-step"></span>
+            <span id="tour-dots" class="tour-dots"></span>
+            <span class="spacer"></span>
+            <button id="tour-back">Back</button>
+            <button id="tour-next">Next</button>
+            <button id="tour-end" class="link">End the tour</button>
+            <p id="tour-status" class="tour-status" aria-live="polite"></p>
+          </div>
+          <div id="tour-finished" class="tour-finished" hidden>
+            <span>🎉 <strong>Tour done.</strong> <span id="tour-finished-count"></span> Next: learn to prep a track with hot cues.</span>
+            <button id="tour-to-lesson" class="primary">Start Lesson 1</button>
+            <button id="tour-finished-close" class="link">Close</button>
+          </div>
+          <article id="tour-card" class="tour-card" hidden>
+            <div class="tour-card-head">
+              <span id="tour-card-control" class="tour-card-control"></span>
+              <span class="spacer"></span>
+              <label class="check" title="Switch off to stop cards popping up while you mix"><input id="tour-cards-on" type="checkbox" checked> Show a card when I touch a control</label>
+              <button id="tour-back-to-step" class="link" hidden>Back to the tour step</button>
+              <button id="tour-relearn" class="link" title="If this control doesn't work, learn it again">Learn this control again</button>
+              <button id="tour-close" class="link" aria-label="Close the card">✕</button>
+            </div>
+            <h3 id="tour-card-title"></h3>
+            <p><strong>What it does:</strong> <span id="tour-card-what"></span></p>
+            <p><strong>Why DJs use it:</strong> <span id="tour-card-why"></span></p>
+            <p class="tour-try"><strong>Try it:</strong> <span id="tour-card-try"></span></p>
+            <p id="tour-card-note" class="tour-card-note"></p>
+          </article>
+        </section>
 
-  <section class="toolbar">
-    <button id="learn-all-btn" disabled>Learn all controls</button>
-    <button id="learn-missing-btn" disabled>Learn missing controls</button>
-    <button id="learn-pads-btn" disabled title="Learn the 16 pads again, in HOT CUE mode">Relearn pads</button>
-    <button id="tour-start-btn" class="tour-start">Controller tour</button>
-    <span class="spacer"></span>
-    <button id="export-btn">Export profile</button>
-    <label class="file-btn">Import profile<input id="import-input" type="file" accept=".json,application/json" hidden></label>
-    <button id="reset-btn" class="danger">Reset profile</button>
-  </section>
+        <!-- Shown only while Learn mode is running -->
+        <section id="learn-bar" class="learn-bar" hidden>
+          <div>
+            <div class="learn-step" id="learn-step"></div>
+            <div class="learn-name">Touch: <strong id="learn-name"></strong></div>
+            <div class="learn-hint" id="learn-hint"></div>
+            <div class="learn-last" id="learn-last"></div>
+          </div>
+          <div class="learn-actions">
+            <button id="learn-back-btn">Back</button>
+            <button id="learn-skip-btn">Skip</button>
+            <button id="learn-nothing-btn" hidden>Sends nothing</button>
+            <button id="learn-stop-btn" class="danger">Stop</button>
+          </div>
+        </section>
 
-  <!-- Shown when a saved setup is missing some controls (for example, new ones added to the app) -->
-  <section id="new-controls" class="new-controls" hidden>
-    <span><strong id="new-controls-count"></strong> controls haven't been learned yet. Your saved setup is kept: you only need to learn these.</span>
-    <button id="learn-new-btn" class="primary" disabled>Learn these controls</button>
-  </section>
+        <section class="fx-bar" aria-label="Beat FX"><p id="fx-status" class="fx-status" aria-live="polite"></p></section>
+        <button id="tour-start-btn" class="tour-start side-btn">🧭 Controller tour</button>
+        <div class="notes">
+          <p class="note-rekordbox"><strong>Close rekordbox while you practice.</strong> The trainer plays the music itself,
+            and rekordbox would react to the same buttons and can keep the FLX4's sound output busy.</p>
+          <details class="note-spotify">
+            <summary>Why can't I load my Spotify songs?</summary>
+            <p class="note-music">Spotify's rules don't allow other apps
+              to mix its songs, and its music is locked so apps can't change the sound (EQ, effects). Rekordbox can only do it
+              through a special deal with Spotify. So practice here with the built-in tracks, which the app makes itself.
+              Your own music files (MP3, WAV…) work too, and they never leave your computer.</p>
+          </details>
+        </div>
+      </aside>
+      <main>
+        <svg id="controller" role="img" aria-label="FLX4 layout: a live drawing of the controller"></svg>
+        <p class="note">Original diagram, not affiliated with Pioneer DJ. Click any control to see what it does.</p>
+      </main>
+    </div>
+  </div>
 
-  <!-- Shown only while Learn mode is running -->
-  <section id="learn-bar" class="learn-bar" hidden>
-    <div>
-      <div class="learn-step" id="learn-step"></div>
-      <div class="learn-name">Touch: <strong id="learn-name"></strong></div>
-      <div class="learn-hint" id="learn-hint"></div>
-      <div class="learn-last" id="learn-last"></div>
+  <!-- ===== Settings / Advanced ===== -->
+  <section class="settings" data-views="settings">
+    <div class="view-head">
+      <p class="kicker">Settings</p>
+      <h1>Settings and advanced tools</h1>
+      <p class="view-sub">Teach the app your controller, choose where sound plays, and see what the FLX4 is sending.</p>
     </div>
-    <div class="learn-actions">
-      <button id="learn-back-btn">Back</button>
-      <button id="learn-skip-btn">Skip</button>
-      <button id="learn-nothing-btn" hidden>Sends nothing</button>
-      <button id="learn-stop-btn" class="danger">Stop</button>
-    </div>
-  </section>
-
-  <!-- The controller tour, and the card that explains a control -->
-  <section id="tour" class="tour" aria-label="Controller tour">
-    <div id="tour-bar" class="tour-bar" hidden>
-      <strong>Controller tour</strong>
-      <span id="tour-step" class="tour-step"></span>
-      <span id="tour-dots" class="tour-dots"></span>
-      <span class="spacer"></span>
-      <button id="tour-back">Back</button>
-      <button id="tour-next">Next</button>
-      <button id="tour-end" class="link">End the tour</button>
-      <p id="tour-status" class="tour-status" aria-live="polite"></p>
-    </div>
-    <div id="tour-finished" class="tour-finished" hidden>
-      <span>🎉 <strong>Tour done.</strong> <span id="tour-finished-count"></span> Next: learn to prep a track with hot cues.</span>
-      <button id="tour-to-lesson" class="primary">Start Lesson 1</button>
-      <button id="tour-finished-close" class="link">Close</button>
-    </div>
-    <article id="tour-card" class="tour-card" hidden>
-      <div class="tour-card-head">
-        <span id="tour-card-control" class="tour-card-control"></span>
-        <span class="spacer"></span>
-        <label class="check" title="Switch off to stop cards popping up while you mix"><input id="tour-cards-on" type="checkbox" checked> Show a card when I touch a control</label>
-        <button id="tour-back-to-step" class="link" hidden>Back to the tour step</button>
-        <button id="tour-relearn" class="link" title="If this control doesn't work, learn it again">Learn this control again</button>
-        <button id="tour-close" class="link" aria-label="Close the card">✕</button>
+    <div class="settings-grid">
+      <div class="settings-col">
+        <div class="card">
+          <h2>Your controller</h2>
+          <p class="help">The app learns each control once. Learning opens the practice screen: touch each control when asked.</p>
+          <div class="toolbar">
+            <button id="learn-all-btn" class="learn-go" disabled>Learn all controls</button>
+            <button id="learn-missing-btn" class="learn-go" disabled>Learn missing controls</button>
+            <button id="learn-pads-btn" class="learn-go" disabled title="Learn the 16 pads again, in HOT CUE mode">Relearn pads</button>
+          </div>
+          <label class="output input-pick">Controller
+            <select id="input-select" hidden></select></label>
+          <h3>Saved setup</h3>
+          <div class="toolbar">
+            <button id="export-btn">Export profile</button>
+            <label class="file-btn">Import profile<input id="import-input" type="file" accept=".json,application/json" hidden></label>
+            <button id="reset-btn" class="danger">Reset profile</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Sound</h2>
+          <label class="output" id="output-box" hidden>Play sound through
+            <select id="output-select"><option value="">Computer default</option></select>
+            <button id="output-names-btn" class="link" hidden>Show device names</button>
+          </label>
+          <p class="help">Not connected yet? Connect the controller to choose its sound output.</p>
+        </div>
+        <div class="card log-card">
+          <h2>MIDI messages</h2>
+          <p class="help">The raw messages the controller is sending, newest at the top.</p>
+          <ol id="midi-log" class="log"></ol>
+        </div>
       </div>
-      <h3 id="tour-card-title"></h3>
-      <p><strong>What it does:</strong> <span id="tour-card-what"></span></p>
-      <p><strong>Why DJs use it:</strong> <span id="tour-card-why"></span></p>
-      <p class="tour-try"><strong>Try it:</strong> <span id="tour-card-try"></span></p>
-      <p id="tour-card-note" class="tour-card-note"></p>
-    </article>
-  </section>
-
-  <main>
-    <svg id="controller" role="img" aria-label="FLX4 layout: a live drawing of the controller"></svg>
-    <p class="note">Original diagram, not affiliated with Pioneer DJ. Click any control to see what it does (and to learn it again).</p>
-  </main>
-
-  <section class="panels">
-    <div class="card">
-      <h2>Checklist <span id="checklist-count" class="count"></span></h2>
-      <p class="help">Touch every control. Each one turns green when the app has seen it working.
-        <button id="reset-seen-btn" class="link">Start the check again</button></p>
-      <div id="checklist"></div>
-    </div>
-    <div class="card">
-      <h2>MIDI messages</h2>
-      <p class="help">The raw messages the controller is sending, newest at the top.</p>
-      <ol id="midi-log" class="log"></ol>
+      <div class="card checklist-card">
+        <h2>Checklist <span id="checklist-count" class="count"></span></h2>
+        <p class="help">Touch every control. Each one turns green when the app has seen it working.
+          <button id="reset-seen-btn" class="link">Start the check again</button></p>
+        <div id="checklist"></div>
+      </div>
     </div>
   </section>
 
   <!-- Credit for song BPM and key data (Playground). GetSongBPM requires this link back to its site. -->
-  <footer class="site-footer">
+  <footer class="site-footer" data-views="home learn">
     <a href="https://getsongbpm.com">Song data from GetSongBPM.com</a> · <a href="privacy.html">Privacy and terms</a>
   </footer>
 
   <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/nav.js"></script>
 </body>
 </html>

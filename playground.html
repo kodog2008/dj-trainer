@@ -8,11 +8,21 @@
   <link rel="stylesheet" href="css/playground.css">
 </head>
 <body class="pg">
-  <div class="pg-top">
-    <div class="pg-brand">
-      <a href="./" class="pg-home">DJ Trainer</a>
-      <h1>Playground</h1>
+  <!-- The top bar: the same on every page (on the main page, js/nav.js runs it) -->
+  <header class="topbar">
+    <a href="./" class="brand" title="Home"><span class="brand-mark" aria-hidden="true"></span>DJ Trainer</a>
+    <nav class="topnav" aria-label="Main">
+      <a href="index.html#learn">Learn</a>
+      <a href="index.html#practice">Practice</a>
+      <a href="playground.html" class="here" aria-current="page">Playground</a>
+      <a href="index.html#tour">Controller tour</a>
+    </nav>
+    <div class="connection">
+      <a href="index.html#settings" class="gear" title="Settings and advanced tools">⚙ Settings</a>
     </div>
+  </header>
+  <div class="pg-top">
+    <h1>Playground <span class="pg-sub">find songs that mix well with yours</span></h1>
     <nav class="pg-steps" aria-label="Playground steps">
       <span data-step="1"><i>1</i> Your song</span><span data-step="2"><i>2</i> Next song</span><span data-step="3"><i>3</i> The plan</span>
     </nav>

@@ -12,8 +12,20 @@
   </style>
 </head>
 <body>
+  <!-- The top bar: the same on every page (on the main page, js/nav.js runs it) -->
+  <header class="topbar">
+    <a href="./" class="brand" title="Home"><span class="brand-mark" aria-hidden="true"></span>DJ Trainer</a>
+    <nav class="topnav" aria-label="Main">
+      <a href="index.html#learn">Learn</a>
+      <a href="index.html#practice">Practice</a>
+      <a href="playground.html">Playground</a>
+      <a href="index.html#tour">Controller tour</a>
+    </nav>
+    <div class="connection">
+      <a href="index.html#settings" class="gear" title="Settings and advanced tools">⚙ Settings</a>
+    </div>
+  </header>
   <main class="doc">
-    <p><a href="./">← DJ Trainer</a></p>
     <h1>Privacy and terms</h1>
     <p>DJ Trainer is a free practice app. It has no accounts and doesn't ask for your name or email.</p>
 

@@ -6,7 +6,7 @@ helpers to press buttons, pads, turn knobs and move faders the way the real one 
 
 from fake_controller_test import PROFILE_KEY, SENDS_NOTHING, numbers, expected_keys
 
-URL = "http://localhost:8000/index.html"
+URL = "http://localhost:8000/index.html#learn"  # the lesson map
 PAD_CHANNEL = 15  # the pretend pads send notes on channel 15, and channel 16 with SHIFT (like the FLX4)
 
 

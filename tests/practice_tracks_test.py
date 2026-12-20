@@ -30,7 +30,7 @@ import sys
 from playwright.sync_api import sync_playwright
 from fake_controller_test import FAKE_MIDI
 
-URL = "http://localhost:8000/index.html"
+URL = "http://localhost:8000/index.html#practice"  # the practice screen (decks + drawing)
 EXPECTED = [("Night Shift", 122, "8A"), ("Copper Lines", 124, "9A"), ("Low Tide", 126, "7A"), ("Open Window", 128, "8B")]
 STYLES = ["Deep house", "Disco house", "Tech house", "Piano house"]
 
@@ -228,6 +228,7 @@ def main():
         options = js("() => [...document.querySelectorAll('[data-deck=\"1\"] .track-pick option')].map(o => o.textContent)")
         check(all(any(n in o and f"{bpm} BPM" in o and key in o and st in o for o in options) for (n, bpm, key), st in zip(EXPECTED, STYLES)),
               "the menu lists all 4 tracks with style, BPM and key: " + " | ".join(o for o in options if "·" in o and "beat" not in o))
+        page.click(".note-spotify summary")  # "Why can't I load my Spotify songs?" opens the note
         note = page.inner_text(".note-music")
         check(page.is_visible(".note-music") and "Spotify" in note and "rules" in note, "the note explains why Spotify songs can't be loaded")
 

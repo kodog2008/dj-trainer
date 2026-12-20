@@ -99,7 +99,7 @@ export function createTour({ diagram, onRelearn, canRelearn, onFinish }) {
       `<span class="dot${done.has(i) ? ' done' : ''}${i === step ? ' here' : ''}" title="${x.label}"></span>`).join('');
     $('tour-status').textContent = done.has(step)
       ? '✓ Found it on your FLX4. Try it out, then press Next.'
-      : 'Find it on your FLX4 (it\'s lit up on the drawing below) and touch it.';
+      : 'Find it on your FLX4 (it\'s lit up on the drawing) and touch it.';
     $('tour-status').classList.toggle('good', done.has(step));
     $('tour-back').disabled = step === 0;
     $('tour-next').textContent = step === STEPS.length - 1 ? 'Finish' : 'Next';

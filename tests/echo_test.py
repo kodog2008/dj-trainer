@@ -21,7 +21,7 @@ import sys
 from playwright.sync_api import sync_playwright
 from fake_controller_test import FAKE_MIDI, PROFILE_KEY, SENDS_NOTHING, numbers, expected_keys
 
-URL = "http://localhost:8000/index.html"
+URL = "http://localhost:8000/index.html#practice"  # the practice screen (decks + drawing)
 
 # Renders a track of clicks through the app's engine and lists every sound it hears:
 # [start time, loudness in dB]. `setup` runs before playing; `events` = [[time, code]]
