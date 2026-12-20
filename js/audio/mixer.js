@@ -74,6 +74,9 @@ export class Mixer {
     this.channels = [this._buildChannel(), this._buildChannel()];
     // What each control is set to, in plain numbers (shown on screen and used by tests).
     this.state = [0, 1].map(() => ({ trim: 1, hi: 0, mid: 0, low: 0, lowPass: 20000, highPass: 10, fader: 1 }));
+    // Where each knob and fader is (0 = fully left / down, 1 = fully right / up), as the
+    // app last heard from the FLX4. The lessons check these ("is deck 2's LOW down?").
+    for (const s of this.state) s.pos = { trim: 0.5, hi: 0.5, mid: 0.5, low: 0.5, cfx: 0.5, fader: 1 };
     this.state.crossfader = 0.5;
     this.setCrossfader(0.5);
   }
@@ -112,18 +115,21 @@ export class Mixer {
   setTrim(ch, v) {
     const gain = trimKnobToGain(v);
     this.state[ch - 1].trim = gain;
+    this.state[ch - 1].pos.trim = v;
     this._set(this.channels[ch - 1].trim.gain, gain);
   }
 
   setEq(ch, band, v) {
     const db = eqKnobToDb(v);
     this.state[ch - 1][band] = db;
+    this.state[ch - 1].pos[band] = v;
     this._set(this.channels[ch - 1][band].gain, db);
   }
 
   setCfx(ch, v) {
     const { lowPass, highPass } = cfxKnobToFilters(v);
     Object.assign(this.state[ch - 1], { lowPass, highPass });
+    this.state[ch - 1].pos.cfx = v;
     this._set(this.channels[ch - 1].lowPass.frequency, lowPass);
     this._set(this.channels[ch - 1].highPass.frequency, highPass);
   }
@@ -131,6 +137,7 @@ export class Mixer {
   setFader(ch, v) {
     const gain = faderToGain(v);
     this.state[ch - 1].fader = gain;
+    this.state[ch - 1].pos.fader = v;
     this._set(this.channels[ch - 1].fader.gain, gain);
   }
 

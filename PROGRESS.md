@@ -31,7 +31,7 @@ A running record of how DJ Trainer was built, for my Claude Corps application (C
 |---|---|---|---|
 | 1 | Live controller mirror | Done, live | Dec 13, 2026 |
 | 2 | Practice decks v1 (the trainer plays the music) | Done: all 3 stages built and checked on my FLX4 (decks, mixer, hot cues, loops, jog, SYNC, 4 practice tracks, Echo) | Dec 18, 2026 |
-| 3 | Controller tour and lessons | In progress: controller tour redone Dec 20 (a card for every control plus a step-by-step tour) and Lesson 1 built; both need my FLX4 check | |
+| 3 | Controller tour and lessons | In progress: controller tour redone Dec 20; lesson engine, Lesson 1 and Lesson 3 (bass swap) built Dec 20; all need my FLX4 check | |
 | 4 | Grading, progress and more effects | Not started | |
 | 4b | Coach over rekordbox (for Spotify users) | Not started (planned mid-January) | |
 | 5 | AI coach | Not started | |
@@ -44,7 +44,7 @@ Update these as they change. Real numbers make the application stronger.
 | What | Count |
 |---|---|
 | Controls working on the FLX4 | All 77: the 26 new ones learned Dec 18, and I found everything working |
-| Lessons built | 1 of 7 (Lesson 1, not yet tried on my FLX4) |
+| Lessons built | 2 of 7 (Lesson 1 and Lesson 3, not yet tried on my FLX4) |
 | Bugs found and fixed | 3 |
 | People who have tried it | 0 |
 | Pieces of feedback received | 0 |
@@ -78,7 +78,7 @@ The best material for the "time you used AI to get something real done" answer a
 
 ## Log
 
-### Dec 20, 2026: Controller tour redone
+### Dec 20, 2026: Controller tour redone, lesson engine, Lessons 1 and 3
 
 - I didn't like the first controller tour (Dec 18): it was a checklist of "try every control" with one shared card for groups of controls. Rebuilt it the way I first described it:
   - **A card for every one of the 77 controls**, written for total beginners: its name, what it does in plain words, why DJs use it, and one "Try it" using the practice decks. Deck 2's cards talk about deck 2, and each pad has its own card (pad 1: bar 1, pad 2: the groove, pad 3: the breakdown...). The 18 controls the trainer doesn't use yet (LOAD, MIC, headphones...) say so.
@@ -89,7 +89,19 @@ The best material for the "time you used AI to get something real done" answer a
 
 **What I learned:** writing each card once with the deck number filled in gives 77 cards without copying text 77 times, so fixing a sentence fixes it on both decks. And a tour that goes one control at a time, in the order you'd use them, is easier to follow than a list of everything.
 
-**Next:** Try the tour and Lesson 1 on my FLX4 (README, "Controller tour check" and "Lesson 1 check"), and say which cards are confusing or too long. Then Lesson 2: counting phrases.
+- Built the **lesson engine**, the screen every lesson uses, and two lessons on the built-in practice tracks:
+  - **Lesson card** (what you'll learn, why, what you need) → **setup check** that ticks things off as the app sees them on the FLX4 (for the bass swap: SYNC on deck 2, deck 2's LOW down, its fader down...). The controls still to fix pulse on the drawing with a dashed "goal" needle, and the real needle turns green when it gets there.
+  - **Your turn:** a big BAR · BEAT counter, a "Next: in X beats" countdown, the move's bar shaded purple on the waveform, the control pulsing on the drawing, goal needles on the knobs and faders, and a step list that ticks off.
+  - **Done:** a note on each step (✓ on time, △ something to work on). Practice mode only, no score yet (that's Milestone 4).
+  - Each lesson is a data file of steps (what to do, which control, which bar on which deck, how many beats off still counts), so a new lesson is mostly a new file.
+  - During a lesson the controller drawing moves up next to the lesson, so the lesson, the drawing and both waveforms fit on one MacBook screen. (On the first try the drawing was off the bottom of the screen, so the pulsing and needles couldn't be seen.)
+- **Lesson 1, rebuilt:** Copper Lines on deck 1. Hot cue 1 on bar 1, play from it, then hot cues 2 and 3 on the phrase starts at bars 17 (the bass comes in) and 33 (a crash). It says if each landed on the right bar, or how many beats early or late. (This replaced the Dec 18 version, which put 5 pads on the track's sections and had a "Watch it first" demo.)
+- **Lesson 3: Bass swap.** Night Shift on deck 1 starting at bar 73, Copper Lines on deck 2 with SYNC on and its LOW down. Start deck 2 on deck 1's bar 81, bring its fader up, swap the LOWs on deck 2's bar 17 (where its bass comes in, which is also where deck 1's bass stops), then fade deck 1 out. If deck 2 starts off the phrase, it says by how much and to press CUE and try on bar 89. It also says whether the fade was smooth (over several bars) or sudden.
+- New tests: `tests/lesson1_test.py` (31 checks) and `tests/lesson3_test.py` (31 checks), all passing twice in a row. All eight test files pass (337 checks).
+
+**What I learned (lessons):** the app can tell if two tracks' phrases line up by comparing their beat counts: if deck 2 started on deck 1's bar 81, deck 1 is always exactly 320 beats ahead. And a lesson screen has to fit on one screen with the controller drawing, or the hints on the drawing are useless.
+
+**Next:** Try the tour, Lesson 1 and Lesson 3 on my FLX4 (README: "Controller tour check", "Lesson 1 check", "Lesson 3 check"), and say what's confusing, too wordy, or too fast. Then Lesson 2: counting phrases.
 
 
 ### Dec 18, 2026: 26 new controls learned, practice decks finished and checked on my FLX4, Spotify finding, practice tracks, Echo, controller tour, Lesson 1

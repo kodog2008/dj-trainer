@@ -1,72 +1,183 @@
 // runner.js
-// Runs a lesson: shows it, plays a demo, watches what you do on the FLX4, and checks it.
+// The lesson engine: one screen that every lesson uses. A lesson is a data file
+// (lesson1.js, lesson3.js...); this file shows it and watches what you do.
 //
-// A lesson goes through these screens:
-//   intro    what you'll learn, why, what you need, and a setup check that ticks itself off
-//   watch    "Watch it first": the trainer plays each spot and lights the pad that goes there
-//   turn     your turn: a step list that ticks off, the current step, a countdown, feedback
-//   done     results: how many you got right first time, and the one thing to fix
+//   1. Lesson card   what you'll learn, why, and what you need
+//   2. Setup check   a list that ticks itself off as the app sees each thing on the FLX4
+//                    (SYNC on, deck 2's LOW down...), with goal needles on the drawing
+//   3. Your turn     a big bar and beat counter, the move's bar shaded on the waveform,
+//                    a "Next: in X beats" countdown, the control pulsing on the drawing,
+//                    goal needles on knobs and faders (green when they match), and a step
+//                    list that ticks off
+//   4. Done          how each step went, in plain words (practice mode: no score yet)
 //
-// How it checks a hot cue: the deck tells us whenever a hot cue is set, deleted or used
-// (deck.onEvent). The lesson knows which bar each section starts on (the practice track's
-// own grid), so it compares the beat the pad landed on with the beat it should be on.
+// How it watches: many times a second it looks at the decks (playing? where?) and the
+// mixer (where is each knob and fader?) and checks the current step. Hot cues are reported
+// by the deck as they happen (deck.onEvent). Each practice track knows exactly where
+// every bar is, so "bar 17" means the same thing to the app as it does to you.
 
 import { LESSONS, COMING } from './index.js';
 import { CARDS } from '../cards.js';
 
-const STORAGE_KEY = 'djtrainer.lessons.v1'; // which lessons you've finished, and your best score
+const STORAGE_KEY = 'djtrainer.lessons.v1'; // which lessons you've finished
+const KNOB_TOL = 0.06; // how close a knob must be to its goal (the EQ's middle "click" is about this wide)
 
 export function createLessons({ engine, strips, diagram, isConnected, padsLearned }) {
   const $ = (id) => document.getElementById(id);
   const progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
   let lesson = null;
-  let screen = 'closed';
-  let deck = null;
-  let steps = []; // the lesson's steps, plus { bar, beat, done, misses } while running
-  let stopListening = null;
-  let demo = null; // { timer } while "Watch it first" is playing
-  let demoLog = []; // the spots the last demo played (the tests check this)
+  let screen = 'closed'; // closed | intro | turn | done
+  let steps = []; // the lesson's steps, plus { done, note, good } while running
+  let stopEvents = []; // call these to stop listening to the decks
+  let wasPlaying = {}; // was each deck playing on the last check? (to see it start)
+  let marked = { pulse: [], goals: [] }; // what's drawn on the drawing right now
   let feedback = '';
+  // The controller drawing, and where it normally lives (it moves next to the lesson).
+  const drawing = document.querySelector('main');
+  const drawingHome = drawing.nextElementSibling;
 
   // ---------- Small helpers ----------
-  const fill = (text, step) => (text || '').replace(/\{bar\}/g, step.bar);
-  const barAndBeat = (beat) => `bar ${Math.floor(beat / 4) + 1}, beat ${(((beat % 4) + 4) % 4) + 1}`;
-  const padId = (pad) => `d${lesson.deck}.pad${pad}`;
+  const deck = (n) => engine.deck(n);
+  const beatNow = (n) => deck(n).beatAt(deck(n).position()); // e.g. 66.5 = bar 17, halfway through beat 3
+  const beatOfBar = (bar) => (bar - 1) * 4; // bar 1 starts on beat 0
+  const barText = (beat) => `bar ${Math.floor(beat / 4) + 1}, beat ${(((Math.floor(beat) % 4) + 4) % 4) + 1}`;
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const howFar = (beats) => { // "1 beat", "2 bars", "1.5 bars"
+    const n = Math.abs(Math.round(beats));
+    return n >= 4 ? plural(Math.round((n / 4) * 10) / 10, 'bar') : plural(n, 'beat');
+  };
+  const list = (x) => (x === undefined ? [] : [].concat(x));
   const current = () => steps.find((s) => !s.done);
-  const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  const fill = (text, values) => (text || '').replace(/\{(\w+)\}/g, (all, k) => values[k] ?? all);
 
-  function show(name) {
-    screen = name;
-    document.body.classList.toggle('in-lesson', name !== 'closed');
-    $('lesson').hidden = name === 'closed';
-    for (const s of ['intro', 'watch', 'turn', 'done']) $(`lesson-${s}`).hidden = s !== name;
-    render();
+  // Where a knob or fader is, 0 to 1, as the app last heard from the FLX4.
+  function pos(id) {
+    if (id === 'mx.crossfader') return engine.mixer.state.crossfader;
+    const [part, name] = id.split('.');
+    return engine.mixer.state[Number(part[1]) - 1].pos[name];
   }
+  // Is it where it should be? A goal is { to, tol } or { min } or { max }.
+  function meets(id, goal) {
+    const v = pos(id);
+    if (goal.min !== undefined) return v >= goal.min;
+    if (goal.max !== undefined) return v <= goal.max;
+    return Math.abs(v - goal.to) <= (goal.tol ?? KNOB_TOL);
+  }
+  // A goal to draw as a needle: where it should end up.
+  const goalValue = (g) => g.to ?? (g.min !== undefined ? 1 : 0);
 
-  // Light the pad a step uses on the drawing, and draw a purple line where it goes.
-  function guide(step) {
-    for (let k = 1; k <= 8; k++) diagram.mark(`d${lesson.deck}.pad${k}`, 'lesson-target', step?.pad === k);
-    deck.guides = step && step.type === 'hotCue' ? [{ time: deck.timeOfBeat(step.beat), label: `PAD ${step.pad} · ${step.section.toUpperCase()}` }] : [];
+  // ---------- The steps' actions ----------
+  // Each action knows how to check itself. check(step) runs many times a second; it
+  // returns nothing until the step is done (or there's something to say).
+  const ACTIONS = {
+    // Set hot cue `pad` on `bar`: checked when the deck reports the pad was set (onDeckEvent).
+    setHotCue: {
+      target: (s) => ({ deck: s.deck, bar: s.bar, label: `PAD ${s.pad} · BAR ${s.bar}` }),
+    },
+    // Play from hot cue `pad`: the deck starts playing from that spot (PLAY, or the pad).
+    playFrom: {
+      check(s) {
+        const d = deck(s.deck);
+        const cue = d.hotCues[s.pad - 1];
+        if (started(s.deck) && cue !== null && Math.abs(d.position() - cue) < (60 / d.effectiveBpm()) * 1.5) {
+          return { done: true, good: true, note: `Playing from hot cue ${s.pad}.` };
+        }
+      },
+    },
+    // Press PLAY on a deck.
+    play: {
+      check(s) {
+        if (started(s.deck)) return { done: true, good: true, note: `Deck ${s.deck} is playing.` };
+      },
+    },
+    // Start `deck` on the first beat of one of the `with` deck's `bars` (a phrase start).
+    // With SYNC on, the beats always line up; this checks the BARS line up too.
+    startOnPhrase: {
+      target(s) {
+        const now = beatNow(s.with);
+        const bar = s.bars.find((b) => beatOfBar(b) >= now - s.slack) ?? s.bars[s.bars.length - 1];
+        return { deck: s.with, bar, label: `START DECK ${s.deck}` };
+      },
+      check(s) {
+        if (!started(s.deck) || deck(s.deck).cuePreview) return; // (holding CUE to listen doesn't count)
+        // How far apart the two decks are, in beats. Deck 2 started on its bar `startBar`,
+        // so if it started exactly on deck 1's bar 81, the gap is (81 − 1) × 4 beats.
+        const gap = beatNow(s.with) - beatNow(s.deck);
+        const startBeat = beatOfBar(lesson.decks[s.deck].bar);
+        const fits = s.bars.map((b) => ({ bar: b, off: gap - (beatOfBar(b) - startBeat) }));
+        const best = fits.reduce((a, b) => (Math.abs(b.off) < Math.abs(a.off) ? b : a));
+        if (Math.abs(best.off) <= s.slack) {
+          s.startedOn = best.bar;
+          return { done: true, good: true, note: `Deck ${s.deck} started right on deck ${s.with}'s bar ${best.bar}: the phrases line up.` };
+        }
+        const later = s.bars.find((b) => beatOfBar(b) > beatNow(s.with) + 2);
+        const which = Math.abs(best.off) < 16 ? `${howFar(best.off)} ${best.off > 0 ? 'late' : 'early'} for deck ${s.with}'s bar ${best.bar}` : `off the phrase`;
+        return { note: `Deck ${s.deck} started ${which}, so the phrases won't line up. Press CUE on deck ${s.deck} (it jumps back and stops), then `
+          + (later ? `start it on deck ${s.with}'s bar ${later}.` : 'press Start over: deck 1 is nearly at its end.') };
+      },
+    },
+    // Move knobs/faders to their goals, e.g. { 'm1.low': 0, 'm2.low': 0.5 }. Timed either
+    // on a bar (bar + slack: "on time") or by a deadline (by: { deck, bar }).
+    move: {
+      target(s) {
+        if (s.bar) return { deck: s.deck, bar: s.bar, label: `${s.short || 'HERE'} · BAR ${s.bar}` };
+        return { deck: s.by.deck, bar: s.by.bar, label: `BY BAR ${s.by.bar}`, deadline: true };
+      },
+      check(s) {
+        const ids = Object.keys(s.goals);
+        // For "smooth": note when the move started (the control left where it was).
+        if (s.smooth && s.movedAt === undefined && ids.some((id) => Math.abs(pos(id) - s.from[id]) > 0.1)) {
+          s.movedAt = beatNow(s.by?.deck ?? s.deck);
+        }
+        if (!ids.every((id) => meets(id, { to: s.goals[id], tol: s.tol }))) return;
+        const result = { done: true, good: true, note: 'Done.' };
+        if (s.bar) {
+          const off = beatNow(s.deck) - beatOfBar(s.bar);
+          result.good = Math.abs(off) <= s.slack;
+          result.note = result.good ? `Right on deck ${s.deck}'s bar ${s.bar}.`
+            : `${howFar(off)} ${off < 0 ? 'early' : 'late'} (deck ${s.deck}'s bar ${s.bar} was the moment). Try to do it right on the "1".`;
+        } else if (s.by) {
+          const late = beatNow(s.by.deck) - beatOfBar(s.by.bar);
+          result.good = late <= 0;
+          result.note = result.good ? `Done before deck ${s.by.deck}'s bar ${s.by.bar}.` : `Done, but ${howFar(late)} after deck ${s.by.deck}'s bar ${s.by.bar}: a little earlier next time.`;
+        }
+        if (s.smooth && result.good) {
+          const took = beatNow(s.by?.deck ?? s.deck) - (s.movedAt ?? beatNow(s.by?.deck ?? s.deck));
+          result.note = took < 4
+            ? 'Done, but quite suddenly (in under a bar). Next time take 4 to 8 bars, so it fades smoothly.'
+            : `Faded over ${howFar(took)}: smooth.`;
+          result.good = took >= 4;
+        }
+        return result;
+      },
+    },
+  };
+
+  // Did deck n just start playing (since the last check)?
+  function started(n) {
+    return deck(n).playing && !wasPlaying[n];
   }
 
   // ---------- The list of lessons ----------
   function renderList() {
-    const list = $('lesson-list');
-    list.innerHTML = '';
-    for (const l of LESSONS) {
+    const box = $('lesson-list');
+    box.innerHTML = '';
+    const all = [...LESSONS.map((l) => ({ ...l, ready: true })), ...COMING].sort((a, b) => a.number - b.number);
+    for (const l of all) {
+      if (!l.ready) {
+        const span = document.createElement('span');
+        span.className = 'lesson-soon';
+        span.textContent = `${l.number}. ${l.title} · soon`;
+        box.appendChild(span);
+        continue;
+      }
       const b = document.createElement('button');
       const done = progress[l.id]?.completed;
       b.className = `lesson-pick${done ? ' done' : ''}`;
       b.dataset.lesson = l.id;
       b.textContent = `${done ? '✓ ' : ''}${l.number}. ${l.title}`;
-      b.addEventListener('click', () => open(l));
-      list.appendChild(b);
-    }
-    for (const c of COMING) {
-      const span = document.createElement('span');
-      span.className = 'lesson-soon';
-      span.textContent = `${c.number}. ${c.title} · soon`;
-      list.appendChild(span);
+      b.addEventListener('click', () => open(LESSONS.find((x) => x.id === l.id)));
+      box.appendChild(b);
     }
   }
 
@@ -74,14 +185,9 @@ export function createLessons({ engine, strips, diagram, isConnected, padsLearne
   async function open(l) {
     close();
     lesson = l;
-    deck = engine.deck(l.deck);
-    // Put the lesson's track on its deck (this also clears that deck's hot cues).
-    await strips[l.deck - 1].loadPractice(l.track);
-    const sections = deck.analysis.sections;
-    steps = l.steps.map((s) => {
-      const section = sections.find((x) => x.name === s.section);
-      return { ...s, bar: section ? section.startBar + 1 : null, beat: section ? section.startBar * 4 : null, done: false, misses: [] };
-    });
+    document.body.classList.add('in-lesson');
+    $('lesson').hidden = false;
+    $('lesson-area').appendChild(drawing); // the drawing goes next to the lesson, so both fit on screen
     $('lesson-label').textContent = `Lesson ${l.number}`;
     $('lesson-title').textContent = l.title;
     $('lesson-what').textContent = l.what;
@@ -90,223 +196,260 @@ export function createLessons({ engine, strips, diagram, isConnected, padsLearne
     $('lesson-info-btn').textContent = `ⓘ ${CARDS[l.card].title}`;
     $('lesson-info').textContent = `${CARDS[l.card].what} ${CARDS[l.card].note || ''}`;
     $('lesson-info').hidden = true;
+    show('loading');
+    // Put the lesson's practice tracks on the decks (making a track takes under a second).
+    for (const [n, d] of Object.entries(l.decks)) await strips[n - 1].loadPractice(d.track);
+    if (lesson !== l) return; // closed while loading
+    prepareDecks();
     show('intro');
     loop();
   }
 
+  // Put each deck where the lesson starts: paused on its starting bar, nothing looping.
+  function prepareDecks() {
+    for (const [n, d] of Object.entries(lesson.decks)) {
+      const k = deck(Number(n));
+      k.pause();
+      k.loop = null;
+      if (lesson.clearHotCues) k.hotCues.fill(null);
+      const t = k.timeOfBeat(beatOfBar(d.bar));
+      k.seek(t);
+      k.cuePoint = t;
+      k._changed();
+    }
+  }
+
   function close() {
-    stopDemo();
-    if (stopListening) stopListening();
-    stopListening = null;
-    if (lesson) guide(null);
+    for (const stop of stopEvents) stop();
+    stopEvents = [];
+    clearDrawing();
+    for (const k of engine.decks) k.guides = [];
     lesson = null;
-    show('closed');
+    document.body.classList.remove('in-lesson');
+    $('lesson').hidden = true;
+    drawingHome.before(drawing); // and back where it was
+    screen = 'closed';
     renderList();
   }
 
-  // ---------- Intro: the setup check ----------
-  // Each check is worked out again many times a second, so it ticks itself off as you fix it.
-  function setupChecks() {
-    const m = engine.mixer;
-    const ch = lesson.deck;
-    return [
-      { ok: isConnected(), text: 'FLX4 connected' },
-      { ok: padsLearned(lesson.deck), text: `Deck ${lesson.deck}'s pads learned (if not: press Relearn pads)` },
-      { ok: m.state[ch - 1].fader > 0.2, text: `Channel ${ch} fader up` },
-      { ok: ch === 1 ? m.state.crossfader < 0.9 : m.state.crossfader > 0.1, text: `Crossfader not all the way to deck ${3 - ch}` },
-      { ok: null, text: `Pads in HOT CUE mode: press HOT CUE on deck ${lesson.deck} (the app can't see the pad mode)` },
-    ];
+  function show(name) {
+    screen = name;
+    for (const s of ['intro', 'turn', 'done']) $(`lesson-${s}`).hidden = s !== name;
+    $('lesson-loading').hidden = name !== 'loading';
   }
 
-  function renderIntro() {
+  // ---------- Setup check ----------
+  // Worked out again many times a second, so each line ticks itself off as you fix it.
+  function setupChecks() {
+    const checks = [{ ok: isConnected(), text: 'FLX4 connected' }];
+    for (const n of lesson.usesPads || []) {
+      checks.push({ ok: padsLearned(n), text: `Deck ${n}'s pads learned (if not: press Relearn pads, under the decks)` });
+    }
+    for (const c of lesson.setup) {
+      if (c.remind) checks.push({ ok: null, text: c.text });
+      else if (c.sync) checks.push({ ok: deck(c.sync).synced, text: c.text, control: `d${c.sync}.sync` });
+      else checks.push({ ok: meets(c.control, c), text: c.text, control: c.control, goal: goalValue(c) });
+    }
+    return checks;
+  }
+
+  function renderSetup() {
     const checks = setupChecks();
     $('lesson-checks').innerHTML = checks
       .map((c) => `<li class="${c.ok === null ? 'remind' : c.ok ? 'ok' : 'todo'}">${c.ok === null ? '•' : c.ok ? '✓' : '✗'} ${c.text}</li>`)
       .join('');
     $('lesson-start-btn').disabled = !checks.every((c) => c.ok !== false);
-  }
-
-  // ---------- Watch it first ----------
-  // For each hot cue step: play from 2 bars before the spot to 2 bars after it,
-  // with the pad lit on the drawing and the purple line on the waveform.
-  function watch() {
-    show('watch');
-    demo = { timer: null };
-    demoLog = [];
-    const spots = steps.filter((s) => s.type === 'hotCue');
-    let i = 0;
-    const next = () => {
-      if (!demo) return;
-      deck.pause();
-      if (i >= spots.length) {
-        stopDemo();
-        show('intro');
-        return;
-      }
-      const step = spots[i++];
-      demoLog.push(step.section);
-      guide(step);
-      $('lesson-watch-text').textContent = `${fill(step.listen, step)} (pad ${step.pad})`;
-      const from = Math.max(0, step.beat - 8); // 2 bars before
-      deck.seek(deck.timeOfBeat(from));
-      deck.play();
-      const bars = (step.beat - from) / 4 + 2; // ...to 2 bars after
-      demo.timer = setTimeout(next, ((bars * 4 * 60) / deck.effectiveBpm()) * 1000);
-    };
-    next();
-  }
-
-  function stopDemo() {
-    if (!demo) return;
-    clearTimeout(demo.timer);
-    demo = null;
-    if (deck?.playing) deck.pause();
-    if (deck?.loaded) deck.seek(deck.bar1);
-    if (lesson) guide(null);
+    // On the drawing: the controls still to set up pulse, with their goal needles.
+    const todo = checks.filter((c) => c.control && !c.ok);
+    drawOnController(todo.map((c) => c.control), Object.fromEntries(checks.filter((c) => c.goal !== undefined).map((c) => [c.control, c.goal])));
   }
 
   // ---------- Your turn ----------
   function start() {
-    stopDemo();
-    if (stopListening) stopListening();
-    // A clean start: no hot cues, paused on bar 1.
-    for (let i = 0; i < 8; i++) deck.hotCues[i] = null;
-    deck.pause();
-    deck.seek(deck.bar1);
-    deck.cuePoint = deck.bar1;
-    deck._changed();
-    for (const s of steps) Object.assign(s, { done: false, misses: [] });
+    prepareDecks();
+    for (const stop of stopEvents) stop();
+    stopEvents = Object.keys(lesson.decks).map((n) => deck(Number(n)).onEvent((e) => onDeckEvent(Number(n), e)));
+    steps = lesson.steps.map((s) => ({ ...s, done: false, note: '', good: true, tries: 0 }));
+    wasPlaying = { 1: deck(1).playing, 2: deck(2).playing };
     feedback = '';
-    stopListening = deck.onEvent(onDeckEvent);
     show('turn');
-    guide(current());
+    activate(current());
   }
 
-  function onDeckEvent(event) {
-    const step = current();
-    if (!step) return;
-    const forPad = steps.find((s) => s.type === 'hotCue' && s.pad === event.pad);
+  // A step becomes the current one: remember where its controls were (for "smooth").
+  function activate(s) {
+    if (s?.goals) s.from = Object.fromEntries(Object.keys(s.goals).map((id) => [id, pos(id)]));
+  }
 
-    if (event.type === 'hotCueSet') {
-      if (!forPad) {
-        feedback = `That's pad ${event.pad}: this lesson uses pads 1 to 5. Hold SHIFT and press pad ${event.pad} to delete it.`;
-      } else if (forPad.done) {
-        feedback = '';
-      } else {
-        const off = Math.round(deck.beatAt(event.time)) - forPad.beat; // in beats: − early, + late
-        if (off === 0) {
-          forPad.done = true;
-          feedback = `✓ Pad ${forPad.pad} is right on bar ${forPad.bar}: the start of the ${forPad.section.toLowerCase()}.`;
-        } else {
-          forPad.misses.push(off);
-          const n = Math.abs(off);
-          const size = n >= 4 ? `${Math.round((n / 4) * 10) / 10} bar${n === 4 ? '' : 's'}` : `${n} beat${n > 1 ? 's' : ''}`;
-          feedback = `Pad ${forPad.pad} landed on ${barAndBeat(forPad.beat + off)}: ${size} ${off < 0 ? 'early' : 'late'}. `
-            + `Hold SHIFT and press pad ${forPad.pad} to delete it, then try again.`;
-        }
+  // The deck told us about a hot cue being set, deleted or used.
+  function onDeckEvent(n, e) {
+    if (screen !== 'turn') return;
+    const step = steps.find((s) => s.action === 'setHotCue' && s.deck === n && s.pad === e.pad);
+    if (e.type === 'hotCueSet') {
+      if (!step) {
+        feedback = `That's pad ${e.pad}: this lesson doesn't use it. Hold SHIFT and press pad ${e.pad} to delete it.`;
+        return;
       }
-    } else if (event.type === 'hotCueDelete' && forPad) {
-      if (forPad.done) {
-        forPad.done = false;
-        feedback = `Pad ${forPad.pad} deleted: set it again on bar ${forPad.bar}.`;
+      if (step.done) return; // (already right: nothing to check)
+      const off = Math.round(deck(n).beatAt(e.time)) - beatOfBar(step.bar);
+      step.tries++;
+      if (off === 0) {
+        finishStep(step, { good: step.tries === 1, note: `Pad ${step.pad} landed right on bar ${step.bar}${step.tries > 1 ? ` (on try ${step.tries})` : ''}.` });
+        feedback = `✓ Pad ${step.pad} is right on bar ${step.bar}.`;
       } else {
-        feedback = `Pad ${forPad.pad} deleted. Try again: bar ${forPad.bar}.`;
+        feedback = `Pad ${step.pad} landed on ${barText(beatOfBar(step.bar) + off)}: ${howFar(off)} ${off < 0 ? 'early' : 'late'}. `
+          + `Hold SHIFT and press pad ${step.pad} to delete it, then try again.`;
       }
-    } else if (event.type === 'hotCueJump' && step.type === 'jump' && event.pad === step.pad) {
-      if (event.playing) {
-        step.done = true;
-        feedback = '✓ Straight to the drop, on the beat.';
-      } else {
-        feedback = `Press PLAY first, then pad ${step.pad}. (While paused, a pad plays only while you hold it.)`;
-      }
+    } else if (e.type === 'hotCueDelete' && step?.done) {
+      step.done = false;
+      feedback = `Pad ${step.pad} deleted: set it again on bar ${step.bar}.`;
     }
+  }
 
+  function finishStep(step, { good, note }) {
+    step.done = true;
+    step.good = good;
+    step.note = note;
     if (!current()) finish();
-    else guide(current());
-    render();
+    else activate(current());
   }
 
-  // A countdown to the next spot, while the track plays towards it.
-  function countdown() {
-    const step = current();
-    if (!step || step.type !== 'hotCue' || !deck.loaded) return '';
-    const here = deck.beatAt(deck.position());
-    const toGo = step.beat - here;
-    if (deck.playing && toGo > -0.5 && toGo <= 8.5) {
-      const n = Math.ceil(toGo - 0.5);
-      return n <= 0 ? `<span class="big now">NOW: pad ${step.pad}</span>` : `${step.section} in <span class="big">${n}</span>`;
-    }
-    const beat = Math.floor(here + 1e-6); // (exactly on a beat can come out as 255.9999...)
-    return here < 0 ? '' : `You're at ${barAndBeat(beat)}. The ${step.section.toLowerCase()} starts on bar ${step.bar}.`;
+  // Each step's words, with {bar} filled in.
+  function fillStep(s) {
+    const bar = s.action === 'startOnPhrase' ? ACTIONS.startOnPhrase.target(s).bar : s.bar;
+    return { do: fill(s.do, { bar }), how: fill(s.how, { bar }) };
   }
 
-  // ---------- Results ----------
+  // ---------- Done ----------
   function finish() {
-    if (stopListening) stopListening();
-    stopListening = null;
-    guide(null);
-    const cues = steps.filter((s) => s.type === 'hotCue');
-    const firstTime = cues.filter((s) => !s.misses.length).length;
-    const misses = cues.flatMap((s) => s.misses);
-    const early = misses.filter((m) => m < 0).length;
-    const late = misses.length - early;
-    $('lesson-score').textContent = `All ${steps.length} steps done. Hot cues right first time: ${firstTime} of ${cues.length}.`;
-    let fix;
-    if (!misses.length) fix = 'Nothing to fix: every hot cue was right first time. Well done!';
-    else if (misses.some((m) => Math.abs(m) >= 4)) fix = 'One thing to fix: some cues were a whole bar or more out. Watch the bar numbers on the waveform, and listen for the change (the bass coming in, the kick stopping).';
-    else if (early >= late) fix = 'One thing to fix: you tend to press a little early. Count along with the kick, "1, 2, 3, 4", and press on the next "1", not just before it.';
-    else fix = 'One thing to fix: you tend to press a little late. Count the last bar out loud, "1, 2, 3, 4", and press as you say the next "1". Or pause just before and turn the jog edge to the spot.';
-    $('lesson-fix').textContent = fix;
-    const best = Math.max(firstTime, progress[lesson.id]?.bestFirstTime ?? 0);
-    progress[lesson.id] = { completed: true, bestFirstTime: best, of: cues.length, lastDone: new Date().toISOString() };
-    save();
+    for (const stop of stopEvents) stop();
+    stopEvents = [];
+    clearDrawing();
+    for (const k of engine.decks) k.guides = [];
+    $('lesson-summary').innerHTML = steps
+      .map((s) => `<li class="${s.good ? 'good' : 'warn'}">${s.good ? '✓' : '△'} <strong>${fillStep(s).do}:</strong> ${s.note}</li>`)
+      .join('');
+    const toFix = steps.filter((s) => !s.good).length;
+    $('lesson-done-head').textContent = toFix ? `Lesson done. ${plural(toFix, 'thing')} to work on (marked △).` : 'Lesson done. Everything was on time: well done!';
+    progress[lesson.id] = { completed: true, lastDone: new Date().toISOString() };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
     show('done');
   }
 
-  // ---------- Drawing the lesson panel ----------
-  function render() {
-    if (!lesson) return;
-    if (screen === 'intro') renderIntro();
-    if (screen === 'turn') {
-      $('lesson-steps').innerHTML = steps
-        .map((s) => `<li class="${s.done ? 'done' : s === current() ? 'now' : ''}">${s.done ? '✓' : s === current() ? '▶' : '○'} ${fill(s.do, s)}</li>`)
-        .join('');
-      const step = current();
-      if (step) {
-        $('lesson-do').textContent = fill(step.do, step);
-        $('lesson-how').textContent = fill(step.how, step);
-      }
-      $('lesson-feedback').textContent = feedback;
-      $('lesson-feedback').className = `lesson-feedback${feedback.startsWith('✓') ? ' good' : feedback ? ' warn' : ''}`;
+  // ---------- What's drawn: the drawing (pulse, goal needles) and the waveforms ----------
+  function drawOnController(pulse, goals) {
+    const key = JSON.stringify([pulse, goals]);
+    if (key !== marked.key) redraw(pulse, goals, key);
+    // Every time: move the real needles, and turn them green when they're on the goal.
+    for (const [id, v] of Object.entries(goals)) {
+      diagram.setValue(id, pos(id)); // the real needle, where the app thinks the control is
+      diagram.mark(id, 'goal-met', Math.abs(pos(id) - v) <= KNOB_TOL || meetsEnd(id, v));
     }
   }
+  // (Faders only need to be nearly at the end: within 10% of the top, or 5% of the bottom.)
+  const meetsEnd = (id, v) => (v === 1 ? pos(id) >= 0.9 : v === 0 ? pos(id) <= 0.05 : false);
 
-  // Many times a second while a lesson is open: the setup checks and the countdown.
+  // Something changed: take the old pulses and goal needles off, and draw the new ones.
+  function redraw(pulse, goals, key) {
+    for (const id of marked.pulse) diagram.mark(id, 'lesson-pulse', false);
+    for (const id of marked.goals) {
+      diagram.setGoal(id, null);
+      diagram.mark(id, 'goal-met', false);
+    }
+    marked = { pulse, goals: Object.keys(goals), key };
+    for (const id of pulse) diagram.mark(id, 'lesson-pulse', true);
+    for (const [id, v] of Object.entries(goals)) diagram.setGoal(id, v);
+  }
+
+  function clearDrawing() {
+    drawOnController([], {});
+  }
+
+  // ---------- Every frame while a lesson is open ----------
   function loop() {
     if (!lesson) return;
-    if (screen === 'intro') renderIntro();
-    if (screen === 'turn') $('lesson-countdown').innerHTML = countdown();
+    if (screen === 'intro') renderSetup();
+    if (screen === 'turn') tick();
     requestAnimationFrame(loop);
   }
 
+  function tick() {
+    const step = current();
+    if (!step) return;
+    const action = ACTIONS[step.action];
+    const result = action.check?.(step);
+    for (const n of [1, 2]) wasPlaying[n] = deck(n).playing;
+    if (result?.done) {
+      finishStep(step, result);
+      feedback = `${result.good ? '✓' : '△'} ${result.note}`;
+    } else if (result?.note) {
+      feedback = result.note;
+    }
+    if (screen === 'turn') renderTurn();
+  }
+
+  function renderTurn() {
+    const step = current();
+    const words = fillStep(step);
+    const target = ACTIONS[step.action].target?.(step);
+    // The big counter: the bar and beat of the deck this step is timed on.
+    const n = target?.deck ?? Number(Object.keys(lesson.decks)[0]);
+    const now = beatNow(n);
+    $('lesson-counter').innerHTML = `<span class="which">Deck ${n}</span> BAR <b>${Math.floor(now / 4) + 1}</b> · BEAT <b>${(((Math.floor(now + 1e-6) % 4) + 4) % 4) + 1}</b>`;
+    // The countdown to the move.
+    let countdown = '';
+    if (target) {
+      const toGo = beatOfBar(target.bar) - now;
+      const slack = step.slack ?? 0.5;
+      if (target.deadline) countdown = toGo > 0 ? `Before deck ${n}'s bar ${target.bar}: <span class="big">${howFar(toGo)}</span> left` : `Deck ${n}'s bar ${target.bar} has passed`;
+      else if (Math.abs(toGo) <= Math.max(slack, 0.5) && deck(n).playing) countdown = '<span class="big now">NOW</span>';
+      else if (toGo > 0 && toGo <= 16) countdown = `Next: in <span class="big">${Math.ceil(toGo - 0.5)}</span> beat${Math.ceil(toGo - 0.5) === 1 ? '' : 's'}`;
+      else if (toGo > 16) countdown = `Next: in <span class="big">${Math.ceil(toGo / 4)}</span> bars (deck ${n}'s bar ${target.bar})`;
+      else countdown = `Deck ${n}'s bar ${target.bar} has passed`;
+      if (!deck(n).playing && !target.deadline) countdown += ` · deck ${n} is paused`;
+    }
+    $('lesson-countdown').innerHTML = countdown;
+    // The step list, the current step, and what happened.
+    $('lesson-steps').innerHTML = steps
+      .map((s) => `<li class="${s.done ? 'done' : s === step ? 'now' : ''}">${s.done ? '✓' : s === step ? '▶' : '○'} ${fillStep(s).do}</li>`)
+      .join('');
+    $('lesson-do').textContent = words.do;
+    $('lesson-how').textContent = words.how;
+    $('lesson-feedback').textContent = feedback;
+    $('lesson-feedback').className = `lesson-feedback${feedback.startsWith('✓') ? ' good' : feedback ? ' warn' : ''}`;
+    // The waveform: the move's bar shaded, with a label.
+    for (const k of engine.decks) k.guides = [];
+    if (target) {
+      const k = deck(target.deck);
+      k.guides = [{ time: k.timeOfBeat(beatOfBar(target.bar)), until: target.deadline ? null : k.timeOfBeat(beatOfBar(target.bar) + 4), label: target.label }];
+    }
+    // The drawing: the step's controls pulse; knobs and faders show their goals.
+    drawOnController(list(step.control), step.goals || {});
+  }
+
   // ---------- Buttons ----------
-  $('lesson-watch-btn').addEventListener('click', watch);
-  $('lesson-watch-stop').addEventListener('click', () => {
-    stopDemo();
-    show('intro');
-  });
   $('lesson-start-btn').addEventListener('click', start);
   $('lesson-exit-btn').addEventListener('click', close);
-  $('lesson-again-btn').addEventListener('click', start);
+  $('lesson-again-btn').addEventListener('click', () => { prepareDecks(); show('intro'); });
   $('lesson-back-btn').addEventListener('click', close);
-  $('lesson-restart-btn').addEventListener('click', start);
+  $('lesson-restart-btn').addEventListener('click', () => {
+    for (const stop of stopEvents) stop();
+    stopEvents = [];
+    for (const k of engine.decks) k.guides = [];
+    prepareDecks();
+    show('intro');
+  });
   $('lesson-info-btn').addEventListener('click', () => ($('lesson-info').hidden = !$('lesson-info').hidden));
 
   renderList();
   return {
     // For the tests (and curious people): what's going on right now.
     get state() {
-      return { screen, lesson: lesson?.id, steps: steps.map((s) => ({ pad: s.pad, done: s.done, misses: s.misses })), demo: demoLog, demoPlaying: Boolean(demo) };
+      return {
+        screen, lesson: lesson?.id,
+        steps: steps.map((s) => ({ action: s.action, done: s.done, good: s.good, note: s.note })),
+      };
     },
+    open: (id) => open(LESSONS.find((l) => l.id === id)),
   };
 }

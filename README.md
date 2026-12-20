@@ -13,7 +13,8 @@ instead of running next to rekordbox. Milestone 2 (practice decks v1) was built 
 3. **Done:** built-in practice tracks (four styles of house) and the Echo effect (BEAT FX).
 
 **Milestone 3 (started Dec 18):** the **controller tour** (redone Dec 20: a card for every control, and a
-step-by-step tour of the main ones) and **Lesson 1: Prep your track with hot cues** are built. Lessons 2 to 7 come next.
+step-by-step tour of the main ones), the **lesson engine**, **Lesson 1: Prep your track with hot cues** and
+**Lesson 3: Bass swap** are built (practice mode: feedback on each step, no score yet). Lessons 2 and 4 to 7 come next.
 
 **Music (Dec 18):** most beginners mix Spotify songs inside rekordbox, which this app can't play
 (Spotify's rules ban mixing its songs). So the app makes its own **practice tracks**, and both decks
@@ -79,14 +80,25 @@ The section names show on the overview and on the waveform where each one starts
 
 ## Lesson 1 check (with the real FLX4)
 
-1. Under **Lessons**, press **1. Prep your track with hot cues**. Night Shift loads on deck 1.
-2. Read the intro. The setup check should tick itself off; press HOT CUE on deck 1 for the pads.
-3. Press **Watch it first**: it plays the start of each part (intro, groove, breakdown, drop, outro) and
-   lights the pad that goes there. Does each change come right on its line?
-4. Press **Start** and do it for real: pad 1 on bar 1, then pads 2 to 5 at the groove, breakdown, drop and outro.
-   Try it while the track plays, using the countdown ("Groove in 3..."), and once by pausing and using the jog.
+1. Under **Lessons**, press **1. Prep your track with hot cues**. Copper Lines loads on deck 1, and the
+   controller drawing moves up next to the lesson.
+2. Read the lesson card. The setup check ticks itself off; press HOT CUE on deck 1 so the pads set hot cues.
+3. Press **Start**. Pad 1 pulses on the drawing and bar 1 is shaded purple on the waveform. Press pad 1.
+4. Press PLAY: it plays from hot cue 1. Watch the big BAR · BEAT counter and the "Next: in X beats"
+   countdown, and press pad 2 right on bar 17 (the bass and chords come in), then pad 3 on bar 33 (a crash).
 5. Make a mistake on purpose (press a pad a beat early): does the message make sense? Delete it with SHIFT + pad.
-6. Finish with the jump to the drop. Is the results screen useful? Is anything confusing or too wordy?
+6. At the end: is the summary useful? Is anything confusing or too wordy?
+
+## Lesson 3 check (bass swap, with the real FLX4)
+
+1. Press **3. Bass swap**. Night Shift loads on deck 1 (at bar 73) and Copper Lines on deck 2.
+2. Setup check: press SYNC on deck 2, turn deck 2's LOW fully left, pull channel 2's fader down, and nudge
+   the other knobs and faders it lists. On the drawing, a dashed needle shows where each should go, and the
+   real needle turns green when it gets there.
+3. **Start**, then PLAY on deck 1. When the counter reaches deck 1's bar 81, press PLAY on deck 2.
+4. Bring channel 2's fader up. On deck 2's bar 17 (the counter switches to deck 2), turn deck 1's LOW down
+   and deck 2's LOW up together. Then fade deck 1 out over its last bars.
+5. Does the swap sound clean? Were the countdown and the needles easy to follow?
 
 ## Controller tour check (with the real FLX4)
 
@@ -156,8 +168,9 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
 | `js/audio/mixer.js` | The mixer: TRIM → HI/MID/LOW EQ (−26 to +6 dB) → CFX filter → channel fader → crossfader → master. |
 | `js/audio/analyze.js` | Works out the waveform, the BPM and where the beats are, from the sound itself. |
 | `js/audio/housetracks.js` | Makes the four built-in practice tracks in code, one per style of house (deep, disco, tech, piano), each with its own sounds, patterns and swing; real structure (intro, groove, breakdown, drop, outro), each part kept in one EQ band. No samples, no downloads. |
-| `js/lessons/lesson1.js` | Lesson 1 as data: what, why, what you need, which track, and the steps (which pad goes on which section). |
-| `js/lessons/runner.js` | Runs a lesson: intro and setup check, "Watch it first", your turn (step list, countdown, feedback), and results. Checks each hot cue against the bar its section starts on. |
+| `js/lessons/lesson1.js` | Lesson 1 as data: what, why, what you need, the practice track, the setup check, and the steps (hot cue 1 on bar 1, play from it, hot cues 2 and 3 on bars 17 and 33). |
+| `js/lessons/lesson3.js` | Lesson 3 (bass swap) as data: two practice tracks, the setup check (SYNC, deck 2's LOW down...), and the steps with their bars and timing slack. |
+| `js/lessons/runner.js` | The lesson engine every lesson uses: lesson card, setup check, your turn (bar and beat counter, countdown, shaded bar, pulsing control, goal needles, step list) and the summary. Each kind of step (set a hot cue, start on a phrase, move knobs to a goal...) knows how to check itself. |
 | `js/lessons/index.js` | The list of lessons (and the ones coming soon). |
 | `js/cards.js` | A card for each of the 77 controls: what it does, why DJs use it, and one thing to try. Deck 1 and deck 2 share wording, with the deck number filled in. |
 | `js/tour.js` | Shows a control's card when you touch or click it, and runs the step-by-step tour (13 steps, PLAY to Beat FX), ticking each step off when you touch that control on the FLX4. |
@@ -167,7 +180,9 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
 | `tests/fake_controller_test.py` | Tests the controller drawing and Learn mode in a hidden Chrome with a pretend FLX4. |
 | `tests/practice_decks_test.py` | Tests the practice decks: BPM detection, loading files, the FLX4 controls, and the mixer's actual sound. |
 | `tests/practice_decks_stage2_test.py` | Tests hot cues, loops, the jog wheel and SYNC, including 32+ bars of SYNC rendered offline. |
-| `tests/lesson1_test.py` | Tests Lesson 1 with a pretend FLX4, making beginner mistakes (a beat early, a bar late, the wrong pad). |
+| `tests/lesson1_test.py` | Tests the lesson engine with Lesson 1 and a pretend FLX4, making beginner mistakes (a beat early, a bar late, the wrong pad). |
+| `tests/lesson3_test.py` | Tests Lesson 3 (bass swap): the setup check and needles, a late start on deck 2, the swap on deck 2's bar 17, smooth and sudden fades. |
+| `tests/lesson_helpers.py` | Shared set-up for the lesson tests: a pretend FLX4 with every control learned. |
 | `tests/tour_test.py` | Tests the cards (all 77, deck 2's say deck 2) and the tour: the order, ticking off, wrong control, skip, Back, saved progress, and that PLAY still plays. |
 | `tests/echo_test.py` | Tests Echo: echoes rendered offline land exactly on the beat at every length and tempo; LEVEL, channel switch, OFF and "echo out"; and the FLX4's BEAT FX controls. |
 | `tests/practice_tracks_test.py` | Tests the practice tracks: BPM, key, style (and that the four really differ), length, sections on 8-bar phrases, drums-only intro and outro, no kick in the breakdown, and each EQ knob removing its part. |
@@ -232,6 +247,12 @@ just watches which names each control sends and remembers them.
   feed their output back in instead, but in Chrome that loop makes every repeat 2.9 ms late, so the
   echoes drift off the beat; separate copies land exactly on it. The echo takes its sound after the
   channel fader, so pulling the fader down leaves the echoes ringing: the "echo out".
+- **Lessons:** each lesson is a data file: a list of steps, each saying what to do, which control, on
+  which deck's bar, and how many beats off still counts. Many times a second the lesson engine looks at the
+  decks (playing? which beat?) and the mixer (where is each knob?) and checks the current step. Because the
+  practice tracks know exactly where every bar is, "deck 2's bar 17" is exact. To check deck 2 started
+  on a phrase, it compares the two decks' beat counts: started on deck 1's bar 81, deck 1 is exactly 320
+  beats (80 bars) ahead.
 - **Faders in high detail:** the FLX4 sends each fader position as a coarse and a fine number.
   Together they give about 16,000 steps, so the tempo slider can move by hundredths of a BPM.
 
@@ -247,4 +268,5 @@ python3 tests/practice_tracks_test.py
 python3 tests/echo_test.py
 python3 tests/tour_test.py
 python3 tests/lesson1_test.py
+python3 tests/lesson3_test.py
 ```

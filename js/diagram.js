@@ -118,6 +118,27 @@ export function setValue(id, v) {
   }
 }
 
+// A lesson's goal for a knob or fader: a faint "goal" needle (knobs) or line (faders)
+// showing where it should be. null takes it away. (The control's own needle is the real one.)
+export function setGoal(id, v) {
+  const p = parts.get(id);
+  if (!p) return;
+  if (p.goal) p.goal.remove();
+  p.goal = null;
+  if (v === null || v === undefined) return;
+  const { c } = p;
+  if (c.type === 'knob') {
+    p.goal = el('line', { x1: c.cx, y1: c.cy, x2: c.cx, y2: c.cy - c.r - 6, class: 'goal',
+      transform: `rotate(${-135 + 270 * v} ${c.cx} ${c.cy})` }, p.g);
+  } else if (c.type === 'fader') {
+    const y = c.cy - c.h / 2 + 7 + (1 - v) * (c.h - 14);
+    p.goal = el('line', { x1: c.cx - c.w / 2 - 6, y1: y, x2: c.cx + c.w / 2 + 6, y2: y, class: 'goal' }, p.g);
+  } else if (c.type === 'crossfader') {
+    const x = c.cx - c.w / 2 + 7 + v * (c.w - 14);
+    p.goal = el('line', { x1: x, y1: c.cy - c.h / 2 - 6, x2: x, y2: c.cy + c.h / 2 + 6, class: 'goal' }, p.g);
+  }
+}
+
 // Spin the jog wheel marker (or the browse knob's dot) by some number of degrees.
 export function turn(id, degrees) {
   const p = parts.get(id);

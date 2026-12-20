@@ -1,59 +1,56 @@
 // lesson1.js
 // Lesson 1: Prep your track with hot cues.
-// A lesson is just data: what it's about, which track it uses, and a list of steps.
-// The lesson runner (runner.js) shows it, watches what you do on the FLX4, and checks it.
 //
-// Step types:
-//   hotCue  set hot cue `pad` exactly on the first beat of `section` (Intro, Groove...)
-//   jump    press hot cue `pad` while the track is playing, to jump there
+// A lesson is just data: what it's about, which practice tracks it uses, what has to be
+// set up first, and a list of steps. The lesson engine (runner.js) shows it, watches what
+// you do on the FLX4, and tells you how it went. To add a lesson, write a file like this.
 //
-// In the text, {bar} is replaced with the bar number where that step's section starts.
+// Each step says:
+//   action   what to do (see runner.js for the list: setHotCue, playFrom, play,
+//            startOnPhrase, move)
+//   control  which control(s) pulse on the drawing
+//   deck/bar when: on that deck's bar (each practice track knows its own bars exactly)
+//   slack    how far off (in beats) still counts as "on time"
+//   do/how   the words: a short instruction, and how to do it in plain words
+// Bars are counted the DJ way: bar 1 is the first bar. {bar} in the text becomes the bar.
 
 export default {
   id: 'hot-cue-prep',
   number: 1,
   title: 'Prep your track with hot cues',
-  what: 'Mark where each part of a track starts with a hot cue: the intro, the groove, the breakdown, the drop and the outro, on pads 1 to 5. Then use them to jump around.',
-  why: 'House tracks change every 8, 16 or 32 bars, and each change is where something can happen in a mix. DJs mark these spots before they play, so they know when to bring the next track in and can jump straight there. The next lessons use these cues.',
-  need: ['Your FLX4, connected', 'The pads on deck 1 in HOT CUE mode (press HOT CUE above the pads)', 'About 5 minutes'],
-  track: 'night-shift', // the practice track this lesson uses (Night Shift, deep house)
-  deck: 1,
-  card: 'd1.pad1', // the controller card to show with the ⓘ
+  what: 'Mark bar 1 of a track with a hot cue, play from it, then mark the next two phrases (bars 17 and 33) with hot cues 2 and 3.',
+  why: 'House music is built in phrases of 16 bars: something new comes in or drops out every 16 bars. DJs mark these spots before they play, so they can jump to them and start the next track at the right moment. The next lessons use these cues.',
+  need: ['Your FLX4, connected', 'Deck 1\'s pads in HOT CUE mode (press HOT CUE above the pads)', 'About 3 minutes'],
+  card: 'd1.pad1', // the ⓘ shows this control's card
+  usesPads: [1], // check these decks' pads have been learned
+  // Copper Lines: its groove (bass and chords) starts on bar 17, and a crash marks bar 33.
+  decks: { 1: { track: 'copper-lines', bar: 1 } },
+  clearHotCues: true,
+  setup: [
+    { control: 'm1.fader', min: 0.5, text: 'Channel 1 fader up' },
+    { control: 'mx.crossfader', max: 0.9, text: 'Crossfader not all the way to deck 2' },
+    { remind: true, text: 'Pads in HOT CUE mode: press HOT CUE on deck 1 (the app can\'t see the pad mode)' },
+  ],
   steps: [
     {
-      type: 'hotCue', pad: 1, section: 'Intro',
+      action: 'setHotCue', deck: 1, pad: 1, bar: 1, control: 'd1.pad1',
       do: 'Set hot cue 1 on bar 1',
-      how: 'The track is paused on bar 1, its very first beat. Press pad 1.',
-      listen: 'Bar 1: the intro starts with just drums. This is where you start the track when you mix it in.',
+      how: 'The track is paused on bar 1, its very first beat. Press pad 1: it lights up, and a flag "1" appears on the waveform.',
     },
     {
-      type: 'hotCue', pad: 2, section: 'Groove',
-      do: 'Set hot cue 2 where the groove starts (bar {bar})',
-      how: 'Press PLAY and listen: after the drums-only intro, the bass and chords come in on bar {bar}. Press pad 2 right on that "1". Or pause just before it, turn the jog edge to the purple line, and press pad 2.',
-      listen: 'Bar {bar}: the groove. The bass and chords come in.',
+      action: 'playFrom', deck: 1, pad: 1, control: ['d1.play', 'd1.pad1'],
+      do: 'Play from hot cue 1',
+      how: 'Press PLAY: the track plays from bar 1. (Pressing pad 1 again at any time jumps back here.)',
     },
     {
-      type: 'hotCue', pad: 3, section: 'Breakdown',
-      do: 'Set hot cue 3 where the breakdown starts (bar {bar})',
-      how: 'Keep listening: on bar {bar} the kick drum stops and the music opens up. Press pad 3 on that "1".',
-      listen: 'Bar {bar}: the breakdown. The kick stops.',
+      action: 'setHotCue', deck: 1, pad: 2, bar: 17, control: 'd1.pad2',
+      do: 'Set hot cue 2 on bar 17',
+      how: 'Count the bars with the big counter. On bar 17 a new phrase starts: the bass and chords come in. Press pad 2 right on that "1". Missed it? Press pad 1 to go back to the start, or pause and turn the jog edge to the purple bar, then press pad 2.',
     },
     {
-      type: 'hotCue', pad: 4, section: 'Drop',
-      do: 'Set hot cue 4 on the drop (bar {bar})',
-      how: 'The breakdown builds up (listen for the rising noise), then the kick comes back on bar {bar}: the drop. Press pad 4 on that "1".',
-      listen: 'Bar {bar}: the drop. The kick comes back, everything plays.',
-    },
-    {
-      type: 'hotCue', pad: 5, section: 'Outro',
-      do: 'Set hot cue 5 where the outro starts (bar {bar})',
-      how: 'On bar {bar} the bass and chords stop and it\'s drums only again: the outro. This is where you bring in the next track. Press pad 5 on that "1".',
-      listen: 'Bar {bar}: the outro. Drums only again: time to mix in the next track.',
-    },
-    {
-      type: 'jump', pad: 4,
-      do: 'Jump to the drop',
-      how: 'While the track plays, press pad 4: it jumps straight to the drop and stays on the beat. (Use the other pads too, if you like.)',
+      action: 'setHotCue', deck: 1, pad: 3, bar: 33, control: 'd1.pad3',
+      do: 'Set hot cue 3 on bar 33',
+      how: 'Sixteen bars later, bar 33 starts the next phrase: listen for the crash cymbal. Press pad 3 on that "1". Missed it? Press pad 2 to jump back to bar 17 and try again.',
     },
   ],
 };

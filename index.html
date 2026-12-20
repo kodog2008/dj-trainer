@@ -40,6 +40,8 @@
     <button id="tour-start-top" class="tour-start">New to the FLX4? Start with the controller tour</button>
     <div id="lesson-list" class="lesson-list"></div>
   </section>
+  <!-- During a lesson, the controller drawing moves up here, next to the lesson -->
+  <div id="lesson-area" class="lesson-area">
   <section id="lesson" class="lesson" hidden aria-live="polite">
     <div class="lesson-head">
       <span id="lesson-label" class="lesson-label"></span>
@@ -47,45 +49,52 @@
       <span class="spacer"></span>
       <button id="lesson-exit-btn" class="small-btn">Exit lesson</button>
     </div>
-    <div id="lesson-intro">
+    <div id="lesson-loading" hidden><p>Getting the practice tracks ready…</p></div>
+    <!-- 1 and 2: the lesson card and the setup check -->
+    <div id="lesson-intro" hidden>
       <p><strong>What you'll learn:</strong> <span id="lesson-what"></span></p>
       <p><strong>Why:</strong> <span id="lesson-why"></span></p>
       <div class="lesson-cols">
         <div><strong>You need</strong><ul id="lesson-need"></ul></div>
-        <div><strong>Setup check</strong><ul id="lesson-checks" class="lesson-checks"></ul></div>
+        <div>
+          <strong>Setup check</strong>
+          <ul id="lesson-checks" class="lesson-checks"></ul>
+          <p class="help">It ticks each one off as it sees it. The app only knows where a knob or fader is after you
+            move it, so give each one a small nudge. On the drawing, a dashed needle shows where each one should go.</p>
+        </div>
       </div>
       <div class="lesson-actions">
-        <button id="lesson-watch-btn">Watch it first</button>
         <button id="lesson-start-btn" class="primary">Start</button>
       </div>
     </div>
-    <div id="lesson-watch" hidden>
-      <p class="lesson-watch-text"><strong>Listen:</strong> <span id="lesson-watch-text"></span></p>
-      <button id="lesson-watch-stop">Stop watching</button>
-    </div>
+    <!-- 3: your turn -->
     <div id="lesson-turn" class="lesson-turn" hidden>
-      <ol id="lesson-steps" class="lesson-steps"></ol>
+      <div>
+        <div id="lesson-counter" class="lesson-counter"></div>
+        <div id="lesson-countdown" class="lesson-countdown"></div>
+        <ol id="lesson-steps" class="lesson-steps"></ol>
+      </div>
       <div class="lesson-now">
         <div class="lesson-now-label">Now</div>
         <h3 id="lesson-do"></h3>
         <p id="lesson-how"></p>
-        <div id="lesson-countdown" class="lesson-countdown"></div>
         <p id="lesson-feedback" class="lesson-feedback"></p>
         <button id="lesson-info-btn" class="link"></button>
         <p id="lesson-info" class="lesson-info" hidden></p>
         <button id="lesson-restart-btn" class="link">Start over</button>
       </div>
     </div>
+    <!-- 4: done -->
     <div id="lesson-done" hidden>
-      <h3>Lesson complete</h3>
-      <p id="lesson-score"></p>
-      <p id="lesson-fix" class="lesson-fix"></p>
+      <h3 id="lesson-done-head"></h3>
+      <ul id="lesson-summary" class="lesson-summary"></ul>
       <div class="lesson-actions">
         <button id="lesson-again-btn">Try again</button>
         <button id="lesson-back-btn" class="primary">Back to lessons</button>
       </div>
     </div>
   </section>
+  </div>
 
   <section id="decks" class="decks" aria-label="Practice decks"></section>
   <section class="fx-bar" aria-label="Beat FX"><p id="fx-status" class="fx-status" aria-live="polite"></p></section>

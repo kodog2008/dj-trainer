@@ -22,7 +22,7 @@ body {
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-header, .toolbar, main, .panels, .learn-bar, .new-controls, .notes, .decks, .fx-bar, .tour, .lessons, .lesson {
+header, .toolbar, main, .panels, .learn-bar, .new-controls, .notes, .decks, .fx-bar, .tour, .lessons, .lesson-area {
   max-width: 1240px;
   margin: 0 auto;
   padding: 0 20px;
@@ -280,6 +280,34 @@ body.in-lesson .notes, body.in-lesson .lessons, body.in-lesson .tour { display: 
 .lesson-feedback.good { color: var(--good); font-weight: 600; }
 .lesson-feedback.warn { color: #ffcf6b; }
 .lesson-info { color: var(--muted); }
-.lesson-fix { color: #ffcf6b; }
-.lesson-watch-text { font-size: 15px !important; }
-.control.lesson-target .face { stroke: #9d8cff; stroke-width: 3; fill: #2a2350; }
+
+/* Lesson: the control to use pulses purple on the drawing */
+.control.lesson-pulse { opacity: 1; }
+.control.lesson-pulse .face, .control.lesson-pulse .track { stroke: #9d8cff; stroke-width: 3; stroke-dasharray: none; animation: lesson-pulse 1s ease-in-out infinite; }
+@keyframes lesson-pulse {
+  0%, 100% { filter: drop-shadow(0 0 2px #9d8cff); }
+  50% { filter: drop-shadow(0 0 14px #9d8cff); }
+}
+/* Goal needle (faint, dashed) and the real needle turning green when they match */
+.control .goal { stroke: #c9c0ff; stroke-width: 3; stroke-dasharray: 4 3; opacity: 0.75; pointer-events: none; }
+.control.goal-met .pointer, .control.goal-met .cap { stroke: var(--good); fill: var(--good); }
+.control.goal-met .goal { stroke: var(--good); }
+
+.lesson-counter { font-size: 15px; color: var(--muted); letter-spacing: 0.04em; }
+.lesson-counter b { font-size: 34px; color: #fff; font-variant-numeric: tabular-nums; margin: 0 2px; }
+.lesson-counter .which { font-size: 13px; margin-right: 8px; color: #9d8cff; font-weight: 700; text-transform: uppercase; }
+.lesson-summary { list-style: none; padding-left: 0; font-size: 14px; line-height: 1.7; }
+.lesson-summary .good { color: var(--good); }
+.lesson-summary .warn { color: #ffcf6b; }
+.lesson-summary strong { color: var(--text, #e8e8e8); }
+#lesson-loading p { color: var(--muted); }
+
+/* During a lesson: the lesson on the left, the controller drawing on the right */
+body.in-lesson .lesson-area { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 12px; }
+body.in-lesson .lesson-area .lesson { margin-top: 0; }
+body.in-lesson .lesson-area main { margin: 0; max-width: none; }
+body.in-lesson .lesson-area main .note { display: none; }
+body.in-lesson .lesson-turn { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 14px; }
+body.in-lesson .lesson-now h3 { font-size: 16px; }
+body.in-lesson .lesson-turn p { font-size: 13px; }
+body.in-lesson .lesson-cols { grid-template-columns: minmax(0, 1fr); }

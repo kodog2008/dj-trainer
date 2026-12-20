@@ -294,11 +294,16 @@ function buildStrip(container, engine, deck, onError) {
       }
     }
 
-    // Lesson guides: a purple dashed line where the lesson wants you to do something.
+    // Lesson guides: a purple dashed line where the lesson wants you to do something,
+    // and the bar it's in shaded purple (guide.until = where the shading ends).
     g.font = `bold ${10 * px}px system-ui`;
     g.textAlign = 'left';
     for (const guide of deck.guides) {
       const x = xOf(guide.time);
+      if (guide.until) {
+        g.fillStyle = 'rgba(157, 140, 255, 0.22)';
+        g.fillRect(x, 0, xOf(guide.until) - x, H);
+      }
       if (x < -200 * px || x > W + 20 * px) continue;
       g.fillStyle = '#9d8cff';
       for (let y = 0; y < H; y += 8 * px) g.fillRect(x - px, y, 2 * px, 5 * px);
