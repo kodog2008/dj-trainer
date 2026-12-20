@@ -413,3 +413,7 @@ body.in-lesson > :not(.stage) { display: none !important; } /* everything else (
 /* ---------- Footer: data credits ---------- */
 .site-footer { max-width: 1240px; margin: 32px auto 24px; padding: 0 20px; text-align: center; font-size: 14px; color: #9aa0b4; }
 .site-footer a { color: #9ec9ff; }
+
+/* The Playground button in the header (a link that looks like a button). */
+.playground-btn { padding: 8px 16px; border-radius: 8px; background: #8b7bff; color: #fff; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.playground-btn:hover { filter: brightness(1.1); }

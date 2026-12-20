@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playground · DJ Trainer</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/playground.css">
+</head>
+<body class="pg">
+  <header>
+    <div>
+      <h1><a href="./" class="home">DJ Trainer</a> · Playground</h1>
+      <p class="sub">Pick a song, find one that mixes well with it, and get a plan for the transition in rekordbox</p>
+    </div>
+    <nav class="pg-steps" aria-label="Playground steps">
+      <span data-step="1">1. Your song</span><span data-step="2">2. Next song</span><span data-step="3">3. The plan</span>
+    </nav>
+  </header>
+
+  <main class="pg-main">
+    <!-- Screen 1: search -->
+    <section id="pg-search" class="pg-screen">
+      <form id="pg-form" class="pg-form">
+        <label for="pg-q" class="pg-ask">What song are you playing?</label>
+        <div class="pg-row">
+          <input id="pg-q" placeholder="e.g. Feel So Close" autocomplete="off" maxlength="120">
+          <button class="primary">Search</button>
+        </div>
+        <p class="pg-tip">Not the right song? Add the artist after a dash: <i>Feel So Close - Calvin Harris</i></p>
+      </form>
+      <p id="pg-search-status" class="pg-status" aria-live="polite"></p>
+      <ol id="pg-results" class="pg-list"></ol>
+    </section>
+
+    <!-- Screen 2: songs that mix well -->
+    <section id="pg-matches" class="pg-screen" hidden>
+      <button class="link pg-back" data-back="search">← Pick a different song</button>
+      <div id="pg-seed" class="pg-seed"></div>
+      <div class="pg-energy" role="tablist" aria-label="Energy">
+        <button data-energy="keep" role="tab">Keep the energy</button>
+        <button data-energy="build" role="tab">Build it up</button>
+        <button data-energy="down" role="tab">Bring it down</button>
+      </div>
+      <p id="pg-match-status" class="pg-status" aria-live="polite"></p>
+      <ol id="pg-match-list" class="pg-list"></ol>
+      <p class="pg-small">Mixes well = BPM within about 6% and a matching key on the Camelot wheel (the same key, one step either way, or the A/B swap). Energy comes from the tempo and the key step only.</p>
+    </section>
+
+    <!-- Screen 3: the transition plan card -->
+    <section id="pg-plan" class="pg-screen" hidden>
+      <button class="link pg-back" data-back="matches">← Back to the song list</button>
+      <article class="pg-card">
+        <div class="pg-pair">
+          <div class="pg-deck d1"><small>DECK 1 · NOW</small><b id="pg-s1-title"></b><span id="pg-s1-info"></span></div>
+          <div class="pg-arrow">→</div>
+          <div class="pg-deck d2"><small>DECK 2 · NEXT</small><b id="pg-s2-title"></b><span id="pg-s2-info"></span></div>
+        </div>
+
+        <div class="pg-grid">
+          <section class="pg-box">
+            <h3>When to mix</h3>
+            <p id="pg-when" class="pg-big"></p>
+            <label class="pg-length">Song 1's length in rekordbox
+              <input id="pg-length" placeholder="3:45" inputmode="numeric" maxlength="5"></label>
+            <p class="pg-small">Assumes the song ends with a 32-bar outro (usual in house and dance). Check it on the waveform.</p>
+          </section>
+          <section class="pg-box">
+            <h3>How: <span id="pg-tech-name"></span></h3>
+            <p id="pg-tech-why"></p>
+          </section>
+        </div>
+
+        <section class="pg-box">
+          <h3>Do it in rekordbox</h3>
+          <ol id="pg-steps" class="pg-steps-list"></ol>
+        </section>
+
+        <section class="pg-box">
+          <h3>Watch real DJs</h3>
+          <div id="pg-clips" class="pg-clips"></div>
+          <div id="pg-yt-ask" class="pg-yt-ask">
+            <button id="pg-yt-btn">Show YouTube clips of a <span class="pg-tech-lower"></span></button>
+            <p class="pg-small">Clips play in YouTube's own player. By watching them you agree to the
+              <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>
+              and our <a href="privacy.html">privacy page</a> (which links to the
+              <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>).</p>
+          </div>
+          <p id="pg-yt-status" class="pg-status"></p>
+        </section>
+
+        <section class="pg-box">
+          <h3>Real sets with these songs</h3>
+          <p class="pg-small">1001Tracklists lists what real DJs played. Search it for either song:</p>
+          <div class="pg-row">
+            <!-- 1001Tracklists' search is a form, so these buttons send that form from your own browser (no scraping). -->
+            <form method="post" action="https://www.1001tracklists.com/search/result.php" target="_blank" id="pg-1001-1">
+              <input type="hidden" name="main_search"><input type="hidden" name="search_selection" value="2">
+              <button>Search 1001Tracklists: <span class="pg-1001-name"></span></button>
+            </form>
+            <form method="post" action="https://www.1001tracklists.com/search/result.php" target="_blank" id="pg-1001-2">
+              <input type="hidden" name="main_search"><input type="hidden" name="search_selection" value="2">
+              <button>Search 1001Tracklists: <span class="pg-1001-name"></span></button>
+            </form>
+          </div>
+          <p class="pg-small">Didn't work? <a id="pg-1001-google" target="_blank" rel="noopener">Search 1001Tracklists with Google</a> instead.</p>
+        </section>
+      </article>
+    </section>
+  </main>
+
+  <!-- GetSongBPM requires this link wherever its data is shown. -->
+  <footer class="site-footer">
+    <a href="https://getsongbpm.com">Song data from GetSongBPM.com</a> · BPM and keys are approximate: check them in rekordbox ·
+    <a href="privacy.html">Privacy and terms</a>
+  </footer>
+
+  <script type="module" src="js/playground/app.js"></script>
+</body>
+</html>

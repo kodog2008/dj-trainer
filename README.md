@@ -193,6 +193,26 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
    up (listen: the kicks should hit together), SYNC lights, and it stays together for at least 32 bars.
    Move deck 1's tempo slider: deck 2 follows. Move deck 2's own slider: SYNC turns off.
 
+## Playground check (Part A)
+
+Open the live site and press **🎧 Playground** (top right), or go to
+**https://dj-trainer-sigma.vercel.app/playground.html**. No controller needed.
+
+1. **What song are you playing?** Type a song (add the artist after a dash if the right one isn't listed,
+   e.g. *Feel So Close - Calvin Harris*) and pick it. BPM and key are approximate (from GetSongBPM).
+2. **Next song:** up to 5 songs that mix well, each with a one-line reason. Try **Keep the energy**,
+   **Build it up** and **Bring it down**. Songs you picked before come first when they fit ("One of your songs").
+   It takes a few seconds the first time (it checks about 20 of GetSongBPM's lists).
+3. **The plan:** type song 1's length from rekordbox to get the exact time to start; follow the numbered steps
+   in rekordbox. **Show YouTube clips** needs the YouTube key (below); without it you get a link to YouTube.
+   Try both **Search 1001Tracklists** buttons: do they open a search with results?
+4. Questions: are the suggested songs any use? Are the steps right for your rekordbox? Is the start time about right?
+
+**YouTube key (for the clips):** in Google Cloud (console.cloud.google.com) make a project, turn on
+"YouTube Data API v3", create an API key (restrict it to that API), then add it in Vercel as
+`YOUTUBE_API_KEY` and redeploy. To add your own favourite clips that start at the right moment, see
+`js/playground/clips.js`.
+
 ## Song lookup test (Playground step 1, hidden page)
 
 A hidden page (not linked from the app) for checking GetSongBPM before Playground is built:
@@ -246,6 +266,13 @@ It needs a GetSongBPM key first (until then it says "No GetSongBPM key yet"):
 | `tests/lesson1_test.py` | Tests the lesson engine with Lesson 1 and a pretend FLX4, making beginner mistakes (a beat early, a bar late, the wrong pad). |
 | `tests/lesson3_test.py` | Tests Lesson 3 (bass swap): the setup check and needles, a late start on deck 2, the swap on deck 2's bar 17, smooth and sudden fades. |
 | `tests/lesson_flow_test.py` | Tests the three parts every lesson has: the demo (captions, pause, half speed, replay, knobs put back after), step by step (rewinding, retrying a miss, skipping), Do it with me, arrows, the countdown and its click. |
+| `playground.html`, `css/playground.css` | The Playground page: search a song → songs that mix well → the transition plan card. |
+| `js/playground/match.js` | The Playground's rules: the Camelot key wheel, which songs mix well (BPM within 6%, matching key), energy, the one-line reasons, the technique, when to mix (the last 32 bars) and the rekordbox steps. |
+| `js/playground/app.js` | The Playground's three screens: asks GetSongBPM (through our server) for the song, then for songs at nearby BPMs and in matching keys, keeps the ones in both, and builds the plan card, YouTube clips and 1001Tracklists buttons. |
+| `js/playground/clips.js` | Hand-picked YouTube clips of real DJs, each starting at the transition (empty until you add some). |
+| `api/youtube.js` | Server function that holds the YouTube key and searches only for the three techniques, keeping each answer for a day (YouTube allows 100 searches a day). |
+| `privacy.html` | Privacy and terms (YouTube requires it): what stays on your computer, what the Playground sends, YouTube's and Google's terms. |
+| `tests/playground_test.py` | Tests the Playground: the key wheel and rules, all three screens with made-up GetSongBPM answers, YouTube's display rules, 1001Tracklists, the backlink, and the YouTube server function. |
 | `api/songbpm.js` | A server function on Vercel (not in the page): adds the secret GetSongBPM key and asks GetSongBPM for a song's BPM and key (or songs at a BPM, or in a key). The key never reaches the browser. |
 | `lab/songbpm.html`, `lab/songbpm.js` | The hidden song lookup test page, and its helpers: turning GetSongBPM's answer into a table and its "Open Key" into Camelot (1m = 8A). |
 | `tests/songbpm_test.py` | Tests the song lookup page with made-up answers, and the server function in Node with a pretend GetSongBPM: the key stays in a header, never in the page or an address; bad requests refused; errors not cached. |
@@ -346,4 +373,5 @@ python3 tests/lesson3_test.py
 python3 tests/lesson_flow_test.py
 python3 tests/lesson_stage_test.py
 python3 tests/songbpm_test.py
+python3 tests/playground_test.py
 ```

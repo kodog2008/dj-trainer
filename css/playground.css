@@ -1,0 +1,73 @@
+/* playground.css: the Playground page (uses style.css for colours, buttons and the header). */
+
+.pg { --d1: #36c5f0; --d2: #f05fa6; --violet: #8b7bff; }
+.pg h1 .home { color: inherit; text-decoration: none; }
+.pg-steps { display: flex; gap: 6px; }
+.pg-steps span { padding: 6px 12px; border-radius: 999px; color: var(--muted); border: 1px solid var(--panel-edge); font-size: 14px; }
+.pg-steps span.here { color: #fff; border-color: var(--violet); background: rgba(139, 123, 255, .18); font-weight: 600; }
+
+.pg-main { max-width: 960px; margin: 0 auto; padding: 24px 20px 8px; }
+.pg-screen[hidden] { display: none !important; }
+
+.pg-form { margin: 24px 0 8px; }
+.pg-ask { display: block; font-size: 30px; font-weight: 800; margin-bottom: 14px; }
+.pg-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.pg-row form { margin: 0; }
+#pg-q { flex: 1; min-width: 260px; font: inherit; font-size: 20px; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--panel-edge); background: var(--panel); color: var(--text); }
+#pg-q:focus { outline: none; border-color: var(--violet); }
+.pg-form .primary { font-size: 18px; padding: 12px 22px; }
+.pg-tip, .pg-small { color: var(--muted); font-size: 14px; margin: 8px 0; }
+.pg-status { color: #f0b45f; min-height: 1.4em; margin: 12px 0; }
+.pg-small a, .pg-status a, .site-footer a { color: #9ec9ff; }
+
+.pg-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.pg-song-btn { width: 100%; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 12px 16px; border-radius: 10px; }
+.pg-song-btn b { font-size: 17px; }
+.pg-song-btn .pg-artist { grid-column: 1; color: var(--muted); }
+.pg-song-btn .pg-num { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-weight: 700; color: var(--d1); white-space: nowrap; }
+.pg-song-btn .pg-reason { grid-column: 1 / -1; color: #c9f5de; font-size: 14px; }
+.pg-song-btn:hover:not(:disabled) { border-color: var(--violet); }
+.pg-artist { color: var(--muted); }
+
+.pg-back { margin: 8px 0 16px; }
+.pg-seed { display: grid; gap: 2px; padding: 14px 18px; border-radius: 12px; background: var(--panel); border-left: 4px solid var(--d1); margin-bottom: 16px; }
+.pg-seed small, .pg-deck small { color: var(--muted); letter-spacing: .1em; font-size: 12px; font-weight: 700; }
+.pg-seed b { font-size: 22px; }
+.pg-seed .pg-num { color: var(--d1); font-weight: 700; }
+
+.pg-energy { display: flex; gap: 8px; flex-wrap: wrap; }
+.pg-energy button { border-radius: 999px; }
+.pg-energy button.on { background: var(--violet); border-color: var(--violet); color: #fff; font-weight: 600; }
+
+.pg-card { display: grid; gap: 14px; }
+.pg-pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
+.pg-deck { display: grid; gap: 2px; padding: 14px 18px; border-radius: 12px; background: var(--panel); }
+.pg-deck.d1 { border-left: 4px solid var(--d1); }
+.pg-deck.d2 { border-left: 4px solid var(--d2); }
+.pg-deck b { font-size: 20px; }
+.pg-deck span { color: var(--muted); }
+.pg-arrow { font-size: 28px; color: var(--muted); }
+.pg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.pg-box { background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 12px; padding: 16px 20px; }
+.pg-box h3 { margin: 0 0 8px; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--violet); }
+.pg-box h3 span { color: var(--text); text-transform: none; letter-spacing: 0; font-size: 20px; }
+.pg-big { font-size: 19px; font-weight: 700; margin: 0 0 10px; }
+.pg-length { color: var(--muted); font-size: 14px; }
+.pg-length input, .pg-jump input { width: 70px; margin-left: 6px; font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--panel-edge); background: var(--bg); color: var(--text); }
+.pg-length input.bad { border-color: var(--danger); }
+.pg-steps-list { margin: 0; padding-left: 22px; display: grid; gap: 8px; font-size: 16px; }
+.pg-steps-list li::marker { color: var(--violet); font-weight: 700; }
+
+/* YouTube clips: at least 200×200 (YouTube's rule); 16:9 at 480 wide where there's room. Nothing on top. */
+.pg-clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.pg-clip { margin: 0; }
+.pg-clip iframe { width: 100%; min-width: 280px; aspect-ratio: 16 / 9; min-height: 200px; border: 0; border-radius: 8px; background: #000; display: block; }
+.pg-clip figcaption { font-size: 14px; margin-top: 6px; display: grid; gap: 4px; }
+.pg-clip figcaption a { color: var(--text); font-weight: 600; }
+.pg-jump { color: var(--muted); }
+.pg-yt-ask[hidden] { display: none; }
+
+@media (max-width: 760px) {
+  .pg-grid, .pg-pair { grid-template-columns: 1fr; }
+  .pg-arrow { display: none; }
+}

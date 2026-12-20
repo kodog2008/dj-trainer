@@ -102,6 +102,9 @@ function run(query) {
   process.env.GETSONGBPM_API_KEY = 'SECRET123';
   out.search = await run({ mode: 'search', q: 'delilah' });
   out.short = await run({ mode: 'search', q: 'a' });
+  out.both = await run({ mode: 'search', q: 'Feel So Close', artist: 'Calvin Harris' });
+  out.song = await run({ mode: 'song', id: 'Q16WQ9' });
+  out.badId = await run({ mode: 'song', id: '../x' });
   out.tempo = await run({ mode: 'tempo', bpm: '124' });
   out.badBpm = await run({ mode: 'tempo', bpm: '999' });
   out.key = await run({ mode: 'key', key_of: '9', key_mode: '0' });
@@ -125,6 +128,8 @@ check("SECRET123" not in json.dumps({k: v for k, v in out.items() if k != "calls
 check(out.get("short", {}).get("code") == 400 and out.get("badBpm", {}).get("code") == 400 and out.get("other", {}).get("code") == 400, "server: refuses 1-letter searches, silly BPMs and unknown modes")
 check(any(c["url"] == "https://api.getsong.co/tempo/?bpm=124" for c in calls) and any(c["url"] == "https://api.getsong.co/key/?key_of=9&mode=0" for c in calls), "server: tempo and key modes ask /tempo/ and /key/")
 check(out.get("search", {}).get("headers", {}).get("Cache-Control") == "s-maxage=86400", "server: answers are cached for a day (fewer requests)")
+check(any(c["url"] == "https://api.getsong.co/search/?type=both&lookup=song%3AFeel+So+Close+artist%3ACalvin+Harris" for c in calls), "server: song + artist uses GetSongBPM's 'both' search")
+check(any(c["url"] == "https://api.getsong.co/song/?id=Q16WQ9" for c in calls) and out.get("badId", {}).get("code") == 400, "server: one song by id; odd ids refused")
 check(out.get("bad", {}).get("code") == 401 and "Cache-Control" not in out["bad"].get("headers", {}), "server: GetSongBPM's errors are passed on but never cached")
 check("GETSONGBPM" not in (ROOT / "lab" / "songbpm.html").read_text() + (ROOT / "lab" / "songbpm.js").read_text(), "the page's own code holds no key")
 

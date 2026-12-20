@@ -32,8 +32,15 @@ module.exports = async (req, res) => {
     const text = String(q.q || '').trim().slice(0, 100); // keep requests small and sensible
     if (text.length < 2) return res.status(400).json({ error: 'Type at least 2 letters.' });
     path = '/search/';
-    params.set('type', 'song');
-    params.set('lookup', text);
+    const artist = String(q.artist || '').trim().slice(0, 100);
+    if (artist) {
+      // Song AND artist ("Feel So Close" by "Calvin Harris"): GetSongBPM's "both" search.
+      params.set('type', 'both');
+      params.set('lookup', `song:${text} artist:${artist}`);
+    } else {
+      params.set('type', 'song');
+      params.set('lookup', text);
+    }
   } else if (mode === 'tempo') {
     const bpm = Number(q.bpm);
     if (!(bpm >= 40 && bpm <= 220)) return res.status(400).json({ error: 'BPM must be between 40 and 220.' });
