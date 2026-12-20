@@ -8,39 +8,45 @@
   <link rel="stylesheet" href="css/playground.css">
 </head>
 <body class="pg">
-  <header>
-    <div>
-      <h1><a href="./" class="home">DJ Trainer</a> · Playground</h1>
-      <p class="sub">Pick a song, find one that mixes well with it, and get a plan for the transition in rekordbox</p>
+  <div class="pg-top">
+    <div class="pg-brand">
+      <a href="./" class="pg-home">DJ Trainer</a>
+      <h1>Playground</h1>
     </div>
     <nav class="pg-steps" aria-label="Playground steps">
-      <span data-step="1">1. Your song</span><span data-step="2">2. Next song</span><span data-step="3">3. The plan</span>
+      <span data-step="1"><i>1</i> Your song</span><span data-step="2"><i>2</i> Next song</span><span data-step="3"><i>3</i> The plan</span>
     </nav>
-  </header>
+  </div>
 
   <main class="pg-main">
     <!-- Screen 1: search -->
-    <section id="pg-search" class="pg-screen">
-      <form id="pg-form" class="pg-form">
+    <section id="pg-search" class="pg-screen pg-screen-search">
+      <form id="pg-form" class="pg-form" autocomplete="off">
         <label for="pg-q" class="pg-ask">What song are you playing?</label>
-        <div class="pg-row">
-          <input id="pg-q" placeholder="e.g. Feel So Close" autocomplete="off" maxlength="120">
-          <button class="primary">Search</button>
+        <div class="pg-searchbox">
+          <span class="pg-search-icon" aria-hidden="true">⌕</span>
+          <input id="pg-q" placeholder="Type a song or artist…" maxlength="120" role="combobox"
+            aria-expanded="false" aria-controls="pg-suggest" aria-autocomplete="list">
+          <button class="primary pg-go">Search</button>
         </div>
-        <p class="pg-tip">Not the right song? Add the artist after a dash: <i>Feel So Close - Calvin Harris</i></p>
       </form>
-      <p id="pg-search-status" class="pg-status" aria-live="polite"></p>
-      <ol id="pg-results" class="pg-list"></ol>
+      <div id="pg-suggest" class="pg-suggest" role="listbox" hidden>
+        <div class="pg-group" id="pg-local-group" hidden><h4>Songs we know</h4><ol id="pg-local" class="pg-list"></ol></div>
+        <div class="pg-group" id="pg-remote-group" hidden><h4>From GetSongBPM</h4><ol id="pg-results" class="pg-list"></ol></div>
+        <p id="pg-search-status" class="pg-status" aria-live="polite"></p>
+      </div>
+      <p class="pg-tip">Suggestions appear as you type, typos and all. Press <kbd>Enter</kbd> to search GetSongBPM too
+        (add the artist after a dash: <i>Feel So Close - Calvin Harris</i>).</p>
 
       <!-- My songs: paste your own songs; they're suggested first whenever they fit. -->
       <details id="pg-mine" class="pg-mine">
-        <summary>My songs <span id="pg-mine-count"></span></summary>
+        <summary>My songs <span id="pg-mine-count" class="pg-count"></span></summary>
         <p class="pg-small">Paste song names, one per line, like <i>Calvin Harris - Feel So Close</i>
           (or a rekordbox playlist exported as text). They're looked up on GetSongBPM and suggested first whenever
           they mix well. GetSongBPM doesn't know many newer tech house tracks: for those, add the BPM and key from
           rekordbox at the end, like <i>Prospa - Prayer 125 8A</i> (then rekordbox's numbers are used).
           Saved in this browser only. Click a song to mix from it.</p>
-        <textarea id="pg-mine-text" rows="6" placeholder="Calvin Harris - Feel So Close&#10;Black Eyed Peas - I Gotta Feeling&#10;Pitbull - Hotel Room Service"></textarea>
+        <textarea id="pg-mine-text" rows="5" placeholder="Calvin Harris - Feel So Close&#10;Black Eyed Peas - I Gotta Feeling&#10;Pitbull - Hotel Room Service"></textarea>
         <div class="pg-row"><button id="pg-mine-add" class="primary">Add my songs</button>
           <button id="pg-mine-clear" class="link" hidden>Remove all</button></div>
         <p id="pg-mine-status" class="pg-status" aria-live="polite"></p>
@@ -51,80 +57,97 @@
     </section>
 
     <!-- Screen 2: songs that mix well -->
-    <section id="pg-matches" class="pg-screen" hidden>
-      <button class="link pg-back" data-back="search">← Pick a different song</button>
-      <div id="pg-seed" class="pg-seed"></div>
-      <div class="pg-energy" role="tablist" aria-label="Energy">
-        <button data-energy="keep" role="tab">Keep the energy</button>
-        <button data-energy="build" role="tab">Build it up</button>
-        <button data-energy="down" role="tab">Bring it down</button>
+    <section id="pg-matches" class="pg-screen pg-screen-matches" hidden>
+      <aside class="pg-side">
+        <button class="link pg-back" data-back="search">← Pick a different song</button>
+        <div id="pg-seed" class="pg-seed"></div>
+        <figure class="pg-wheel-box">
+          <svg id="pg-wheel" class="pg-wheel" role="img" aria-label="Camelot key wheel"></svg>
+          <figcaption id="pg-wheel-note" class="pg-small"></figcaption>
+        </figure>
+      </aside>
+      <div class="pg-results-col">
+        <div class="pg-toolbar">
+          <div class="pg-energy" role="tablist" aria-label="Energy">
+            <button data-energy="keep" role="tab">Keep the energy</button>
+            <button data-energy="build" role="tab">Build it up</button>
+            <button data-energy="down" role="tab">Bring it down</button>
+          </div>
+          <button id="pg-filters-btn" class="pg-filters-btn" aria-expanded="false" aria-controls="pg-filters">Filters <span id="pg-filter-count"></span></button>
+        </div>
+        <div id="pg-filters" class="pg-filters" hidden>
+          <label>Genre <select id="pg-f-genre"><option value="">Any genre</option></select></label>
+          <label>Artist <input id="pg-f-artist" list="pg-artists" placeholder="Any artist"><datalist id="pg-artists"></datalist></label>
+          <label>Tempo <span class="pg-range"><input id="pg-f-min" type="number" min="60" max="200"> to <input id="pg-f-max" type="number" min="60" max="200"> BPM</span></label>
+          <fieldset><legend>Key</legend>
+            <label><input type="radio" name="pg-f-key" value="close" checked> Close keys too</label>
+            <label><input type="radio" name="pg-f-key" value="exact"> Same key only</label>
+          </fieldset>
+          <button id="pg-f-reset" class="link">Reset</button>
+        </div>
+        <p id="pg-match-status" class="pg-status" aria-live="polite"></p>
+        <ol id="pg-match-list" class="pg-list pg-cards"></ol>
       </div>
-      <p id="pg-match-status" class="pg-status" aria-live="polite"></p>
-      <ol id="pg-match-list" class="pg-list"></ol>
-      <p class="pg-small">Suggestions come from My songs first, then a built-in list of well-known dance songs.
-        Mixes well = BPM within about 6% and a matching key on the Camelot wheel (the same key, one step either way,
-        or the A/B swap). Energy comes from the tempo and the key step only.</p>
     </section>
 
     <!-- Screen 3: the transition plan card -->
     <section id="pg-plan" class="pg-screen" hidden>
       <button class="link pg-back" data-back="matches">← Back to the song list</button>
-      <article class="pg-card">
-        <div class="pg-pair">
-          <div class="pg-deck d1"><small>DECK 1 · NOW</small><b id="pg-s1-title"></b><span id="pg-s1-info"></span></div>
-          <div class="pg-arrow">→</div>
-          <div class="pg-deck d2"><small>DECK 2 · NEXT</small><b id="pg-s2-title"></b><span id="pg-s2-info"></span></div>
-        </div>
-
-        <div class="pg-grid">
+      <div class="pg-pair">
+        <div id="pg-deck1" class="pg-deck d1"></div>
+        <div class="pg-arrow" aria-hidden="true">→</div>
+        <div id="pg-deck2" class="pg-deck d2"></div>
+      </div>
+      <div class="pg-plan-grid">
+        <div class="pg-plan-main">
+          <div class="pg-two">
+            <section class="pg-box">
+              <h3>When to mix</h3>
+              <p id="pg-when" class="pg-big"></p>
+              <label class="pg-length">Song 1's length in rekordbox
+                <input id="pg-length" placeholder="3:45" inputmode="numeric" maxlength="5"></label>
+            </section>
+            <section class="pg-box">
+              <h3>How: <span id="pg-tech-name"></span></h3>
+              <p id="pg-tech-why"></p>
+            </section>
+          </div>
           <section class="pg-box">
-            <h3>When to mix</h3>
-            <p id="pg-when" class="pg-big"></p>
-            <label class="pg-length">Song 1's length in rekordbox
-              <input id="pg-length" placeholder="3:45" inputmode="numeric" maxlength="5"></label>
-            <p class="pg-small">Assumes the song ends with a 32-bar outro (usual in house and dance). Check it on the waveform.</p>
+            <h3>Do it in rekordbox</h3>
+            <ol id="pg-steps" class="pg-steps-list"></ol>
+            <p class="pg-small">Assumes song 1 ends with a 32-bar outro (usual in house and dance). Check it on the waveform.</p>
+          </section>
+        </div>
+        <div class="pg-plan-side">
+          <section class="pg-box">
+            <h3>Watch real DJs</h3>
+            <div id="pg-clips" class="pg-clips"></div>
+            <div id="pg-yt-ask" class="pg-yt-ask">
+              <button id="pg-yt-btn">▶ Show YouTube clips of a <span class="pg-tech-lower"></span></button>
+              <p class="pg-small">Clips play in YouTube's own player. By watching them you agree to the
+                <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>
+                and our <a href="privacy.html">privacy page</a> (which links to the
+                <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>).</p>
+            </div>
+            <p id="pg-yt-status" class="pg-status"></p>
           </section>
           <section class="pg-box">
-            <h3>How: <span id="pg-tech-name"></span></h3>
-            <p id="pg-tech-why"></p>
+            <h3>Real sets with these songs</h3>
+            <div class="pg-row">
+              <!-- 1001Tracklists' search is a form, so these buttons send that form from your own browser (no scraping). -->
+              <form method="post" action="https://www.1001tracklists.com/search/result.php" target="_blank" id="pg-1001-1">
+                <input type="hidden" name="main_search"><input type="hidden" name="search_selection" value="2">
+                <button>1001Tracklists: <span class="pg-1001-name"></span></button>
+              </form>
+              <form method="post" action="https://www.1001tracklists.com/search/result.php" target="_blank" id="pg-1001-2">
+                <input type="hidden" name="main_search"><input type="hidden" name="search_selection" value="2">
+                <button>1001Tracklists: <span class="pg-1001-name"></span></button>
+              </form>
+            </div>
+            <p class="pg-small">Didn't work? <a id="pg-1001-google" target="_blank" rel="noopener">Search 1001Tracklists with Google</a>.</p>
           </section>
         </div>
-
-        <section class="pg-box">
-          <h3>Do it in rekordbox</h3>
-          <ol id="pg-steps" class="pg-steps-list"></ol>
-        </section>
-
-        <section class="pg-box">
-          <h3>Watch real DJs</h3>
-          <div id="pg-clips" class="pg-clips"></div>
-          <div id="pg-yt-ask" class="pg-yt-ask">
-            <button id="pg-yt-btn">Show YouTube clips of a <span class="pg-tech-lower"></span></button>
-            <p class="pg-small">Clips play in YouTube's own player. By watching them you agree to the
-              <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>
-              and our <a href="privacy.html">privacy page</a> (which links to the
-              <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>).</p>
-          </div>
-          <p id="pg-yt-status" class="pg-status"></p>
-        </section>
-
-        <section class="pg-box">
-          <h3>Real sets with these songs</h3>
-          <p class="pg-small">1001Tracklists lists what real DJs played. Search it for either song:</p>
-          <div class="pg-row">
-            <!-- 1001Tracklists' search is a form, so these buttons send that form from your own browser (no scraping). -->
-            <form method="post" action="https://www.1001tracklists.com/search/result.php" target="_blank" id="pg-1001-1">
-              <input type="hidden" name="main_search"><input type="hidden" name="search_selection" value="2">
-              <button>Search 1001Tracklists: <span class="pg-1001-name"></span></button>
-            </form>
-            <form method="post" action="https://www.1001tracklists.com/search/result.php" target="_blank" id="pg-1001-2">
-              <input type="hidden" name="main_search"><input type="hidden" name="search_selection" value="2">
-              <button>Search 1001Tracklists: <span class="pg-1001-name"></span></button>
-            </form>
-          </div>
-          <p class="pg-small">Didn't work? <a id="pg-1001-google" target="_blank" rel="noopener">Search 1001Tracklists with Google</a> instead.</p>
-        </section>
-      </article>
+      </div>
     </section>
   </main>
 

@@ -198,11 +198,16 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
 Open the live site and press **🎧 Playground** (top right), or go to
 **https://dj-trainer-sigma.vercel.app/playground.html**. No controller needed.
 
-1. **What song are you playing?** Type a song (add the artist after a dash if the right one isn't listed,
-   e.g. *Feel So Close - Calvin Harris*) and pick it. BPM and key are approximate (from GetSongBPM).
+1. **What song are you playing?** Start typing: songs appear instantly, typos are fine (try *feel so cloes*).
+   Press **Enter** to also search GetSongBPM (add the artist after a dash if the right one isn't listed,
+   e.g. *Feel So Close - Calvin Harris*). Pick a song with a click, or the arrow keys and Enter.
+   BPM and key are approximate (from GetSongBPM).
 2. **Next song:** up to 5 songs that mix well, each with a one-line reason. Try **Keep the energy**,
    **Build it up** and **Bring it down**. They come from **My songs** first ("One of your songs"), then a
-   built-in list of about 300 well-known dance songs.
+   built-in list of about 300 well-known dance songs. The **Camelot wheel** on the left shows your song's key
+   and lights the keys that mix with it; point at a song to see its key on the wheel. **Filters** (top right):
+   genre, artist, tempo range, and "same key only".
+   - The covers are made from the artist's name (GetSongBPM has no album art).
    - **My songs** (bottom of the first screen): paste your songs, one per line (*Calvin Harris - Feel So Close*),
      and press **Add my songs**. For songs GetSongBPM doesn't know (most newer tech house), add rekordbox's BPM
      and key at the end: *Prospa - Prayer 125 8A*.
@@ -273,8 +278,10 @@ It needs a GetSongBPM key first (until then it says "No GetSongBPM key yet"):
 | `js/playground/match.js` | The Playground's rules: the Camelot key wheel, which songs mix well (BPM within 6%, matching key), energy, the one-line reasons, the technique, when to mix (the last 32 bars) and the rekordbox steps. |
 | `js/playground/app.js` | The Playground's three screens: asks GetSongBPM (through our server) for the song, then for songs at nearby BPMs and in matching keys, keeps the ones in both, and builds the plan card, YouTube clips and 1001Tracklists buttons. |
 | `js/playground/catalog.js` | The built-in song list: about 300 well-known dance songs with BPM and key from GetSongBPM (made by `tools/build_catalog.mjs`; don't edit by hand). |
+| `js/playground/fuzzy.js` | The search-as-you-type: finds songs from the built-in list and My songs on every key press, allowing typos (it counts the letters that are wrong, missing or swapped). No internet needed. |
+| `js/playground/wheel.js` | Draws the Camelot wheel (24 keys, your key in the middle, the keys that mix lit up) and gives each key its colour. |
 | `js/playground/lookup.js` | Turns a song name into one GetSongBPM song: reads "Artist - Title" lines (or a rekordbox paste), picks the original version, fixes half/double BPMs, and uses a BPM and key you typed instead of looking it up. |
-| `tools/songlist.txt`, `tools/build_catalog.mjs` | The built-in list's song names, and the script that looks them up and writes catalog.js. Add songs to the list, then run `node tools/build_catalog.mjs` (a few minutes). Kept off the website. |
+| `tools/songlist.txt`, `tools/build_catalog.mjs` | The built-in list's song names and genres ("Artist - Title | Genre"), and the script that looks them up and writes catalog.js. Add songs to the list, then run `node tools/build_catalog.mjs` (a few minutes). Kept off the website. |
 | `js/playground/clips.js` | Hand-picked YouTube clips of real DJs, each starting at the transition (empty until you add some). |
 | `api/youtube.js` | Server function that holds the YouTube key and searches only for the three techniques, keeping each answer for a day (YouTube allows 100 searches a day). |
 | `privacy.html` | Privacy and terms (YouTube requires it): what stays on your computer, what the Playground sends, YouTube's and Google's terms. |

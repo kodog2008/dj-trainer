@@ -1,518 +1,518 @@
 # The Playground's built-in song list: well-known house, dance and dance-pop songs, one per line as
-# "Artist - Title" (artist and title only). tools/build_catalog.mjs looks each one up on GetSongBPM and
+# "Artist - Title | Genre". tools/build_catalog.mjs looks each one up on GetSongBPM and
 # writes js/playground/catalog.js. Lines starting with # are ignored. Add songs, then run the script again.
 
 # Calvin Harris
-Calvin Harris - Feel So Close
-Calvin Harris - I'm Not Alone
-Calvin Harris - Summer
-Calvin Harris - This Is What You Came For
-Calvin Harris - Blame
-Calvin Harris - Outside
-Calvin Harris - How Deep Is Your Love
-Calvin Harris - One Kiss
-Calvin Harris - Slide
-Calvin Harris - Feels
-Calvin Harris - Promises
-Calvin Harris - Miracle
-Calvin Harris - Sweet Nothing
-Calvin Harris - Bounce
-Calvin Harris - Let's Go
-Calvin Harris - Thinking About You
-Calvin Harris - Acceptable in the 80s
-Calvin Harris - Ready for the Weekend
-Calvin Harris - Flashback
-Calvin Harris - Under Control
-Calvin Harris - Giant
-Rihanna - We Found Love
+Calvin Harris - Feel So Close | EDM
+Calvin Harris - I'm Not Alone | EDM
+Calvin Harris - Summer | EDM
+Calvin Harris - This Is What You Came For | EDM
+Calvin Harris - Blame | EDM
+Calvin Harris - Outside | EDM
+Calvin Harris - How Deep Is Your Love | House
+Calvin Harris - One Kiss | EDM
+Calvin Harris - Slide | EDM
+Calvin Harris - Feels | EDM
+Calvin Harris - Promises | EDM
+Calvin Harris - Miracle | EDM
+Calvin Harris - Sweet Nothing | EDM
+Calvin Harris - Bounce | EDM
+Calvin Harris - Let's Go | EDM
+Calvin Harris - Thinking About You | EDM
+Calvin Harris - Acceptable in the 80s | EDM
+Calvin Harris - Ready for the Weekend | EDM
+Calvin Harris - Flashback | EDM
+Calvin Harris - Under Control | EDM
+Calvin Harris - Giant | EDM
+Rihanna - We Found Love | Dance-pop
 # Black Eyed Peas
-Black Eyed Peas - I Gotta Feeling
-Black Eyed Peas - Boom Boom Pow
-Black Eyed Peas - Pump It
-Black Eyed Peas - Meet Me Halfway
-Black Eyed Peas - Imma Be
-Black Eyed Peas - The Time (Dirty Bit)
-Black Eyed Peas - Just Can't Get Enough
-Black Eyed Peas - Don't Stop the Party
-Black Eyed Peas - Ritmo
+Black Eyed Peas - I Gotta Feeling | Dance-pop
+Black Eyed Peas - Boom Boom Pow | Dance-pop
+Black Eyed Peas - Pump It | Dance-pop
+Black Eyed Peas - Meet Me Halfway | Dance-pop
+Black Eyed Peas - Imma Be | Dance-pop
+Black Eyed Peas - The Time (Dirty Bit) | Dance-pop
+Black Eyed Peas - Just Can't Get Enough | Dance-pop
+Black Eyed Peas - Don't Stop the Party | Dance-pop
+Black Eyed Peas - Ritmo | Dance-pop
 # Pitbull
-Pitbull - Hotel Room Service
-Pitbull - Give Me Everything
-Pitbull - Timber
-Pitbull - Time of Our Lives
-Pitbull - Feel This Moment
-Pitbull - International Love
-Pitbull - I Know You Want Me (Calle Ocho)
-Pitbull - Fireball
-Pitbull - Hey Baby (Drop It to the Floor)
-Pitbull - Rain Over Me
-Pitbull - Don't Stop the Party
+Pitbull - Hotel Room Service | Dance-pop
+Pitbull - Give Me Everything | Dance-pop
+Pitbull - Timber | Dance-pop
+Pitbull - Time of Our Lives | Dance-pop
+Pitbull - Feel This Moment | Dance-pop
+Pitbull - International Love | Dance-pop
+Pitbull - I Know You Want Me (Calle Ocho) | Dance-pop
+Pitbull - Fireball | Dance-pop
+Pitbull - Hey Baby (Drop It to the Floor) | Dance-pop
+Pitbull - Rain Over Me | Dance-pop
+Pitbull - Don't Stop the Party | Dance-pop
 # Tech house and house now
-Prospa - Prayer
-Prospa - Ecstasy (Over & Over)
-Prospa - Want Need Love
-Cloonee - Sun Goes Down
-Cloonee - Get Some Love
-Fisher - Losing It
-Fisher - You Little Beauty
-Fisher - Stop It
-Fisher - Freaks
-Fisher - Take It Off
-Fisher - Yeah The Girls
-Fisher - Atmosphere
-Fisher - Ya Kidding
-Marlon Hoffstadt - It's That Time
-Chris Lake - Turn Off the Lights
-Chris Lake - Operator (Ring Ring)
-Dom Dolla - Take It
-Dom Dolla - San Frandisco
-Dom Dolla - Rhyme Dust
-Dom Dolla - Saving Up
-Dom Dolla - Miracle Maker
-Dom Dolla - Girl$
-Dom Dolla - Eat Your Man
-John Summit - Where You Are
-John Summit - La Danza
-John Summit - Deep End
-John Summit - Shiver
-Mau P - Drugs from Amsterdam
-Mau P - Gimme That Bounce
-Mau P - Metro
-MK - 17
-MK - Piece of Me
-Acraze - Do It To It
-James Hype - Ferrari
-Sonny Fodera - Asking
-Riton - Friday
-Riton - Rinse & Repeat
-Nightcrawlers - Push the Feeling On (MK Dub Revisited Edit)
-LF System - Afraid to Feel
-Eliza Rose - B.O.T.A. (Baddest Of Them All)
-Peggy Gou - (It Goes Like) Nanana
-Peggy Gou - Starry Night
-Black Coffee - Drive
-Purple Disco Machine - Hypnotized
-Purple Disco Machine - In the Dark
-Purple Disco Machine - Dopamine
-Meduza - Piece of Your Heart
-Meduza - Lose Control
-Meduza - Paradise
-Meduza - Tell It to My Heart
-Gorgon City - Ready for Your Love
-Duke Dumont - Ocean Drive
-Duke Dumont - Need U (100%)
-Duke Dumont - I Got U
-Route 94 - My Love
-Disclosure - Latch
-Disclosure - White Noise
-Disclosure - You & Me
-Disclosure - F for You
-Disclosure - Omen
-Disclosure - Tondo
-Jax Jones - You Don't Know Me
-Jax Jones - Instruction
-Jax Jones - Breathe
-Jax Jones - Where Did You Go?
-Joel Corry - Sorry
-Joel Corry - Head & Heart
-Joel Corry - Bed
-Joel Corry - Lonely
-Oliver Heldens - Gecko (Overdrive)
-Oliver Heldens - Koala
-Kungs - Never Going Home
-Kungs - This Girl
-Topic - Breaking Me
-Regard - Ride It
-SAINt JHN - Roses
-Lost Frequencies - Are You with Me
-Lost Frequencies - Reality
-Lost Frequencies - Where Are You Now
-Becky Hill - Remember
-Becky Hill - Crazy What Love Can Do
-Becky Hill - My Heart Goes (La Di Da)
-Jungle - Back on 74
-Kiesza - Hideaway
-Duck Sauce - Barbra Streisand
-David Zowie - House Every Weekend
-Bakermat - One Day (Vandaag)
-Cassö - Prada
+Prospa - Prayer | Tech house
+Prospa - Ecstasy (Over & Over) | Tech house
+Prospa - Want Need Love | Tech house
+Cloonee - Sun Goes Down | Tech house
+Cloonee - Get Some Love | Tech house
+Fisher - Losing It | Tech house
+Fisher - You Little Beauty | Tech house
+Fisher - Stop It | Tech house
+Fisher - Freaks | Tech house
+Fisher - Take It Off | Tech house
+Fisher - Yeah The Girls | Tech house
+Fisher - Atmosphere | Tech house
+Fisher - Ya Kidding | Tech house
+Marlon Hoffstadt - It's That Time | Tech house
+Chris Lake - Turn Off the Lights | Tech house
+Chris Lake - Operator (Ring Ring) | Tech house
+Dom Dolla - Take It | Tech house
+Dom Dolla - San Frandisco | Tech house
+Dom Dolla - Rhyme Dust | Tech house
+Dom Dolla - Saving Up | Tech house
+Dom Dolla - Miracle Maker | Tech house
+Dom Dolla - Girl$ | Tech house
+Dom Dolla - Eat Your Man | Tech house
+John Summit - Where You Are | Tech house
+John Summit - La Danza | Tech house
+John Summit - Deep End | Tech house
+John Summit - Shiver | Tech house
+Mau P - Drugs from Amsterdam | Tech house
+Mau P - Gimme That Bounce | Tech house
+Mau P - Metro | Tech house
+MK - 17 | House
+MK - Piece of Me | House
+Acraze - Do It To It | Tech house
+James Hype - Ferrari | Tech house
+Sonny Fodera - Asking | House
+Riton - Friday | House
+Riton - Rinse & Repeat | House
+Nightcrawlers - Push the Feeling On (MK Dub Revisited Edit) | House
+LF System - Afraid to Feel | House
+Eliza Rose - B.O.T.A. (Baddest Of Them All) | House
+Peggy Gou - (It Goes Like) Nanana | House
+Peggy Gou - Starry Night | House
+Black Coffee - Drive | House
+Purple Disco Machine - Hypnotized | House
+Purple Disco Machine - In the Dark | House
+Purple Disco Machine - Dopamine | House
+Meduza - Piece of Your Heart | House
+Meduza - Lose Control | House
+Meduza - Paradise | House
+Meduza - Tell It to My Heart | House
+Gorgon City - Ready for Your Love | House
+Duke Dumont - Ocean Drive | House
+Duke Dumont - Need U (100%) | House
+Duke Dumont - I Got U | House
+Route 94 - My Love | House
+Disclosure - Latch | House
+Disclosure - White Noise | House
+Disclosure - You & Me | House
+Disclosure - F for You | House
+Disclosure - Omen | House
+Disclosure - Tondo | House
+Jax Jones - You Don't Know Me | House
+Jax Jones - Instruction | House
+Jax Jones - Breathe | House
+Jax Jones - Where Did You Go? | House
+Joel Corry - Sorry | House
+Joel Corry - Head & Heart | House
+Joel Corry - Bed | House
+Joel Corry - Lonely | House
+Oliver Heldens - Gecko (Overdrive) | House
+Oliver Heldens - Koala | House
+Kungs - Never Going Home | EDM
+Kungs - This Girl | EDM
+Topic - Breaking Me | House
+Regard - Ride It | House
+SAINt JHN - Roses | House
+Lost Frequencies - Are You with Me | EDM
+Lost Frequencies - Reality | EDM
+Lost Frequencies - Where Are You Now | EDM
+Becky Hill - Remember | House
+Becky Hill - Crazy What Love Can Do | House
+Becky Hill - My Heart Goes (La Di Da) | House
+Jungle - Back on 74 | House
+Kiesza - Hideaway | House
+Duck Sauce - Barbra Streisand | House
+David Zowie - House Every Weekend | House
+Bakermat - One Day (Vandaag) | House
+Cassö - Prada | UK dance
 # Fred again.. and friends
-Fred again.. - Delilah (pull me out of this)
-Fred again.. - Marea (we've lost dancing)
-Fred again.. - Turn On The Lights again..
-Fred again.. - Rumble
-Fred again.. - leavemealone
-Fred again.. - Jungle
-Fred again.. - adore u
-Fred again.. - Danielle (smile on my face)
-Fred again.. - Kyle (i found you)
+Fred again.. - Delilah (pull me out of this) | House
+Fred again.. - Marea (we've lost dancing) | House
+Fred again.. - Turn On The Lights again.. | House
+Fred again.. - Rumble | House
+Fred again.. - leavemealone | House
+Fred again.. - Jungle | House
+Fred again.. - adore u | House
+Fred again.. - Danielle (smile on my face) | House
+Fred again.. - Kyle (i found you) | House
 # Daft Punk and French touch
-Daft Punk - One More Time
-Daft Punk - Around the World
-Daft Punk - Harder, Better, Faster, Stronger
-Daft Punk - Get Lucky
-Daft Punk - Digital Love
-Daft Punk - Da Funk
-Daft Punk - Lose Yourself to Dance
-Daft Punk - Robot Rock
-Daft Punk - Instant Crush
-Stardust - Music Sounds Better with You
-Modjo - Lady (Hear Me Tonight)
-Martin Solveig - Hello
-Martin Solveig - Intoxicated
-Bob Sinclar - World, Hold On
-Bob Sinclar - Love Generation
+Daft Punk - One More Time | French house
+Daft Punk - Around the World | French house
+Daft Punk - Harder, Better, Faster, Stronger | French house
+Daft Punk - Get Lucky | French house
+Daft Punk - Digital Love | French house
+Daft Punk - Da Funk | French house
+Daft Punk - Lose Yourself to Dance | French house
+Daft Punk - Robot Rock | French house
+Daft Punk - Instant Crush | French house
+Stardust - Music Sounds Better with You | French house
+Modjo - Lady (Hear Me Tonight) | French house
+Martin Solveig - Hello | French house
+Martin Solveig - Intoxicated | French house
+Bob Sinclar - World, Hold On | French house
+Bob Sinclar - Love Generation | French house
 # Nicki Minaj and dance-pop
-Nicki Minaj - Super Bass
-Nicki Minaj - Starships
-Nicki Minaj - Pound the Alarm
-Nicki Minaj - Super Freaky Girl
-Jessie J - Bang Bang
-David Guetta - Turn Me On
-David Guetta - Where Them Girls At
-David Guetta - Hey Mama
-David Guetta - Titanium
-David Guetta - Without You
-David Guetta - Memories
-David Guetta - Sexy Bitch
-David Guetta - Play Hard
-David Guetta - Lovers on the Sun
-David Guetta - I'm Good (Blue)
-David Guetta - Baby Don't Hurt Me
-David Guetta - Gettin' Over You
-David Guetta - When Love Takes Over
-David Guetta - Love Is Gone
-David Guetta - Dangerous
-David Guetta - 2U
-David Guetta - Flames
-RuPaul - Free Your Mind
-Lady Gaga - Just Dance
-Lady Gaga - Poker Face
-Lady Gaga - Bad Romance
-Lady Gaga - Rain on Me
-Lady Gaga - Telephone
-Lady Gaga - LoveGame
-Rihanna - Only Girl (In the World)
-Rihanna - Don't Stop the Music
-Rihanna - Where Have You Been
-Kesha - TiK ToK
-Kesha - Blow
-Kesha - Die Young
-Kesha - Your Love Is My Drug
-Kesha - We R Who We R
-LMFAO - Party Rock Anthem
-LMFAO - Sexy and I Know It
-Usher - DJ Got Us Fallin' in Love
-Usher - OMG
-Usher - Scream
-Flo Rida - Club Can't Handle Me
-Flo Rida - Good Feeling
-Flo Rida - Whistle
-Flo Rida - Wild Ones
-Flo Rida - Low
-Flo Rida - Right Round
-Taio Cruz - Dynamite
-Enrique Iglesias - I Like It
-Enrique Iglesias - Tonight (I'm Lovin' You)
-Jennifer Lopez - On the Floor
-Jennifer Lopez - Dance Again
-Britney Spears - Till the World Ends
-Britney Spears - Hold It Against Me
-Britney Spears - Womanizer
-will.i.am - Scream & Shout
-will.i.am - This Is Love
-Jason Derulo - Want to Want Me
-Chris Brown - Yeah 3x
-Chris Brown - Forever
-Dua Lipa - Don't Start Now
-Dua Lipa - Levitating
-Dua Lipa - Physical
-Dua Lipa - Dance the Night
-Dua Lipa - Houdini
-Dua Lipa - Hallucinate
-Dua Lipa - Training Season
-Dua Lipa - New Rules
-Dua Lipa - Electricity
-Kylie Minogue - Can't Get You Out of My Head
-Kylie Minogue - Padam Padam
-Kylie Minogue - Love at First Sight
-Madonna - Hung Up
-Madonna - Music
-Madonna - Vogue
-Beyoncé - Break My Soul
-Beyoncé - Cuff It
-Drake - Massive
-Doja Cat - Say So
-The Weeknd - Blinding Lights
-The Weeknd - Take My Breath
-The Weeknd - Sacrifice
-Mark Ronson - Uptown Funk
-Lizzo - About Damn Time
-Charli XCX - 360
-Charli XCX - Von dutch
-Sabrina Carpenter - Espresso
-Tate McRae - greedy
-Sophie Ellis-Bextor - Murder on the Dancefloor
-Robyn - Dancing On My Own
-Years & Years - King
-Zara Larsson - Lush Life
-Zara Larsson - Never Forget You
-Ava Max - Kings & Queens
-Ellie Goulding - Lights
-Ellie Goulding - Burn
-DJ Fresh - Hot Right Now
-Rita Ora - I Will Never Let You Down
-Clean Bandit - Rather Be
-Clean Bandit - Rockabye
-Clean Bandit - Symphony
-Rudimental - Feel the Love
-Rudimental - Waiting All Night
-Rudimental - These Days
-Sigma - Nobody to Love
-Example - Changed the Way You Kiss Me
-Sigala - Easy Love
-Sigala - Sweet Lovin'
-Jonas Blue - Fast Car
-Jonas Blue - Mama
-Jonas Blue - Perfect Strangers
-Galantis - Runaway (U & I)
-Galantis - Peanut Butter Jelly
-Galantis - No Money
+Nicki Minaj - Super Bass | Dance-pop
+Nicki Minaj - Starships | Dance-pop
+Nicki Minaj - Pound the Alarm | Dance-pop
+Nicki Minaj - Super Freaky Girl | Dance-pop
+Jessie J - Bang Bang | Dance-pop
+David Guetta - Turn Me On | EDM
+David Guetta - Where Them Girls At | EDM
+David Guetta - Hey Mama | EDM
+David Guetta - Titanium | EDM
+David Guetta - Without You | EDM
+David Guetta - Memories | EDM
+David Guetta - Sexy Bitch | EDM
+David Guetta - Play Hard | EDM
+David Guetta - Lovers on the Sun | EDM
+David Guetta - I'm Good (Blue) | EDM
+David Guetta - Baby Don't Hurt Me | EDM
+David Guetta - Gettin' Over You | EDM
+David Guetta - When Love Takes Over | EDM
+David Guetta - Love Is Gone | EDM
+David Guetta - Dangerous | EDM
+David Guetta - 2U | EDM
+David Guetta - Flames | EDM
+RuPaul - Free Your Mind | House
+Lady Gaga - Just Dance | Dance-pop
+Lady Gaga - Poker Face | Dance-pop
+Lady Gaga - Bad Romance | Dance-pop
+Lady Gaga - Rain on Me | Dance-pop
+Lady Gaga - Telephone | Dance-pop
+Lady Gaga - LoveGame | Dance-pop
+Rihanna - Only Girl (In the World) | Dance-pop
+Rihanna - Don't Stop the Music | Dance-pop
+Rihanna - Where Have You Been | Dance-pop
+Kesha - TiK ToK | Dance-pop
+Kesha - Blow | Dance-pop
+Kesha - Die Young | Dance-pop
+Kesha - Your Love Is My Drug | Dance-pop
+Kesha - We R Who We R | Dance-pop
+LMFAO - Party Rock Anthem | Dance-pop
+LMFAO - Sexy and I Know It | Dance-pop
+Usher - DJ Got Us Fallin' in Love | Dance-pop
+Usher - OMG | Dance-pop
+Usher - Scream | Dance-pop
+Flo Rida - Club Can't Handle Me | Dance-pop
+Flo Rida - Good Feeling | Dance-pop
+Flo Rida - Whistle | Dance-pop
+Flo Rida - Wild Ones | Dance-pop
+Flo Rida - Low | Dance-pop
+Flo Rida - Right Round | Dance-pop
+Taio Cruz - Dynamite | Dance-pop
+Enrique Iglesias - I Like It | Dance-pop
+Enrique Iglesias - Tonight (I'm Lovin' You) | Dance-pop
+Jennifer Lopez - On the Floor | Dance-pop
+Jennifer Lopez - Dance Again | Dance-pop
+Britney Spears - Till the World Ends | Dance-pop
+Britney Spears - Hold It Against Me | Dance-pop
+Britney Spears - Womanizer | Dance-pop
+will.i.am - Scream & Shout | Dance-pop
+will.i.am - This Is Love | Dance-pop
+Jason Derulo - Want to Want Me | Dance-pop
+Chris Brown - Yeah 3x | Dance-pop
+Chris Brown - Forever | Dance-pop
+Dua Lipa - Don't Start Now | Dance-pop
+Dua Lipa - Levitating | Dance-pop
+Dua Lipa - Physical | Dance-pop
+Dua Lipa - Dance the Night | Dance-pop
+Dua Lipa - Houdini | Dance-pop
+Dua Lipa - Hallucinate | Dance-pop
+Dua Lipa - Training Season | Dance-pop
+Dua Lipa - New Rules | Dance-pop
+Dua Lipa - Electricity | Dance-pop
+Kylie Minogue - Can't Get You Out of My Head | Dance-pop
+Kylie Minogue - Padam Padam | Dance-pop
+Kylie Minogue - Love at First Sight | Dance-pop
+Madonna - Hung Up | Dance-pop
+Madonna - Music | Dance-pop
+Madonna - Vogue | Classic house
+Beyoncé - Break My Soul | House
+Beyoncé - Cuff It | Dance-pop
+Drake - Massive | House
+Doja Cat - Say So | Dance-pop
+The Weeknd - Blinding Lights | Dance-pop
+The Weeknd - Take My Breath | Dance-pop
+The Weeknd - Sacrifice | Dance-pop
+Mark Ronson - Uptown Funk | Dance-pop
+Lizzo - About Damn Time | Dance-pop
+Charli XCX - 360 | Dance-pop
+Charli XCX - Von dutch | Dance-pop
+Sabrina Carpenter - Espresso | Dance-pop
+Tate McRae - greedy | Dance-pop
+Sophie Ellis-Bextor - Murder on the Dancefloor | Dance-pop
+Robyn - Dancing On My Own | Dance-pop
+Years & Years - King | Dance-pop
+Zara Larsson - Lush Life | Dance-pop
+Zara Larsson - Never Forget You | Dance-pop
+Ava Max - Kings & Queens | Dance-pop
+Ellie Goulding - Lights | Dance-pop
+Ellie Goulding - Burn | Dance-pop
+DJ Fresh - Hot Right Now | UK dance
+Rita Ora - I Will Never Let You Down | Dance-pop
+Clean Bandit - Rather Be | Dance-pop
+Clean Bandit - Rockabye | Dance-pop
+Clean Bandit - Symphony | Dance-pop
+Rudimental - Feel the Love | UK dance
+Rudimental - Waiting All Night | UK dance
+Rudimental - These Days | UK dance
+Sigma - Nobody to Love | UK dance
+Example - Changed the Way You Kiss Me | UK dance
+Sigala - Easy Love | EDM
+Sigala - Sweet Lovin' | EDM
+Jonas Blue - Fast Car | EDM
+Jonas Blue - Mama | EDM
+Jonas Blue - Perfect Strangers | EDM
+Galantis - Runaway (U & I) | EDM
+Galantis - Peanut Butter Jelly | EDM
+Galantis - No Money | EDM
 # EDM
-Avicii - Levels
-Avicii - Wake Me Up
-Avicii - Hey Brother
-Avicii - The Nights
-Avicii - Waiting for Love
-Avicii - Fade into Darkness
-Avicii - Silhouettes
-Avicii - I Could Be the One
-Avicii - Without You
-Avicii - Lonely Together
-Swedish House Mafia - Don't You Worry Child
-Swedish House Mafia - Save the World
-Swedish House Mafia - One (Your Name)
-Swedish House Mafia - Greyhound
-Swedish House Mafia - Miami 2 Ibiza
-Swedish House Mafia - Moth to a Flame
-Swedish House Mafia - Antidote
-Axwell Λ Ingrosso - More Than You Know
-Axwell Λ Ingrosso - Sun Is Shining
-Martin Garrix - Animals
-Martin Garrix - Scared to Be Lonely
-Martin Garrix - In the Name of Love
-Martin Garrix - High on Life
-Zedd - Clarity
-Zedd - Stay the Night
-Zedd - The Middle
-Zedd - Stay
-Zedd - Beautiful Now
-Kygo - Firestone
-Kygo - Stole the Show
-Kygo - It Ain't Me
-Kygo - Higher Love
-Alesso - Heroes (we could be)
-Alesso - Cool
-Tiësto - The Business
-Tiësto - Red Lights
-Tiësto - Wasted
-Tiësto - Jackie Chan
-Tiësto - Adagio for Strings
-Tiësto - Lay Low
-Tiësto - 10:35
-Tiësto - Hot In It
-Hardwell - Spaceman
-Nicky Romero - Toulouse
-Afrojack - Take Over Control
-Afrojack - Ten Feet Tall
-Alok - Hear Me Now
-Major Lazer - Lean On
-DJ Snake - Turn Down for What
-DJ Snake - Taki Taki
-DJ Snake - Let Me Love You
-The Chainsmokers - Roses
-The Chainsmokers - Don't Let Me Down
-The Chainsmokers - Closer
-The Chainsmokers - Something Just Like This
-Marshmello - Alone
-Robin Schulz - Sugar
-Robin Schulz - Headlights
-Lilly Wood & The Prick - Prayer in C
-Felix Jaehn - Ain't Nobody (Loves Me Better)
-Ofenbach - Be Mine
-Ofenbach - Katchi
+Avicii - Levels | EDM
+Avicii - Wake Me Up | EDM
+Avicii - Hey Brother | EDM
+Avicii - The Nights | EDM
+Avicii - Waiting for Love | EDM
+Avicii - Fade into Darkness | EDM
+Avicii - Silhouettes | EDM
+Avicii - I Could Be the One | EDM
+Avicii - Without You | EDM
+Avicii - Lonely Together | EDM
+Swedish House Mafia - Don't You Worry Child | EDM
+Swedish House Mafia - Save the World | EDM
+Swedish House Mafia - One (Your Name) | EDM
+Swedish House Mafia - Greyhound | EDM
+Swedish House Mafia - Miami 2 Ibiza | EDM
+Swedish House Mafia - Moth to a Flame | EDM
+Swedish House Mafia - Antidote | EDM
+Axwell Λ Ingrosso - More Than You Know | EDM
+Axwell Λ Ingrosso - Sun Is Shining | EDM
+Martin Garrix - Animals | EDM
+Martin Garrix - Scared to Be Lonely | EDM
+Martin Garrix - In the Name of Love | EDM
+Martin Garrix - High on Life | EDM
+Zedd - Clarity | EDM
+Zedd - Stay the Night | EDM
+Zedd - The Middle | EDM
+Zedd - Stay | EDM
+Zedd - Beautiful Now | EDM
+Kygo - Firestone | EDM
+Kygo - Stole the Show | EDM
+Kygo - It Ain't Me | EDM
+Kygo - Higher Love | EDM
+Alesso - Heroes (we could be) | EDM
+Alesso - Cool | EDM
+Tiësto - The Business | EDM
+Tiësto - Red Lights | EDM
+Tiësto - Wasted | EDM
+Tiësto - Jackie Chan | EDM
+Tiësto - Adagio for Strings | EDM
+Tiësto - Lay Low | EDM
+Tiësto - 10:35 | EDM
+Tiësto - Hot In It | EDM
+Hardwell - Spaceman | EDM
+Nicky Romero - Toulouse | EDM
+Afrojack - Take Over Control | EDM
+Afrojack - Ten Feet Tall | EDM
+Alok - Hear Me Now | EDM
+Major Lazer - Lean On | EDM
+DJ Snake - Turn Down for What | EDM
+DJ Snake - Taki Taki | EDM
+DJ Snake - Let Me Love You | EDM
+The Chainsmokers - Roses | EDM
+The Chainsmokers - Don't Let Me Down | EDM
+The Chainsmokers - Closer | EDM
+The Chainsmokers - Something Just Like This | EDM
+Marshmello - Alone | EDM
+Robin Schulz - Sugar | EDM
+Robin Schulz - Headlights | EDM
+Lilly Wood & The Prick - Prayer in C | EDM
+Felix Jaehn - Ain't Nobody (Loves Me Better) | EDM
+Ofenbach - Be Mine | EDM
+Ofenbach - Katchi | EDM
 # Classics
-Eric Prydz - Call on Me
-Eric Prydz - Pjanoo
-Eric Prydz - Opus
-Spiller - Groovejet (If This Ain't Love)
-Armand Van Helden - You Don't Know Me
-Armand Van Helden - My My My
-Benny Benassi - Satisfaction
-Shapeshifters - Lola's Theme
-Fedde Le Grand - Put Your Hands Up for Detroit
-Basement Jaxx - Where's Your Head At
-Basement Jaxx - Romeo
-Basement Jaxx - Red Alert
-Basement Jaxx - Good Luck
-The Chemical Brothers - Hey Boy Hey Girl
-The Chemical Brothers - Galvanize
-Fatboy Slim - Praise You
-Fatboy Slim - The Rockafeller Skank
-Fatboy Slim - Right Here, Right Now
-Robin S - Show Me Love
-Crystal Waters - Gypsy Woman (She's Homeless)
-CeCe Peniston - Finally
-Inner City - Good Life
-Snap! - Rhythm Is a Dancer
-Haddaway - What Is Love
-La Bouche - Be My Lover
-Alice Deejay - Better Off Alone
-ATB - 9 PM (Till I Come)
-Darude - Sandstorm
-Cascada - Everytime We Touch
-Sash! - Ecuador
-Vengaboys - We like to Party!
-2 Unlimited - Get Ready for This
-Corona - The Rhythm of the Night
-Ultra Naté - Free
-Groove Armada - Superstylin'
-Deee-Lite - Groove Is in the Heart
+Eric Prydz - Call on Me | Classic house
+Eric Prydz - Pjanoo | Classic house
+Eric Prydz - Opus | Classic house
+Spiller - Groovejet (If This Ain't Love) | Classic house
+Armand Van Helden - You Don't Know Me | Classic house
+Armand Van Helden - My My My | Classic house
+Benny Benassi - Satisfaction | Classic house
+Shapeshifters - Lola's Theme | Classic house
+Fedde Le Grand - Put Your Hands Up for Detroit | Classic house
+Basement Jaxx - Where's Your Head At | Classic house
+Basement Jaxx - Romeo | Classic house
+Basement Jaxx - Red Alert | Classic house
+Basement Jaxx - Good Luck | Classic house
+The Chemical Brothers - Hey Boy Hey Girl | Classic house
+The Chemical Brothers - Galvanize | Classic house
+Fatboy Slim - Praise You | Classic house
+Fatboy Slim - The Rockafeller Skank | Classic house
+Fatboy Slim - Right Here, Right Now | Classic house
+Robin S - Show Me Love | Classic house
+Crystal Waters - Gypsy Woman (She's Homeless) | Classic house
+CeCe Peniston - Finally | Classic house
+Inner City - Good Life | Classic house
+Snap! - Rhythm Is a Dancer | Eurodance
+Haddaway - What Is Love | Eurodance
+La Bouche - Be My Lover | Eurodance
+Alice Deejay - Better Off Alone | Eurodance
+ATB - 9 PM (Till I Come) | Eurodance
+Darude - Sandstorm | Eurodance
+Cascada - Everytime We Touch | Eurodance
+Sash! - Ecuador | Eurodance
+Vengaboys - We like to Party! | Eurodance
+2 Unlimited - Get Ready for This | Eurodance
+Corona - The Rhythm of the Night | Eurodance
+Ultra Naté - Free | Classic house
+Groove Armada - Superstylin' | Classic house
+Deee-Lite - Groove Is in the Heart | Classic house
 # More well-known dance and dance-pop (2000s and 2010s)
-Calvin Harris - Drinking from the Bottle
-Calvin Harris - We'll Be Coming Back
-David Guetta - Little Bad Girl
-David Guetta - Who's That Chick?
-Kelis - Acapella
-Nelly Furtado - Maneater
-Justin Timberlake - SexyBack
-Justin Timberlake - Can't Stop the Feeling!
-Rihanna - SOS
-Rihanna - Disturbia
-Kylie Minogue - Spinning Around
-Kylie Minogue - All the Lovers
-Lady Gaga - Born This Way
-Lady Gaga - The Edge of Glory
-Lady Gaga - Applause
-Katy Perry - Firework
-Katy Perry - California Gurls
-Britney Spears - Toxic
-Britney Spears - Gimme More
-Britney Spears - Circus
-Chris Brown - Turn Up the Music
-Ne-Yo - Let Me Love You (Until You Learn to Love Yourself)
-Ne-Yo - Closer
-Far East Movement - Like a G6
-LMFAO - Sorry for Party Rocking
-Enrique Iglesias - Bailando
-Shakira - She Wolf
-Shakira - Hips Don't Lie
-Sia - Cheap Thrills
-Major Lazer - Cold Water
-Jack Ü - Where Are Ü Now
-Pharrell Williams - Happy
-Bruno Mars - 24K Magic
-Bruno Mars - Treasure
-Icona Pop - I Love It
-Cascada - Evacuate the Dancefloor
-Inna - Hot
-Alexandra Stan - Mr. Saxobeat
-Edward Maya - Stereo Love
-Yolanda Be Cool - We No Speak Americano
-Basshunter - Now You're Gone
-Basshunter - All I Ever Wanted
-September - Cry for You
-Global Deejays - The Sound of San Francisco
-Deadmau5 - Ghosts 'n' Stuff
-Deadmau5 - Strobe
-Deadmau5 - I Remember
-Bingo Players - Cry (Just a Little)
-Bingo Players - Rattle
-Axwell - I Found U
-Sebastian Ingrosso - Calling (Lose My Mind)
-Avicii - Addicted to You
-Avicii - You Make Me
-Mr. Probz - Waves
-Klingande - Jubel
-Martin Jensen - Solo Dance
-Alan Walker - Faded
-Marshmello - Happier
-Jess Glynne - Hold My Hand
-Jess Glynne - Don't Be So Hard on Yourself
-Years & Years - Desire
-Years & Years - Shine
-Example - Kickstarts
-Dizzee Rascal - Holiday
-Dizzee Rascal - Dance wiv Me
-Dizzee Rascal - Bonkers
-Wiley - Heatwave
-Katy B - Katy on a Mission
-Rudimental - Not Giving In
-Florence + The Machine - You've Got the Love
-Mylo - Drop the Pressure
-Supermode - Tell Me Why
-Bob Sinclar - Rock This Party (Everybody Dance Now)
-Freemasons - Love on My Mind
-Dirty Vegas - Days Go By
-Bodyrox - Yeah Yeah
-Kernkraft 400 - Zombie Nation
-DJ Sammy - Heaven
-Ian Van Dahl - Castles in the Sky
-Fragma - Toca's Miracle
-Sonique - It Feels So Good
-Daft Punk - Technologic
-Daft Punk - Aerodynamic
-Daft Punk - Something About Us
-Justice - D.A.N.C.E.
-Kavinsky - Nightcall
-Breakbot - Baby I'm Yours
-Chromeo - Jealous (I Ain't With It)
-Moloko - Sing It Back
-Moloko - The Time Is Now
-Jamiroquai - Canned Heat
-Jamiroquai - Cosmic Girl
-Room 5 - Make Luv
-Phats & Small - Turn Around
-Mousse T. - Horny
-Junior Senior - Move Your Feet
-Faithless - Insomnia
-Faithless - God Is a DJ
-Faithless - We Come 1
-Underworld - Born Slippy (Nuxx)
-Moby - Go
-Paul Johnson - Get Get Down
-Armand Van Helden - U Don't Know Me
-Joe Smooth - Promised Land
-Black Box - Ride on Time
-C+C Music Factory - Gonna Make You Sweat (Everybody Dance Now)
-Technotronic - Pump Up the Jam
-Snap! - The Power
-Livin' Joy - Dreamer
-Everything but the Girl - Missing
+Calvin Harris - Drinking from the Bottle | EDM
+Calvin Harris - We'll Be Coming Back | EDM
+David Guetta - Little Bad Girl | EDM
+David Guetta - Who's That Chick? | EDM
+Kelis - Acapella | Dance-pop
+Nelly Furtado - Maneater | Dance-pop
+Justin Timberlake - SexyBack | Dance-pop
+Justin Timberlake - Can't Stop the Feeling! | Dance-pop
+Rihanna - SOS | Dance-pop
+Rihanna - Disturbia | Dance-pop
+Kylie Minogue - Spinning Around | Dance-pop
+Kylie Minogue - All the Lovers | Dance-pop
+Lady Gaga - Born This Way | Dance-pop
+Lady Gaga - The Edge of Glory | Dance-pop
+Lady Gaga - Applause | Dance-pop
+Katy Perry - Firework | Dance-pop
+Katy Perry - California Gurls | Dance-pop
+Britney Spears - Toxic | Dance-pop
+Britney Spears - Gimme More | Dance-pop
+Britney Spears - Circus | Dance-pop
+Chris Brown - Turn Up the Music | Dance-pop
+Ne-Yo - Let Me Love You (Until You Learn to Love Yourself) | Dance-pop
+Ne-Yo - Closer | Dance-pop
+Far East Movement - Like a G6 | Dance-pop
+LMFAO - Sorry for Party Rocking | Dance-pop
+Enrique Iglesias - Bailando | Dance-pop
+Shakira - She Wolf | Dance-pop
+Shakira - Hips Don't Lie | Dance-pop
+Sia - Cheap Thrills | Dance-pop
+Major Lazer - Cold Water | EDM
+Jack Ü - Where Are Ü Now | EDM
+Pharrell Williams - Happy | Dance-pop
+Bruno Mars - 24K Magic | Dance-pop
+Bruno Mars - Treasure | Dance-pop
+Icona Pop - I Love It | Dance-pop
+Cascada - Evacuate the Dancefloor | Eurodance
+Inna - Hot | Eurodance
+Alexandra Stan - Mr. Saxobeat | Eurodance
+Edward Maya - Stereo Love | Eurodance
+Yolanda Be Cool - We No Speak Americano | Eurodance
+Basshunter - Now You're Gone | Eurodance
+Basshunter - All I Ever Wanted | Eurodance
+September - Cry for You | Eurodance
+Global Deejays - The Sound of San Francisco | Eurodance
+Deadmau5 - Ghosts 'n' Stuff | EDM
+Deadmau5 - Strobe | EDM
+Deadmau5 - I Remember | EDM
+Bingo Players - Cry (Just a Little) | EDM
+Bingo Players - Rattle | EDM
+Axwell - I Found U | EDM
+Sebastian Ingrosso - Calling (Lose My Mind) | EDM
+Avicii - Addicted to You | EDM
+Avicii - You Make Me | EDM
+Mr. Probz - Waves | EDM
+Klingande - Jubel | EDM
+Martin Jensen - Solo Dance | EDM
+Alan Walker - Faded | EDM
+Marshmello - Happier | EDM
+Jess Glynne - Hold My Hand | Dance-pop
+Jess Glynne - Don't Be So Hard on Yourself | Dance-pop
+Years & Years - Desire | Dance-pop
+Years & Years - Shine | Dance-pop
+Example - Kickstarts | UK dance
+Dizzee Rascal - Holiday | UK dance
+Dizzee Rascal - Dance wiv Me | UK dance
+Dizzee Rascal - Bonkers | UK dance
+Wiley - Heatwave | UK dance
+Katy B - Katy on a Mission | UK dance
+Rudimental - Not Giving In | UK dance
+Florence + The Machine - You've Got the Love | Classic house
+Mylo - Drop the Pressure | Classic house
+Supermode - Tell Me Why | Classic house
+Bob Sinclar - Rock This Party (Everybody Dance Now) | French house
+Freemasons - Love on My Mind | Classic house
+Dirty Vegas - Days Go By | Classic house
+Bodyrox - Yeah Yeah | Classic house
+Kernkraft 400 - Zombie Nation | Eurodance
+DJ Sammy - Heaven | Eurodance
+Ian Van Dahl - Castles in the Sky | Eurodance
+Fragma - Toca's Miracle | Eurodance
+Sonique - It Feels So Good | Eurodance
+Daft Punk - Technologic | French house
+Daft Punk - Aerodynamic | French house
+Daft Punk - Something About Us | French house
+Justice - D.A.N.C.E. | French house
+Kavinsky - Nightcall | French house
+Breakbot - Baby I'm Yours | French house
+Chromeo - Jealous (I Ain't With It) | French house
+Moloko - Sing It Back | Classic house
+Moloko - The Time Is Now | Classic house
+Jamiroquai - Canned Heat | Classic house
+Jamiroquai - Cosmic Girl | Classic house
+Room 5 - Make Luv | Classic house
+Phats & Small - Turn Around | Classic house
+Mousse T. - Horny | Classic house
+Junior Senior - Move Your Feet | Classic house
+Faithless - Insomnia | Classic house
+Faithless - God Is a DJ | Classic house
+Faithless - We Come 1 | Classic house
+Underworld - Born Slippy (Nuxx) | Classic house
+Moby - Go | Classic house
+Paul Johnson - Get Get Down | Classic house
+Armand Van Helden - U Don't Know Me | Classic house
+Joe Smooth - Promised Land | Classic house
+Black Box - Ride on Time | Classic house
+C+C Music Factory - Gonna Make You Sweat (Everybody Dance Now) | Classic house
+Technotronic - Pump Up the Jam | Classic house
+Snap! - The Power | Eurodance
+Livin' Joy - Dreamer | Classic house
+Everything but the Girl - Missing | Classic house
 # Disco and 80s classics (house DJs play these)
-Donna Summer - I Feel Love
-Donna Summer - Hot Stuff
-Gloria Gaynor - I Will Survive
-Chic - Le Freak
-Chic - Good Times
-Sister Sledge - We Are Family
-Sister Sledge - Lost in Music
-Bee Gees - Stayin' Alive
-Earth, Wind & Fire - September
-Earth, Wind & Fire - Boogie Wonderland
-Michael Jackson - Don't Stop 'Til You Get Enough
-Michael Jackson - Billie Jean
-Michael Jackson - Rock with You
-Whitney Houston - I Wanna Dance with Somebody
-Diana Ross - I'm Coming Out
-Diana Ross - Upside Down
-Kool & the Gang - Celebration
-Madonna - Into the Groove
-Madonna - Holiday
-Cher - Believe
-ABBA - Dancing Queen
-ABBA - Gimme! Gimme! Gimme! (A Man After Midnight)
-Pet Shop Boys - West End Girls
-New Order - Blue Monday
-Yazoo - Don't Go
-Lipps Inc. - Funkytown
+Donna Summer - I Feel Love | Disco & 80s
+Donna Summer - Hot Stuff | Disco & 80s
+Gloria Gaynor - I Will Survive | Disco & 80s
+Chic - Le Freak | Disco & 80s
+Chic - Good Times | Disco & 80s
+Sister Sledge - We Are Family | Disco & 80s
+Sister Sledge - Lost in Music | Disco & 80s
+Bee Gees - Stayin' Alive | Disco & 80s
+Earth, Wind & Fire - September | Disco & 80s
+Earth, Wind & Fire - Boogie Wonderland | Disco & 80s
+Michael Jackson - Don't Stop 'Til You Get Enough | Disco & 80s
+Michael Jackson - Billie Jean | Disco & 80s
+Michael Jackson - Rock with You | Disco & 80s
+Whitney Houston - I Wanna Dance with Somebody | Disco & 80s
+Diana Ross - I'm Coming Out | Disco & 80s
+Diana Ross - Upside Down | Disco & 80s
+Kool & the Gang - Celebration | Disco & 80s
+Madonna - Into the Groove | Disco & 80s
+Madonna - Holiday | Disco & 80s
+Cher - Believe | Dance-pop
+ABBA - Dancing Queen | Disco & 80s
+ABBA - Gimme! Gimme! Gimme! (A Man After Midnight) | Disco & 80s
+Pet Shop Boys - West End Girls | Disco & 80s
+New Order - Blue Monday | Disco & 80s
+Yazoo - Don't Go | Disco & 80s
+Lipps Inc. - Funkytown | Disco & 80s

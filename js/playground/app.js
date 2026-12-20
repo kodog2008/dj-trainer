@@ -1,19 +1,21 @@
 // app.js: the Playground's three screens.
-//   1. Search: "What song are you playing?" → GetSongBPM search → pick your song.
-//   2. Matches: songs that mix well, from "My songs" (songs you pasted in) first, then the built-in list of
-//      well-known dance songs (catalog.js, BPM and key looked up on GetSongBPM in advance), filtered by energy.
+//   1. Search: "What song are you playing?" Suggestions appear instantly as you type (fuzzy.js, from the
+//      built-in list and My songs, typos allowed). GetSongBPM is only asked when you press Enter or stop typing.
+//   2. Matches: songs that mix well, from My songs first, then the built-in list (catalog.js), with the
+//      energy tabs, Filters (genre, artist, tempo range, key) and a Camelot wheel (wheel.js).
 //   3. Plan: when, how, rekordbox steps, YouTube clips, 1001Tracklists.
-// The rules themselves are in match.js. All GetSongBPM calls go through our server function /api/songbpm,
-// which holds the key. Everything is shown with textContent, so song names can never inject HTML.
+// The rules are in match.js. GetSongBPM calls go through our server function /api/songbpm (it holds the key).
+// Everything is shown with textContent, so song names can never inject HTML.
 
 import {
-  camelotText,
-  ENERGY, reasonFor, pickMatches, techniqueFor, TECHNIQUES, rekordboxSteps,
-  mixPoint, parseTime, formatTime, relationTo,
+  camelotText, ENERGY, reasonFor, pickMatches, techniqueFor, TECHNIQUES, rekordboxSteps,
+  mixPoint, parseTime, formatTime, keyRelation, tempoRange,
 } from './match.js';
 import { CLIPS } from './clips.js';
 import { CATALOG } from './catalog.js';
 import { toSong, splitPaste, lookupLine, norm } from './lookup.js';
+import { searchSongs } from './fuzzy.js';
+import { drawWheel, keyColour } from './wheel.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -24,15 +26,26 @@ const el = (tag, cls, text) => {
 };
 
 // What the page knows so far (also read by the test, as window.playground).
-const state = { screen: 'search', results: [], seed: null, candidates: [], energy: 'keep', matches: [], pick: null, planSeed: null, technique: null, lengthSec: null, requests: 0 };
+const state = {
+  screen: 'search', results: [], local: [], seed: null, candidates: [], energy: 'keep', matches: [],
+  filters: null, pick: null, planSeed: null, technique: null, lengthSec: null, requests: 0,
+};
 window.playground = state;
 
-// "My songs": songs you pasted in (e.g. your rekordbox playlist), with their BPM and key, saved in this browser
-// only. They're suggested first whenever they fit.
+// ---------- My songs (saved in this browser only) ----------
+
 const MINE_KEY = 'djtrainer.playground.mine.v1';
 const MAX_MINE = 500;
 const loadMine = () => { try { return JSON.parse(localStorage.getItem(MINE_KEY)) || []; } catch { return []; } };
 const saveMine = (list) => localStorage.setItem(MINE_KEY, JSON.stringify(list.slice(0, MAX_MINE)));
+
+// The built-in list's genre for a song, if it's in the list (My songs from GetSongBPM have no genre of their own).
+const nameKey = (s) => `${norm(s.title)}|${norm(s.artist)}`;
+const CATALOG_GENRE = new Map(CATALOG.map((s) => [nameKey(s), s.genre]));
+const genreOf = (s) => s.genre || CATALOG_GENRE.get(nameKey(s)) || null;
+
+// Every song the app knows without asking anyone: My songs (marked mine) + the built-in list.
+const knownSongs = () => [...loadMine().map((s) => ({ ...s, mine: true })), ...CATALOG];
 
 // ---------- Talking to our server function ----------
 
@@ -44,26 +57,65 @@ async function api(params) {
   return data;
 }
 
-// Runs jobs a few at a time (not 19 at once), calling onDone after each.
+// Runs jobs a few at a time, calling onDone after each.
 async function fewAtATime(jobs, many, onDone) {
-  const out = new Array(jobs.length);
   let next = 0;
   async function worker() {
     while (next < jobs.length) {
       const i = next++;
-      try { out[i] = await jobs[i](); } catch (e) { out[i] = { failed: e.message }; }
+      try { await jobs[i](); } catch { /* one failed: carry on */ }
       onDone();
     }
   }
   await Promise.all(Array.from({ length: many }, worker));
-  return out;
 }
 
-// A song from a GetSongBPM search answer, in our own shape (lookup.js; BPMs under 80 are doubled).
+// A song from a GetSongBPM search answer, in our own shape (lookup.js fixes half/double BPMs).
 function songFrom(s) {
   const song = toSong(s);
   if (!(Number(s.tempo) > 0)) { song.bpm = null; delete song.doubled; } // no BPM known
   return song;
+}
+
+// ---------- Song cards: cover, title, artist, badges ----------
+
+// No album art comes from GetSongBPM, so each artist gets a cover made from their name: two colours picked
+// from the name (always the same for the same artist) and their initials.
+function cover(song, size = '') {
+  let h = 0;
+  for (const ch of String(song.artist)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const c = el('div', `pg-cover ${size}`);
+  c.style.setProperty('--h1', h % 360);
+  c.style.setProperty('--h2', (h >> 9) % 360);
+  const initials = String(song.artist).replace(/^the\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('');
+  c.textContent = initials.toUpperCase();
+  c.setAttribute('aria-hidden', 'true');
+  return c;
+}
+
+// The BPM and key badges (key in its Camelot colour) and the genre.
+function badges(song) {
+  const b = el('div', 'pg-badges');
+  b.append(el('span', 'pg-bpm', song.bpm != null ? `${Math.round(song.bpm)} BPM` : '? BPM'));
+  const k = el('span', 'pg-key', song.camelot ? camelotText(song.camelot) : '?');
+  if (song.camelot) k.style.setProperty('--key', keyColour(song.camelot));
+  b.append(k);
+  const g = genreOf(song);
+  if (g) b.append(el('span', 'pg-genre', g));
+  return b;
+}
+
+// The title to show: "(radio edit)", "(original mix)" and the like are dropped (they're just the normal version).
+const showTitle = (t) => String(t).replace(/\s*[([](radio edit|radio mix|original mix|single version|album version|edit)[)\]]/gi, '') || t;
+
+// A whole card (a button). `extra` is an optional line under the artist (the reason).
+function card(song, extra = null, cls = 'pg-song-btn') {
+  const b = el('button', cls);
+  const info = el('div', 'pg-info');
+  info.append(el('b', null, showTitle(song.title)), el('span', 'pg-artist', song.artist + (song.mine ? ' · My songs' : '')));
+  if (extra) info.append(el('span', 'pg-reason', extra));
+  b.append(cover(song), info, badges(song));
+  return b;
 }
 
 // ---------- Screens ----------
@@ -74,54 +126,120 @@ function show(screen) {
   const n = { search: 1, matches: 2, plan: 3 }[screen];
   document.querySelectorAll('.pg-steps span').forEach((sp) => sp.classList.toggle('here', +sp.dataset.step === n));
   window.scrollTo(0, 0);
+  if (screen === 'search') openSuggest(); // back on screen 1: the last suggestions are still there
 }
 
 document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => show(b.dataset.back)));
 
-const songLine = (s) => `${s.bpm != null ? `≈${Math.round(s.bpm)} BPM` : 'BPM unknown'} · ${s.camelot ? `key ${camelotText(s.camelot)}` : 'key unknown'}`;
+// ---------- Screen 1: the smart search bar ----------
 
-// ---------- Screen 1: search ----------
+const PAUSE_MS = 800; // stop typing this long and GetSongBPM is asked
+const remoteCache = new Map(); // search → songs (so the same search never asks twice)
+let pauseTimer = null;
+let active = -1; // which suggestion the arrow keys are on
 
-$('pg-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const text = $('pg-q').value.trim();
-  if (text.length < 2) { $('pg-search-status').textContent = 'Type at least 2 letters.'; return; }
-  // "Song - Artist" searches for both.
-  const [song, artist] = text.split(/\s+-\s+/);
-  $('pg-search-status').textContent = 'Searching…';
-  $('pg-results').textContent = '';
-  try {
-    const data = await api(artist ? { mode: 'search', q: song, artist } : { mode: 'search', q: song });
-    const list = Object.values(data).find(Array.isArray) || [];
-    // Same song + artist + BPM + key listed twice? Show it once.
-    const seen = new Set();
-    state.results = list.map(songFrom).filter((s) => {
-      const k = `${s.title}|${s.artist}|${s.bpm}|${camelotText(s.camelot)}`.toLowerCase();
-      return seen.has(k) ? false : seen.add(k);
-    });
-    renderResults();
-  } catch (err) {
-    $('pg-search-status').textContent = /no results|not found/i.test(err.message) ? 'No songs found. Try the artist after a dash.' : err.message;
+function options() { return [...document.querySelectorAll('#pg-suggest button.pg-option')]; }
+
+function setActive(i) {
+  const opts = options();
+  active = opts.length ? (i + opts.length) % opts.length : -1;
+  opts.forEach((o, j) => o.setAttribute('aria-selected', String(j === active)));
+  if (opts[active]) opts[active].scrollIntoView({ block: 'nearest' });
+}
+
+function openSuggest() {
+  const any = state.local.length || state.results.length || $('pg-search-status').textContent;
+  $('pg-suggest').hidden = !any;
+  $('pg-q').setAttribute('aria-expanded', String(!!any));
+}
+
+function renderLocal() {
+  const ol = $('pg-local');
+  ol.textContent = '';
+  for (const s of state.local) {
+    const li = el('li');
+    const b = card(s, null, 'pg-song-btn pg-option');
+    b.addEventListener('click', () => pickSeed(s));
+    li.append(b);
+    ol.append(li);
   }
-});
+  $('pg-local-group').hidden = !state.local.length;
+  active = -1;
+  openSuggest();
+}
 
 function renderResults() {
   const ol = $('pg-results');
   ol.textContent = '';
   for (const s of state.results) {
-    const li = el('li', 'pg-song');
+    const li = el('li');
     const usable = s.bpm != null && s.camelot;
-    const b = el('button', 'pg-song-btn');
+    const b = card(s, usable ? null : 'No BPM or key for this one', 'pg-song-btn pg-option');
     b.disabled = !usable;
-    b.append(el('b', null, s.title), el('span', 'pg-artist', s.artist), el('span', 'pg-num', usable ? songLine(s) : 'No BPM or key for this one'));
     b.addEventListener('click', () => pickSeed(s));
     li.append(b);
     ol.append(li);
   }
+  $('pg-remote-group').hidden = !state.results.length;
   $('pg-search-status').textContent = state.results.length
-    ? 'Pick your song. BPM and key are approximate (from GetSongBPM): check them in rekordbox.'
-    : 'No songs found. Try the artist after a dash.';
+    ? 'BPM and key are approximate (from GetSongBPM): check them in rekordbox.'
+    : state.local.length ? '' : 'No songs found. Try the artist after a dash.';
+  openSuggest();
 }
+
+// Asks GetSongBPM (only on Enter or a pause in typing). "Song - Artist" searches for both.
+async function searchRemote(text) {
+  text = text.trim();
+  if (text.length < 3) return;
+  clearTimeout(pauseTimer);
+  if (remoteCache.has(text.toLowerCase())) { state.results = remoteCache.get(text.toLowerCase()); renderResults(); return; }
+  const [song, artist] = text.split(/\s+-\s+/);
+  $('pg-search-status').textContent = 'Searching GetSongBPM…';
+  openSuggest();
+  try {
+    const data = await api(artist ? { mode: 'search', q: song, artist } : { mode: 'search', q: song });
+    const list = Object.values(data).find(Array.isArray) || [];
+    const seen = new Set(); // the same song listed twice: show it once
+    const songs = list.map(songFrom).filter((s) => {
+      const k = `${s.title}|${s.artist}|${s.bpm}|${camelotText(s.camelot)}`.toLowerCase();
+      return seen.has(k) ? false : seen.add(k);
+    }).slice(0, 8);
+    remoteCache.set(text.toLowerCase(), songs);
+    if ($('pg-q').value.trim() !== text) return; // typed on meanwhile
+    state.results = songs;
+    renderResults();
+  } catch (err) {
+    $('pg-search-status').textContent = err.message;
+    openSuggest();
+  }
+}
+
+$('pg-q').addEventListener('input', () => {
+  const text = $('pg-q').value;
+  state.local = searchSongs(text, knownSongs(), 6); // instant: no network
+  state.results = [];
+  $('pg-results').textContent = '';
+  $('pg-remote-group').hidden = true;
+  $('pg-search-status').textContent = '';
+  renderLocal();
+  clearTimeout(pauseTimer);
+  pauseTimer = setTimeout(() => searchRemote(text), PAUSE_MS);
+});
+
+$('pg-q').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+  else if (e.key === 'Escape') { $('pg-suggest').hidden = true; }
+});
+
+$('pg-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const opt = options()[active];
+  if (opt) { opt.click(); return; } // Enter on a highlighted suggestion picks it
+  const text = $('pg-q').value.trim();
+  if (text.length < 2) { $('pg-search-status').textContent = 'Type at least 2 letters.'; openSuggest(); return; }
+  searchRemote(text.length < 3 ? text + ' ' : text);
+});
 
 // ---------- My songs (on screen 1) ----------
 
@@ -132,9 +250,8 @@ function renderMine(notFound = null) {
   ol.textContent = '';
   for (const s of mine) {
     const li = el('li', 'pg-mine-song');
-    const pick = el('button', 'pg-mine-pick');
+    const pick = card(s, null, 'pg-mine-pick');
     pick.title = 'Mix from this song';
-    pick.append(el('b', null, s.title), el('span', 'pg-artist', ` ${s.artist}`), el('span', 'pg-num', ` ${songLine(s)}`));
     pick.addEventListener('click', () => pickSeed(s));
     const del = el('button', 'pg-mine-del', '✕');
     del.title = 'Remove from My songs';
@@ -177,33 +294,110 @@ $('pg-mine-clear').addEventListener('click', () => {
 
 // ---------- Screen 2: songs that mix well ----------
 
+let wheel = null;
+
 function pickSeed(seed) {
   state.seed = seed;
+  $('pg-suggest').hidden = true;
   show('matches');
-  const seedBox = $('pg-seed');
-  seedBox.textContent = '';
-  seedBox.append(el('small', null, 'YOUR SONG'), el('b', null, `${seed.title}`), el('span', 'pg-artist', seed.artist),
-    el('span', 'pg-num', `${songLine(seed)} (approximate)`));
 
-  // Everything that fits (BPM within 6%, a compatible key): My songs first, then the built-in list.
-  // The same song is only counted once (by its id, or by its title and artist).
-  const seen = new Set([seed.id, `${norm(seed.title)}|${norm(seed.artist)}`]);
+  const box = $('pg-seed');
+  box.textContent = '';
+  const info = el('div', 'pg-info');
+  info.append(el('small', null, 'YOUR SONG'), el('b', null, showTitle(seed.title)), el('span', 'pg-artist', seed.artist));
+  box.append(cover(seed, 'big'), info, badges(seed));
+  wheel = drawWheel($('pg-wheel'), seed.camelot);
+  $('pg-wheel-note').textContent = `Bright keys mix with ${camelotText(seed.camelot)}: the same key, one step round either way, or the inner/outer ring (A/B swap).`;
+
+  // Every known song whose key mixes (the tempo range is applied by the filters), each counted once.
+  const seen = new Set([seed.id, nameKey(seed)]);
   state.candidates = [];
-  for (const [list, mine] of [[loadMine(), true], [CATALOG, false]]) {
-    for (const s of list) {
-      const key = `${norm(s.title)}|${norm(s.artist)}`;
-      if (seen.has(s.id) || seen.has(key)) continue;
-      const rel = relationTo(seed, s);
-      if (!rel) continue;
-      seen.add(s.id);
-      seen.add(key);
-      state.candidates.push({ ...s, rel, mine });
-    }
+  for (const s of knownSongs()) {
+    const key = nameKey(s);
+    if (seen.has(s.id) || seen.has(key) || s.bpm == null || norm(s.title) === norm(seed.title)) continue; // (not a version of your song)
+    const rel = keyRelation(seed, s);
+    if (!rel) continue;
+    seen.add(s.id);
+    seen.add(key);
+    state.candidates.push({ ...s, rel, genre: genreOf(s) });
   }
-  // Start on the first energy that has songs (usually "keep").
-  state.energy = ['keep', 'build', 'down'].find((e) => pickMatches(seed, state.candidates, e).length) || 'keep';
+  resetFilters(); // the tempo range starts at this song's BPM ±6%
+  state.energy = ['keep', 'build', 'down'].find((e) => filtered(e).length) || 'keep';
   renderMatches();
 }
+
+// ---- Filters ----
+
+function resetFilters() {
+  const { min, max } = tempoRange(state.seed.bpm);
+  state.filters = { genre: '', artist: '', min, max, key: 'close' };
+  $('pg-f-genre').value = '';
+  $('pg-f-artist').value = '';
+  $('pg-f-min').value = min;
+  $('pg-f-max').value = max;
+  document.querySelector('[name=pg-f-key][value=close]').checked = true;
+  fillFilterLists();
+}
+
+// The genre menu: each genre with how many songs fit the other filters (tempo, key, artist), any energy.
+function fillGenres() {
+  const f = state.filters;
+  const artist = norm(f.artist);
+  const counts = new Map();
+  for (const s of state.candidates) {
+    if (s.genre && s.bpm >= f.min && s.bpm <= f.max && (!artist || norm(s.artist).includes(artist)) && (f.key === 'close' || s.rel === 'same')) {
+      counts.set(s.genre, (counts.get(s.genre) || 0) + 1);
+    }
+  }
+  if (f.genre && !counts.has(f.genre)) counts.set(f.genre, 0); // keep the chosen one in the menu
+  const sel = $('pg-f-genre');
+  sel.length = 1;
+  for (const [g, n] of [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) sel.append(new Option(`${g} (${n})`, g));
+  sel.value = f.genre;
+}
+
+// The artist suggestions (every artist whose songs mix with this one).
+function fillFilterLists() {
+  fillGenres();
+  const dl = $('pg-artists');
+  dl.textContent = '';
+  for (const a of [...new Set(state.candidates.map((s) => s.artist))].sort()) dl.append(new Option(a));
+}
+
+function readFilters() {
+  const f = state.filters;
+  f.genre = $('pg-f-genre').value;
+  f.artist = $('pg-f-artist').value.trim();
+  f.min = Number($('pg-f-min').value) || tempoRange(state.seed.bpm).min;
+  f.max = Number($('pg-f-max').value) || tempoRange(state.seed.bpm).max;
+  f.key = document.querySelector('[name=pg-f-key]:checked').value;
+}
+
+// The songs for one energy, after the filters.
+function filtered(energy) {
+  const f = state.filters;
+  const artist = norm(f.artist);
+  const list = state.candidates.filter((s) => s.bpm >= f.min && s.bpm <= f.max
+    && (!f.genre || s.genre === f.genre)
+    && (!artist || norm(s.artist).includes(artist))
+    && (f.key === 'close' || s.rel === 'same'));
+  return pickMatches(state.seed, list, energy, 5, { onePerArtist: !artist });
+}
+
+function activeFilters() {
+  const f = state.filters;
+  const d = tempoRange(state.seed.bpm);
+  return [f.genre, f.artist, f.min !== d.min || f.max !== d.max, f.key === 'exact'].filter(Boolean).length;
+}
+
+$('pg-filters-btn').addEventListener('click', () => {
+  const open = $('pg-filters').hidden;
+  $('pg-filters').hidden = !open;
+  $('pg-filters-btn').setAttribute('aria-expanded', String(open));
+});
+for (const id of ['pg-f-genre', 'pg-f-artist', 'pg-f-min', 'pg-f-max']) $(id).addEventListener('input', () => { readFilters(); renderMatches(); });
+document.querySelectorAll('[name=pg-f-key]').forEach((r) => r.addEventListener('change', () => { readFilters(); renderMatches(); }));
+$('pg-f-reset').addEventListener('click', () => { resetFilters(); renderMatches(); });
 
 document.querySelectorAll('[data-energy]').forEach((b) => b.addEventListener('click', () => {
   state.energy = b.dataset.energy;
@@ -213,29 +407,50 @@ document.querySelectorAll('[data-energy]').forEach((b) => b.addEventListener('cl
 function renderMatches() {
   const seed = state.seed;
   document.querySelectorAll('[data-energy]').forEach((b) => {
-    const n = pickMatches(seed, state.candidates, b.dataset.energy).length;
+    const n = filtered(b.dataset.energy).length;
     b.classList.toggle('on', b.dataset.energy === state.energy);
     b.disabled = n === 0;
-    b.title = n ? '' : 'No songs found for this one';
+    b.title = n ? '' : 'No songs for this one (try the filters)';
   });
-  state.matches = pickMatches(seed, state.candidates, state.energy);
+  fillGenres();
+  const n = activeFilters();
+  $('pg-filter-count').textContent = n ? `· ${n}` : '';
+  $('pg-filters-btn').classList.toggle('on', n > 0);
+  state.matches = filtered(state.energy);
   const ol = $('pg-match-list');
   ol.textContent = '';
   for (const s of state.matches) {
-    const li = el('li', 'pg-song');
-    const b = el('button', 'pg-song-btn');
-    b.append(el('b', null, s.title), el('span', 'pg-artist', s.artist), el('span', 'pg-num', songLine(s)),
-      el('span', 'pg-reason', reasonFor(seed.bpm, s.bpm, s.rel) + (s.mine ? ' (One of your songs.)' : '')));
+    const li = el('li');
+    const b = card(s, reasonFor(seed.bpm, s.bpm, s.rel) + (s.mine ? ' (One of your songs.)' : ''));
     b.addEventListener('click', () => openPlan(s));
+    // Point at the song's key on the wheel while the mouse is over it.
+    b.addEventListener('mouseenter', () => wheel && wheel.highlight(s.camelot));
+    b.addEventListener('mouseleave', () => wheel && wheel.highlight(null));
+    b.addEventListener('focus', () => wheel && wheel.highlight(s.camelot));
     li.append(b);
     ol.append(li);
   }
   $('pg-match-status').textContent = state.matches.length
     ? `${ENERGY[state.energy]}: ${state.matches.length} song${state.matches.length > 1 ? 's' : ''}. Pick one for the transition plan.`
-    : 'No matching songs yet. Add your own songs under "My songs" on the first screen.';
+    : n ? noneMessage() : 'No matching songs yet. Add your own songs under "My songs" on the first screen.';
+}
+
+// With filters on and nothing for this energy: say which energy tabs do have songs.
+function noneMessage() {
+  const others = ['keep', 'build', 'down'].map((e) => [e, filtered(e).length]).filter(([, k]) => k);
+  return others.length
+    ? `No "${ENERGY[state.energy]}" songs with these filters. Try ${others.map(([e, k]) => `"${ENERGY[e]}" (${k})`).join(' or ')}.`
+    : 'No songs match these filters. Try widening them.';
 }
 
 // ---------- Screen 3: the plan ----------
+
+function deckCard(box, label, song) {
+  box.textContent = '';
+  const info = el('div', 'pg-info');
+  info.append(el('small', null, label), el('b', null, showTitle(song.title)), el('span', 'pg-artist', song.artist));
+  box.append(cover(song), info, badges(song));
+}
 
 function openPlan(song2) {
   const s1 = state.seed;
@@ -249,10 +464,8 @@ function openPlan(song2) {
   state.technique = techniqueFor(s1.bpm, song2.bpm);
   const t = TECHNIQUES[state.technique];
   show('plan');
-  $('pg-s1-title').textContent = s1.title;
-  $('pg-s1-info').textContent = `${s1.artist} · ${songLine(s1)}`;
-  $('pg-s2-title').textContent = song2.title;
-  $('pg-s2-info').textContent = `${song2.artist} · ${songLine(song2)}`;
+  deckCard($('pg-deck1'), 'DECK 1 · NOW', s1);
+  deckCard($('pg-deck2'), 'DECK 2 · NEXT', song2);
   $('pg-tech-name').textContent = t.name;
   $('pg-tech-why').textContent = `${reasonFor(s1.bpm, song2.bpm, song2.rel)} ${t.why}`;
   document.querySelectorAll('.pg-tech-lower').forEach((x) => { x.textContent = t.name.toLowerCase(); });
@@ -263,15 +476,14 @@ function openPlan(song2) {
     const f = $(id);
     const title = s.title.replace(/\s*[([].*$/, '') || s.title; // "Song (radio Edit)" → "Song": finds every version
     f.querySelector('[name=main_search]').value = `${s.artist} ${title}`;
-    f.querySelector('.pg-1001-name').textContent = s.title;
+    f.querySelector('.pg-1001-name').textContent = title;
   });
   $('pg-1001-google').href = 'https://www.google.com/search?q=' + encodeURIComponent(`site:1001tracklists.com "${s1.title}" "${song2.title}"`);
 
   // Watch real DJs: hand-picked clips first (they start at the right moment); YouTube search only on request.
   $('pg-clips').textContent = '';
   $('pg-yt-status').textContent = '';
-  const picked = CLIPS.filter((c) => c.technique === state.technique);
-  picked.forEach(addClip);
+  CLIPS.filter((c) => c.technique === state.technique).forEach(addClip);
   $('pg-yt-ask').hidden = false;
 }
 

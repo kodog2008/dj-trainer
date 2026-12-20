@@ -1,8 +1,8 @@
 // build_catalog.mjs: builds the Playground's built-in song list (js/playground/catalog.js).
 //
-// It reads tools/songlist.txt ("Artist - Title" lines), looks each song up on GetSongBPM through the live
-// site's server function (which holds the key), and saves title, artist, BPM, Camelot key and the artist's
-// genres. GetSongBPM's data is licensed CC BY 4.0, so it may be saved and reused with credit
+// It reads tools/songlist.txt ("Artist - Title | Genre" lines), looks each song up on GetSongBPM through the
+// live site's server function (which holds the key), and saves title, artist, BPM, Camelot key, the genre
+// from the list (for the Playground's genre filter) and the artist's genres from GetSongBPM. GetSongBPM's data is licensed CC BY 4.0, so it may be saved and reused with credit
 // (the Playground shows "Song data from GetSongBPM.com" on every page).
 //
 // Run it again to refresh the BPMs and keys, or after adding songs to the list:
@@ -33,11 +33,12 @@ async function ask(params) {
 const songs = [];
 const missing = [];
 const seen = new Set();
-for (const [i, line] of lines.entries()) {
+for (const [i, full] of lines.entries()) {
+  const [line, genre = null] = full.split(/\s+\|\s+(?=[^|]+$)/); // "Artist - Title | Genre"
   const song = await lookupLine(ask, line);
   if (song && !seen.has(song.id)) {
     seen.add(song.id);
-    songs.push({ ...song, asked: line });
+    songs.push({ ...song, genre, asked: line });
   } else if (!song) {
     missing.push(line);
   }

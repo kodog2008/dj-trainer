@@ -77,10 +77,12 @@ def fake_songbpm(route):
 MINE = {"My Banger": ("M1", "Me", 129, "1m"), "My Slow One": ("M2", "Me Too", 100, "1m"),
         "Half Time": ("M3", "Half Artist", 64, "1m")}
 
+GENRE = {'Ann': 'House', 'Bob': 'Dance-pop', 'Cat': 'House', 'Dan': 'EDM', 'Eve': 'House', 'Fay': 'Disco & 80s', 'Gus': 'EDM', 'Hal': 'EDM'}  # each built-in song's genre (for the genre filter)
+
 # The built-in list, made from SONGS: GetSongBPM's (key_of, mode) → Camelot.
 CAMELOT = {(9, 0): (8, "A"), (4, 0): (9, "A"), (2, 0): (7, "A"), (0, 1): (8, "B")}
 FAKE_CATALOG = "export const CATALOG_DATE = '2026-12-20';\nexport const CATALOG = " + json.dumps([
-    {"id": i, "title": t, "artist": a, "genres": g, "bpm": b, "camelot": {"n": CAMELOT[(k, m)][0], "ab": CAMELOT[(k, m)][1]}}
+    {"id": i, "title": t, "artist": a, "genres": g, "genre": GENRE[a], "bpm": b, "camelot": {"n": CAMELOT[(k, m)][0], "ab": CAMELOT[(k, m)][1]}}
     for (i, t, a, g, b, k, m) in SONGS]) + ";"
 
 
@@ -190,18 +192,64 @@ with sync_playwright() as p:
     check(cat["n"] >= 300 and cat["ids"] == cat["n"] and cat["ok"], f"built-in list: {cat['n']} songs, each once, every one with a BPM (80-190) and a Camelot key")
     check(cat["keep"] and cat["keep"][0].startswith("Feel So Close"), f"I Gotta Feeling → Feel So Close first ({cat['keep']}; {cat['fits']} songs fit)")
 
+    # The smart search (fuzzy.js) on the real list: typos and half-typed words.
+    fz = page.evaluate("""async () => {
+      const { CATALOG } = await import('/js/playground/catalog.js');
+      const f = await import('/js/playground/fuzzy.js');
+      const top = (q) => (f.searchSongs(q, CATALOG, 3)[0] || {}).title || null;
+      const t0 = performance.now();
+      for (let i = 0; i < 20; i++) f.searchSongs('feel so cloes', CATALOG);
+      return { q: ['feel so cloes', 'i gota feling', 'hotel rom', 'blindng lights', 'sandstrom', 'one more', 'feel so cl'].map(top),
+        none: f.searchSongs('xyzzy qwrt', CATALOG).length, artist: f.searchSongs('calvn haris', CATALOG, 5).every((s) => s.artist === 'Calvin Harris'),
+        typos: [f.typos('cloes', 'close'), f.typos('feling', 'feeling'), f.typos('abc', 'xyz')], ms: (performance.now() - t0) / 20,
+        genres: CATALOG.every((s) => typeof s.genre === 'string' && s.genre.length > 2), nGenres: new Set(CATALOG.map((s) => s.genre)).size };
+    }""")
+    check(fz["q"][0] and fz["q"][0].startswith("Feel So Close"), f"'feel so cloes' finds Feel So Close ({fz['q'][0]})")
+    check(fz["q"][1:6] == ["I Gotta Feeling", "Hotel Room Service", "Blinding Lights", "Sandstorm", "One More Time"] and fz["q"][6].startswith("Feel So Close"),
+          f"typos and half-typed words still find the song ({fz['q'][1:]})")
+    check(fz["none"] == 0 and fz["artist"], "nonsense finds nothing; a misspelt artist finds their songs")
+    check(fz["typos"] == [1, 1, 3], f"swapped or missing letters count as one typo ({fz['typos']})")
+    check(fz["ms"] < 15, f"fast enough to run on every key press ({fz['ms']:.1f} ms)")
+    check(fz["genres"] and fz["nGenres"] >= 6, f"every built-in song has a genre ({fz['nGenres']} genres)")
+
+    # Fits a MacBook: on each screen size, the real list's 5 suggestions for I Gotta Feeling fit with no sideways scroll.
+    for w, h in [(1280, 800), (1440, 900), (1512, 982)]:
+        page.set_viewport_size({"width": w, "height": h})
+        page.goto(BASE + "playground.html")
+        page.fill("#pg-q", "i gotta feeling")
+        page.click("#pg-local .pg-song-btn >> nth=0")
+        fitr = page.evaluate("""() => ({ sw: document.documentElement.scrollWidth, n: document.querySelectorAll('#pg-match-list .pg-song-btn').length,
+          bottom: Math.max(...[...document.querySelectorAll('#pg-match-list .pg-song-btn, #pg-wheel')].map((e) => e.getBoundingClientRect().bottom)) })""")
+        check(fitr["sw"] <= w and fitr["n"] == 5 and fitr["bottom"] <= h, f"fits {w}x{h}: wheel and 5 song cards on screen, no sideways scroll ({fitr})")
+    page.set_viewport_size({"width": 1440, "height": 900})
+
     page.evaluate("localStorage.clear()")
     page.route("**/js/playground/catalog.js", lambda rt: rt.fulfill(status=200, content_type="text/javascript", body=FAKE_CATALOG))
     page.route("**/api/songbpm*", fake_songbpm)
     page.route("**/api/youtube*", lambda rt: rt.fulfill(status=200, content_type="application/json", body=json.dumps(VIDEOS)))
     page.reload()
     check(page.is_visible("#pg-search") and page.text_content(".pg-ask") == "What song are you playing?", "screen 1: 'What song are you playing?'")
+    # Typing: instant suggestions from the known songs, no request; GetSongBPM only after a pause or Enter.
+    page.type("#pg-q", "sme sam", delay=30)
+    local = page.eval_on_selector_all("#pg-local b", "bs => bs.map(b => b.textContent)")
+    check(local[:1] == ["Same Same"] and page.is_visible("#pg-local-group"), f"suggestions appear while typing, typos allowed ({local})")
+    check(calls == [], f"no GetSongBPM request while typing ({len(calls)})")
+    page.wait_for_timeout(1100)
+    check(len(calls) == 1 and calls[0]["q"] == "sme sam", f"one request after a pause in typing ({calls})")
+    page.press("#pg-q", "Enter")
+    page.wait_for_timeout(200)
+    check(len(calls) == 1, "the same search isn't asked twice")
+    page.press("#pg-q", "ArrowDown")
+    check(page.get_attribute("#pg-local .pg-song-btn >> nth=0", "aria-selected") == "true", "arrow keys move through the suggestions")
+    page.fill("#pg-q", "")
+    calls.clear()
     page.fill("#pg-q", "Seed - Seed Artist")
-    page.click("#pg-form button")
+    page.press("#pg-q", "Enter")
     page.wait_for_selector("#pg-results .pg-song-btn")
-    check(calls[-1] == {"mode": "search", "q": "Seed", "artist": "Seed Artist"}, f"'Song - Artist' searches for both ({calls[-1]})")
+    check(calls[-1] == {"mode": "search", "q": "Seed", "artist": "Seed Artist"}, f"Enter asks GetSongBPM; 'Song - Artist' searches for both ({calls[-1]})")
     rows = page.eval_on_selector_all("#pg-results .pg-song-btn", "bs => bs.map(b => [b.textContent, b.disabled])")
-    check("≈128 BPM · key 8A" in rows[0][0] and not rows[0][1], f"result shows ≈BPM and Camelot key ({rows[0][0]})")
+    first = page.eval_on_selector_all("#pg-results .pg-song-btn >> nth=0", "bs => [bs[0].querySelector('.pg-bpm').textContent, bs[0].querySelector('.pg-key').textContent, bs[0].querySelector('.pg-cover').textContent]")
+    check(first == ["128 BPM", "8A", "SA"] and not rows[0][1], f"song card: cover with the artist's initials, BPM and key badges ({first})")
     check(rows[1][1] and "<i>No BPM</i>" in rows[1][0] and page.locator("#pg-results i").count() == 0, "a song with no BPM can't be picked; names are text, not HTML")
     check("approximate" in page.text_content("#pg-search-status"), "marked approximate")
 
@@ -218,8 +266,47 @@ with sync_playwright() as p:
     check(titles() == ["Up One", "Faster"], f"build it up ({titles()})")
     page.click("[data-energy=down]")
     check(titles() == ["Down One", "Slower"], f"bring it down ({titles()})")
-    all_titles = page.evaluate("playground.candidates.map(s => s.title)")
-    check("Too Fast" not in all_titles, "a song 9% faster is never suggested")
+    every = lambda: page.evaluate("""() => [...document.querySelectorAll('[data-energy]')].flatMap((b) => { b.click();
+      return [...document.querySelectorAll('#pg-match-list b')].map((x) => x.textContent); })""")
+    check("Too Fast" not in every(), "a song 9% faster isn't suggested (tempo range starts at ±6%)")
+
+    # The Camelot wheel: 24 keys; the song's key and the 3 that mix with it lit; the hovered song's key outlined.
+    check(page.locator("#pg-wheel .wheel-key").count() == 24 and page.text_content("#pg-wheel .wheel-seed text") == "8A"
+          and sorted(page.eval_on_selector_all("#pg-wheel .wheel-match", "gs => gs.map(g => g.dataset.key)")) == ["7A", "8B", "9A"],
+          "Camelot wheel: 8A lit as the song's key, 7A, 9A and 8B lit as matches")
+    page.click("[data-energy=keep]")
+    page.hover("#pg-match-list li:has-text('Swap Song') .pg-song-btn")
+    check(page.eval_on_selector_all("#pg-wheel .wheel-hover", "gs => gs.map(g => g.dataset.key)") == ["8B"], "pointing at a song outlines its key on the wheel")
+
+    # Filters, behind the Filters button.
+    check(not page.is_visible("#pg-filters"), "filters hidden until 'Filters' is pressed")
+    page.click("#pg-filters-btn")
+    opts = page.eval_on_selector_all("#pg-f-genre option", "os => os.map(o => o.value)")
+    check(opts[0] == "" and set(opts[1:]) == {"House", "Dance-pop", "EDM", "Disco & 80s"}, f"genre menu lists the genres that fit ({opts})")
+    check(page.input_value("#pg-f-min") == "121" and page.input_value("#pg-f-max") == "135", "tempo range starts at 121-135 (±6% of 128)")
+    page.select_option("#pg-f-genre", "House")
+    page.click("[data-energy=build]")
+    check(titles() == ["Up One"] and page.text_content("#pg-filter-count") == "· 1", f"genre filter: House only ({titles()}); the button shows 1 filter on")
+    page.click("[data-energy=down]")
+    check(titles() == ["Down One"], f"genre filter on another tab ({titles()})")
+    page.select_option("#pg-f-genre", "Dance-pop")
+    st = page.text_content("#pg-match-status")
+    check(st == 'No "Bring it down" songs with these filters. Try "Keep the energy" (1).', f"nothing on this tab: it says which tab has songs ({st})")
+    check(page.eval_on_selector_all("#pg-f-genre option", "os => os.map(o => o.textContent)")[1:] == ["House (4)", "Dance-pop (1)", "Disco & 80s (1)", "EDM (1)"], f"""genre menu counts songs that fit ({page.eval_on_selector_all("#pg-f-genre option", "os => os.map(o => o.textContent)")})""")
+    page.click("#pg-f-reset")
+    page.fill("#pg-f-max", "142")
+    check("Too Fast" in every(), "widening the tempo range to 142 lets the 140 BPM song in")
+    page.click("#pg-f-reset")
+    page.click("[data-energy=keep]")
+    page.fill("#pg-f-artist", "ann")
+    check(sorted(titles()) == ["Also Ann", "Same Same"], f"artist filter (and both of that artist's songs) ({titles()})")
+    page.click("#pg-f-reset")
+    page.check("[name=pg-f-key][value=exact]")
+    ev = every()
+    check("Swap Song" not in ev and "Up One" not in ev and ("Same Same" in ev or "Also Ann" in ev) and "Faster" in ev, f"'Same key only' drops the close keys ({ev})")
+    page.click("#pg-f-reset")
+    check(page.text_content("#pg-filter-count") == "", "Reset clears the filters")
+    page.click("#pg-filters-btn")
     page.click("[data-energy=keep]")
     check("Seed Song (Remix)" not in titles(), "the searched song (or its remix) isn't suggested")
     check(page.is_visible(".site-footer a[href='https://getsongbpm.com']"), "GetSongBPM backlink on the Playground page")
@@ -289,7 +376,7 @@ with sync_playwright() as p:
     check(page.text_content("#pg-mine-count") == "(3)" and page.locator("#pg-mine-list li").count() == 3, "My songs list shows 3")
     page.click("#pg-results .pg-song-btn >> nth=0")
     check(sorted(titles()[:2]) == ["Half Time", "My Banger"] and "One of your songs" in page.text_content("#pg-match-list .pg-reason"), f"My songs come first when they fit ({titles()})")
-    check("My Slow One" not in page.evaluate("playground.candidates.map(s => s.title)"), "my songs that don't fit (100 BPM) aren't suggested")
+    check("My Slow One" not in every(), "my songs that don't fit (100 BPM) aren't suggested")
     page.click("#pg-matches .pg-back")
     page.click("#pg-mine-list li:has-text('Half Time') .pg-mine-del")
     check(page.locator("#pg-mine-list li").count() == 2 and page.text_content("#pg-mine-count") == "(2)", "✕ removes a song from My songs")

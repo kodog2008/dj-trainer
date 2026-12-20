@@ -116,7 +116,7 @@ const DANCE = new Set(['electronic', 'dance', 'house', 'edm', 'techno', 'trance'
 // { id, title, artist, genres, bpm, camelot, rel, mine }. Songs you looked up yourself before (`mine`) come
 // first, then songs whose artist shares genres with the searched song, then the closest tempo, then the
 // same key. One song per artist, and never the searched song itself.
-export function pickMatches(seed, candidates, energy, count = 5) {
+export function pickMatches(seed, candidates, energy, count = 5, { onePerArtist = true } = {}) {
   const seedGenres = new Set(seed.genres || []);
   const norm = (t) => String(t).toLowerCase().replace(/\s*[([].*$/, '').trim(); // "Song (Remix)" → "song"
   const scored = candidates
@@ -137,7 +137,7 @@ export function pickMatches(seed, candidates, energy, count = 5) {
   const out = [];
   for (const { s } of scored) {
     const a = String(s.artist).toLowerCase();
-    if (artists.has(a)) continue;
+    if (onePerArtist && artists.has(a)) continue;
     artists.add(a);
     out.push(s);
     if (out.length === count) break;
@@ -157,10 +157,19 @@ export function formatTime(sec) {
 
 // Is `song` a match for `seed` (BPM within about 6%, a compatible key)? Returns how its key relates, or null.
 export function relationTo(seed, song) {
-  if (!song.camelot || song.bpm == null || Math.abs(song.bpm - seed.bpm) / seed.bpm > BPM_RANGE) return null;
+  if (song.bpm == null || Math.abs(song.bpm - seed.bpm) / seed.bpm > BPM_RANGE) return null;
+  return keyRelation(seed, song);
+}
+
+// How song's key relates to seed's ('same', 'up', 'down', 'swap'), or null if they don't mix. Key only.
+export function keyRelation(seed, song) {
+  if (!song.camelot || !seed.camelot) return null;
   const k = compatibleKeys(seed.camelot).find((x) => x.c.n === song.camelot.n && x.c.ab === song.camelot.ab);
   return k ? k.rel : null;
 }
+
+// The default tempo range for a song: whole BPMs within about 6%.
+export const tempoRange = (bpm) => ({ min: Math.ceil(bpm * (1 - BPM_RANGE)), max: Math.floor(bpm * (1 + BPM_RANGE)) });
 
 // When to start mixing: the outro is assumed to be the last 32 bars (4 beats each) of song 1.
 // Returns the outro's length in seconds, and (if the song's length is known) the time it starts.
