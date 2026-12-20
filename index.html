@@ -37,6 +37,7 @@
   <!-- Lessons: the list, and the lesson you're doing -->
   <section id="lessons" class="lessons" aria-label="Lessons">
     <strong>Lessons</strong>
+    <button id="tour-start-top" class="tour-start">New to the FLX4? Start with the controller tour</button>
     <div id="lesson-list" class="lesson-list"></div>
   </section>
   <section id="lesson" class="lesson" hidden aria-live="polite">
@@ -93,7 +94,7 @@
     <button id="learn-all-btn" disabled>Learn all controls</button>
     <button id="learn-missing-btn" disabled>Learn missing controls</button>
     <button id="learn-pads-btn" disabled title="Learn the 16 pads again, in HOT CUE mode">Relearn pads</button>
-    <button id="tour-start-btn">Controller tour</button>
+    <button id="tour-start-btn" class="tour-start">Controller tour</button>
     <span class="spacer"></span>
     <button id="export-btn">Export profile</button>
     <label class="file-btn">Import profile<input id="import-input" type="file" accept=".json,application/json" hidden></label>
@@ -122,31 +123,29 @@
     </div>
   </section>
 
-  <!-- The controller tour: touch any control and a card explains it -->
+  <!-- The controller tour, and the card that explains a control -->
   <section id="tour" class="tour" aria-label="Controller tour">
-    <div id="tour-offer" class="tour-offer" hidden>
-      <span><strong>New to the FLX4?</strong> Take the controller tour: touch any control and the app explains
-        what it does, why DJs use it, and something to try.</span>
-      <button id="tour-offer-start" class="primary">Start the tour</button>
-      <button id="tour-offer-later" class="link">Not now</button>
+    <div id="tour-bar" class="tour-bar" hidden>
+      <strong>Controller tour</strong>
+      <span id="tour-step" class="tour-step"></span>
+      <span id="tour-dots" class="tour-dots"></span>
+      <span class="spacer"></span>
+      <button id="tour-back">Back</button>
+      <button id="tour-next">Next</button>
+      <button id="tour-end" class="link">End the tour</button>
+      <p id="tour-status" class="tour-status" aria-live="polite"></p>
     </div>
-    <div id="tour-progress" class="tour-progress" hidden>
-      <div class="tour-head">
-        <strong>Controller tour</strong>
-        <span id="tour-count"></span>
-        <span class="spacer"></span>
-        <button id="tour-reset-btn" class="link">Start again</button>
-        <button id="tour-end-btn" class="small-btn">End the tour</button>
-      </div>
-      <p class="help">Touch each control on your FLX4. Purple outline = still to try, green = tried. Still to try:</p>
-      <div id="tour-left" class="tour-left"></div>
-      <p id="tour-finished" class="tour-finished" hidden>🎉 You've tried every control the trainer uses. Next: the lessons.</p>
+    <div id="tour-finished" class="tour-finished" hidden>
+      <span>🎉 <strong>Tour done.</strong> <span id="tour-finished-count"></span> Next: learn to prep a track with hot cues.</span>
+      <button id="tour-to-lesson" class="primary">Start Lesson 1</button>
+      <button id="tour-finished-close" class="link">Close</button>
     </div>
     <article id="tour-card" class="tour-card" hidden>
       <div class="tour-card-head">
         <span id="tour-card-control" class="tour-card-control"></span>
-        <span id="tour-card-tried" class="tour-card-tried" hidden>✓ tried</span>
         <span class="spacer"></span>
+        <label class="check" title="Switch off to stop cards popping up while you mix"><input id="tour-cards-on" type="checkbox" checked> Show a card when I touch a control</label>
+        <button id="tour-back-to-step" class="link" hidden>Back to the tour step</button>
         <button id="tour-relearn" class="link" title="If this control doesn't work, learn it again">Learn this control again</button>
         <button id="tour-close" class="link" aria-label="Close the card">✕</button>
       </div>

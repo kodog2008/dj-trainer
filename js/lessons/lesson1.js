@@ -18,7 +18,7 @@ export default {
   need: ['Your FLX4, connected', 'The pads on deck 1 in HOT CUE mode (press HOT CUE above the pads)', 'About 5 minutes'],
   track: 'night-shift', // the practice track this lesson uses (Night Shift, deep house)
   deck: 1,
-  card: 'pads', // the controller card to show with the ⓘ
+  card: 'd1.pad1', // the controller card to show with the ⓘ
   steps: [
     {
       type: 'hotCue', pad: 1, section: 'Intro',

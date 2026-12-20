@@ -137,7 +137,7 @@ function onMidiMessage(msg) {
   const control = CONTROLS_BY_ID[id];
   markSeen(id);
   diagram.flash(id);
-  tour.touched(id); // the controller tour explains it (only while the tour is on)
+  tour.touched(id); // show its card (or tick off the tour step)
 
   // Turn the message into a simple event, show it on the drawing, and act on it.
   if (control.type === 'switch3') {
@@ -428,7 +428,9 @@ const tour = createTour({
   diagram,
   canRelearn: () => !$('learn-all-btn').disabled, // only once the controller is connected
   onRelearn: (id) => learner.start([id]),
+  onFinish: () => document.querySelector('[data-lesson="hot-cue-prep"]').click(), // "Start Lesson 1"
 });
+window.djTrainer.tour = tour;
 applyProfile();
 
 // If MIDI permission was already given on an earlier visit, connect straight away.

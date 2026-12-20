@@ -12,8 +12,8 @@ instead of running next to rekordbox. Milestone 2 (practice decks v1) was built 
 2. **Done:** hot cues, loops, jog wheel (with scratching), SYNC. Both stages checked on the real FLX4.
 3. **Done:** built-in practice tracks (four styles of house) and the Echo effect (BEAT FX).
 
-**Milestone 3 (started Dec 18):** a first **controller tour** (to be replaced by a better one later) and
-**Lesson 1: Prep your track with hot cues** are built. Lessons 2 to 7 come next.
+**Milestone 3 (started Dec 18):** the **controller tour** (redone Dec 20: a card for every control, and a
+step-by-step tour of the main ones) and **Lesson 1: Prep your track with hot cues** are built. Lessons 2 to 7 come next.
 
 **Music (Dec 18):** most beginners mix Spotify songs inside rekordbox, which this app can't play
 (Spotify's rules ban mixing its songs). So the app makes its own **practice tracks**, and both decks
@@ -90,15 +90,15 @@ The section names show on the overview and on the waveform where each one starts
 
 ## Controller tour check (with the real FLX4)
 
-1. Press **Controller tour** (or **Start the tour** on the offer). The tour panel and the drawing fill the screen.
-   Every control the trainer uses has a purple outline.
-2. Touch PLAY on deck 1: its card shows on the right, "Tried on your FLX4" goes up by one, and PLAY turns
-   green on both decks (both decks share a card).
-3. Touch a few more, including a pad, a knob, the jog wheel and the Beat FX switch. Read each card:
-   is anything wrong, unclear, or too long? Note which control.
-4. Click a control on the drawing: its card shows, but it doesn't count as tried.
-5. Touch a control the trainer doesn't use yet (LOAD, MIC LEVEL): its card says so.
-6. Keep going until all 23 are tried. End the tour; touching controls no longer shows cards.
+1. Touch any control on the FLX4: a card shows above the drawing with its name, what it does, why DJs use it,
+   and one thing to try. Try a pad, a knob, the jog wheel and a Beat FX button. Is any card wrong, unclear or too long?
+2. On the card, untick **Show a card when I touch a control**: touching no longer shows cards (clicking the
+   drawing still does). Tick it again.
+3. Press **New to the FLX4? Start with the controller tour** (above the decks) or **Controller tour** (under them).
+   It goes through PLAY, CUE, SYNC, tempo, HI, MID, LOW, filter, faders, crossfader, hot cues, loops and Beat FX.
+4. On each step, the control is lit on the drawing. Touch it on the FLX4: the step ticks off (green dot). Do the
+   "Try it", then press **Next**. Skipping with Next, and going back with **Back**, also work.
+5. At the end, **Start Lesson 1** opens the first lesson.
 
 ## Echo check (stage 3, with the real FLX4)
 
@@ -159,8 +159,8 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
 | `js/lessons/lesson1.js` | Lesson 1 as data: what, why, what you need, which track, and the steps (which pad goes on which section). |
 | `js/lessons/runner.js` | Runs a lesson: intro and setup check, "Watch it first", your turn (step list, countdown, feedback), and results. Checks each hot cue against the bar its section starts on. |
 | `js/lessons/index.js` | The list of lessons (and the ones coming soon). |
-| `js/cards.js` | The controller tour's cards: for each control, what it does, why DJs use it, and something to try. Lessons will reuse them. |
-| `js/tour.js` | The controller tour: shows a card when you touch or click a control, counts what you've tried on the FLX4, and outlines what's left. |
+| `js/cards.js` | A card for each of the 77 controls: what it does, why DJs use it, and one thing to try. Deck 1 and deck 2 share wording, with the deck number filled in. |
+| `js/tour.js` | Shows a control's card when you touch or click it, and runs the step-by-step tour (13 steps, PLAY to Beat FX), ticking each step off when you touch that control on the FLX4. |
 | `js/audio/echo.js` | Beat FX: Echo, locked to the beat. BEAT ◀ ▶ sets 1/4 to 4 beats, LEVEL/DEPTH the volume and length, the channel switch which deck is echoed. |
 | `js/audio/testbeats.js` | Makes simple practice beats and click tracks in code, so no copyrighted music is ever needed. |
 | `js/ui/deckstrip.js` | The deck strips: scrolling waveform with beat, bar and phrase lines, the whole-track overview, and the BPM tools. |
@@ -168,7 +168,7 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
 | `tests/practice_decks_test.py` | Tests the practice decks: BPM detection, loading files, the FLX4 controls, and the mixer's actual sound. |
 | `tests/practice_decks_stage2_test.py` | Tests hot cues, loops, the jog wheel and SYNC, including 32+ bars of SYNC rendered offline. |
 | `tests/lesson1_test.py` | Tests Lesson 1 with a pretend FLX4, making beginner mistakes (a beat early, a bar late, the wrong pad). |
-| `tests/tour_test.py` | Tests the controller tour: every control has a card, touching counts, clicking doesn't, progress is saved, and "Learn this control again" works. |
+| `tests/tour_test.py` | Tests the cards (all 77, deck 2's say deck 2) and the tour: the order, ticking off, wrong control, skip, Back, saved progress, and that PLAY still plays. |
 | `tests/echo_test.py` | Tests Echo: echoes rendered offline land exactly on the beat at every length and tempo; LEVEL, channel switch, OFF and "echo out"; and the FLX4's BEAT FX controls. |
 | `tests/practice_tracks_test.py` | Tests the practice tracks: BPM, key, style (and that the four really differ), length, sections on 8-bar phrases, drums-only intro and outro, no kick in the breakdown, and each EQ knob removing its part. |
 

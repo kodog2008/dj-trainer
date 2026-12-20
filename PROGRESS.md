@@ -31,7 +31,7 @@ A running record of how DJ Trainer was built, for my Claude Corps application (C
 |---|---|---|---|
 | 1 | Live controller mirror | Done, live | Dec 13, 2026 |
 | 2 | Practice decks v1 (the trainer plays the music) | Done: all 3 stages built and checked on my FLX4 (decks, mixer, hot cues, loops, jog, SYNC, 4 practice tracks, Echo) | Dec 18, 2026 |
-| 3 | Controller tour and lessons | In progress: first controller tour built (I don't like it; a different one later); Lesson 1 built (needs my FLX4 check) | |
+| 3 | Controller tour and lessons | In progress: controller tour redone Dec 20 (a card for every control plus a step-by-step tour) and Lesson 1 built; both need my FLX4 check | |
 | 4 | Grading, progress and more effects | Not started | |
 | 4b | Coach over rekordbox (for Spotify users) | Not started (planned mid-January) | |
 | 5 | AI coach | Not started | |
@@ -77,6 +77,20 @@ The best material for the "time you used AI to get something real done" answer a
 | | | | | |
 
 ## Log
+
+### Dec 20, 2026: Controller tour redone
+
+- I didn't like the first controller tour (Dec 18): it was a checklist of "try every control" with one shared card for groups of controls. Rebuilt it the way I first described it:
+  - **A card for every one of the 77 controls**, written for total beginners: its name, what it does in plain words, why DJs use it, and one "Try it" using the practice decks. Deck 2's cards talk about deck 2, and each pad has its own card (pad 1: bar 1, pad 2: the groove, pad 3: the breakdown...). The 18 controls the trainer doesn't use yet (LOAD, MIC, headphones...) say so.
+  - **Touch any control on the FLX4, or click it on the drawing, and its card shows.** A switch on the card turns touch cards off, so they don't pop up while I mix.
+  - **A Tour button** that walks through the main controls in order: PLAY, CUE, SYNC, tempo, HI, MID, LOW, filter, faders, crossfader, hot cues, loops, Beat FX (13 steps). Each step lights the control on the drawing and shows its card, and ticks off when I touch it on my FLX4. Back and Next always work. The tour stays at the top of the screen so the lit control is visible on the drawing below. At the end it offers Lesson 1.
+- New `tests/tour_test.py`: 29 checks, all passing, including that PLAY still plays the deck while cards show (the practice decks still work). All seven test files pass (tour 29, Lesson 1 33, controller 69, decks stage 1 40, stage 2 52, practice tracks 57, Echo 28).
+- Found while checking screenshots: the card pushed the lit control off the screen, and the new switch made the toolbar wrap. Fixed by keeping the tour at the top while the drawing scrolls underneath, and moving the switch onto the card.
+
+**What I learned:** writing each card once with the deck number filled in gives 77 cards without copying text 77 times, so fixing a sentence fixes it on both decks. And a tour that goes one control at a time, in the order you'd use them, is easier to follow than a list of everything.
+
+**Next:** Try the tour and Lesson 1 on my FLX4 (README, "Controller tour check" and "Lesson 1 check"), and say which cards are confusing or too long. Then Lesson 2: counting phrases.
+
 
 ### Dec 18, 2026: 26 new controls learned, practice decks finished and checked on my FLX4, Spotify finding, practice tracks, Echo, controller tour, Lesson 1
 
