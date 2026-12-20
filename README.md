@@ -193,6 +193,20 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
    up (listen: the kicks should hit together), SYNC lights, and it stays together for at least 32 bars.
    Move deck 1's tempo slider: deck 2 follows. Move deck 2's own slider: SYNC turns off.
 
+## Song lookup test (Playground step 1, hidden page)
+
+A hidden page (not linked from the app) for checking GetSongBPM before Playground is built:
+**https://dj-trainer-sigma.vercel.app/lab/songbpm.html**. Type a song and press **Look up** to see its BPM,
+key and Camelot key. **Songs at this BPM** and **Songs in A minor** check whether GetSongBPM can list songs
+that mix well. "What GetSongBPM actually sent" shows the raw answer.
+
+It needs a GetSongBPM key first (until then it says "No GetSongBPM key yet"):
+1. Sign up at https://getsongbpm.com/api (free). Their rule: the site must link back to getsongbpm.com
+   (the page does, at the bottom). Use the live site's address as the website.
+2. In Vercel: the dj-trainer project → **Settings → Environment Variables** → add
+   `GETSONGBPM_API_KEY` = your key (Production), then **Deployments → Redeploy** the latest one.
+3. Open the page and look up a song (e.g. "Delilah"). Never put the key in the code or a commit.
+
 ## How it works (one file at a time)
 
 | File | What it does |
@@ -231,6 +245,9 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
 | `tests/lesson1_test.py` | Tests the lesson engine with Lesson 1 and a pretend FLX4, making beginner mistakes (a beat early, a bar late, the wrong pad). |
 | `tests/lesson3_test.py` | Tests Lesson 3 (bass swap): the setup check and needles, a late start on deck 2, the swap on deck 2's bar 17, smooth and sudden fades. |
 | `tests/lesson_flow_test.py` | Tests the three parts every lesson has: the demo (captions, pause, half speed, replay, knobs put back after), step by step (rewinding, retrying a miss, skipping), Do it with me, arrows, the countdown and its click. |
+| `api/songbpm.js` | A server function on Vercel (not in the page): adds the secret GetSongBPM key and asks GetSongBPM for a song's BPM and key (or songs at a BPM, or in a key). The key never reaches the browser. |
+| `lab/songbpm.html`, `lab/songbpm.js` | The hidden song lookup test page, and its helpers: turning GetSongBPM's answer into a table and its "Open Key" into Camelot (1m = 8A). |
+| `tests/songbpm_test.py` | Tests the song lookup page with made-up answers, and the server function in Node with a pretend GetSongBPM: the key stays in a header, never in the page or an address; bad requests refused; errors not cached. |
 | `tests/lesson_stage_test.py` | Tests the lesson screen: it fits on 13", 14" and 15" MacBook screens; the highway's blocks (labels, lanes, beats, long fades); the focus view's close-ups and map; ratings, a miss done for you, combos and stars. |
 | `tests/lesson_helpers.py` | Shared set-up for the lesson tests: a pretend FLX4 with every control learned. |
 | `tests/tour_test.py` | Tests the cards (all 77, deck 2's say deck 2) and the tour: the order, ticking off, wrong control, skip, Back, saved progress, and that PLAY still plays. |
@@ -327,4 +344,5 @@ python3 tests/lesson1_test.py
 python3 tests/lesson3_test.py
 python3 tests/lesson_flow_test.py
 python3 tests/lesson_stage_test.py
+python3 tests/songbpm_test.py
 ```

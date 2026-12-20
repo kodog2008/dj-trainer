@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- A hidden test page (not linked from the app): checks GetSongBPM before Playground is built. -->
+  <meta name="robots" content="noindex">
+  <title>Song lookup test (GetSongBPM)</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; background: #0e1016; color: #e8eaf2; max-width: 900px; margin: 40px auto; padding: 0 20px; }
+    h1 { font-size: 24px; margin: 0 0 4px; }
+    .note { color: #9aa0b4; margin: 0 0 24px; }
+    form { display: flex; gap: 8px; margin: 0 0 12px; flex-wrap: wrap; align-items: center; }
+    input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #343a4d; background: #171a24; color: inherit; }
+    #q { flex: 1; min-width: 240px; }
+    button { font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 0; background: #8b7bff; color: #fff; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #262b3a; }
+    th { color: #9aa0b4; font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+    .big { font-weight: 700; font-size: 18px; }
+    #status { color: #f0b45f; min-height: 1.5em; }
+    details { margin-top: 24px; color: #9aa0b4; }
+    pre { white-space: pre-wrap; font-size: 12px; background: #171a24; padding: 12px; border-radius: 8px; max-height: 400px; overflow: auto; }
+    a { color: #9ec9ff; }
+    .credit { margin-top: 32px; font-size: 14px; color: #9aa0b4; }
+  </style>
+</head>
+<body>
+  <h1>Song lookup test</h1>
+  <p class="note">Type a song and see its BPM and key. This is a hidden test page for Playground mode.</p>
+
+  <form id="search">
+    <input id="q" placeholder="Song name, e.g. Delilah" autocomplete="off">
+    <button>Look up</button>
+  </form>
+  <form id="explore">
+    <span>Can it list songs?</span>
+    <input id="bpm" type="number" value="124" style="width:90px"> <button type="button" id="by-bpm">Songs at this BPM</button>
+    <button type="button" id="by-key">Songs in A minor (8A)</button>
+  </form>
+  <div id="status"></div>
+
+  <table id="results" hidden>
+    <thead><tr><th>Song</th><th>Artist</th><th>BPM</th><th>Key</th><th>Camelot</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <details><summary>What GetSongBPM actually sent (for checking its fields)</summary><pre id="raw"></pre></details>
+
+  <!-- GetSongBPM's rule: a link back to their site wherever their data is shown. -->
+  <p class="credit">Song BPM and key data from <a href="https://getsongbpm.com" id="credit">GetSongBPM.com</a>.</p>
+
+  <script type="module">
+    import { toCamelot, songsFrom } from './songbpm.js';
+
+    const $ = (id) => document.getElementById(id);
+
+    async function ask(params) {
+      $('status').textContent = 'Asking GetSongBPM…';
+      $('results').hidden = true;
+      let data;
+      try {
+        const r = await fetch('/api/songbpm?' + new URLSearchParams(params));
+        data = await r.json();
+      } catch {
+        data = { error: 'The server function did not answer (it only runs on the live site, not with python http.server).' };
+      }
+      $('raw').textContent = JSON.stringify(data, null, 2);
+      if (data.error) { $('status').textContent = data.error; return; }
+      show(songsFrom(data));
+    }
+
+    function show(songs) {
+      const body = $('results').querySelector('tbody');
+      body.textContent = '';
+      for (const s of songs) {
+        const tr = document.createElement('tr');
+        const cells = [s.title, s.artist, s.bpm ?? '?', s.key ?? '?', toCamelot(s.openKey) ?? '?'];
+        cells.forEach((text, i) => {
+          const td = document.createElement('td');
+          td.textContent = text; // textContent, so a song name can never inject HTML
+          if (i === 2 || i === 4) td.className = 'big';
+          tr.append(td);
+        });
+        const link = document.createElement('td');
+        if (s.url) { const a = document.createElement('a'); a.href = s.url; a.textContent = 'GetSongBPM'; a.target = '_blank'; a.rel = 'noopener'; link.append(a); }
+        tr.append(link);
+        body.append(tr);
+      }
+      $('results').hidden = !songs.length;
+      $('status').textContent = songs.length ? `${songs.length} song${songs.length > 1 ? 's' : ''}` : 'No songs found.';
+    }
+
+    $('search').addEventListener('submit', (e) => { e.preventDefault(); ask({ mode: 'search', q: $('q').value }); });
+    $('by-bpm').addEventListener('click', () => ask({ mode: 'tempo', bpm: $('bpm').value }));
+    // A minor = key_of 9 (A, counting C = 0), mode 0 (minor). (Option names to be confirmed with a key.)
+    $('by-key').addEventListener('click', () => ask({ mode: 'key', key_of: 9, key_mode: 0 }));
+  </script>
+</body>
+</html>

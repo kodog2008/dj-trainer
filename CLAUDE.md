@@ -4,6 +4,7 @@ This file (CLAUDE.md) describes the project for Claude Code, which reads it auto
 
 ## Status
 
+- **Dec 20, 2026: lessons PAUSED; Playground mode (Milestone 6) started, moved ahead of Milestones 4, 4b and 5.** Step 1 (checking the data sources) done: see "Playground data sources" under Milestone 6. Built: `api/songbpm.js` (Vercel server function; holds the GetSongBPM key in the env var GETSONGBPM_API_KEY, sent as the X-API-KEY header; modes search / tempo / key; refuses anything else; caches good answers a day) and a hidden test page `lab/songbpm.html` (+ `lab/songbpm.js`: Open Key → Camelot, reading GetSongBPM's answer; noindex, not linked from the app; shows the GetSongBPM backlink and the raw answer). tests/songbpm_test.py 20 checks (no network: fake replies). **Waiting on the owner:** get a GetSongBPM key and add it in Vercel; then confirm the tempo/key options and field names from the raw answer.
 - **Dec 13, 2026: Milestone 1 done and live** at https://dj-trainer-sigma.vercel.app. Code on GitHub at https://github.com/kodog2008/dj-trainer (private for now; make public before applying). Commits use GitHub's private no-reply email. CLAUDE.md, PROGRESS.md and the test files are kept off the live site with .vercelignore.
 - Built with plain HTML, CSS and JavaScript, no framework. Learn mode with Back, Skip and click-to-relearn; the jog wheel and browse knob are learned in two steps. The setup is saved in the browser and can be exported/imported as a file. Live drawing, a "working" checklist and a raw MIDI message log.
 - **Tested on the real FLX4 from the live site:** the original 51 controls all work, and the app works with rekordbox open and playing audio.
@@ -94,7 +95,7 @@ The app should explain on screen why Spotify songs can't be loaded, and point to
 - The app doesn't include or download any copyrighted songs. Tests use generated sounds (for example a click track made in code). Any demo songs must be royalty-free with a license that allows it.
 - The app doesn't help anyone rip music from YouTube, Spotify or anywhere else. Copy-protected files (for example from streaming services) won't play, and that's fine.
 - The app never plays, streams or connects to Spotify audio (Spotify's Developer Policy bans mixing its content). Coach over rekordbox only watches the controller; rekordbox does the playing.
-- Playground shows song names, BPM and key only. Never links to ripped audio or downloads.
+- Playground shows song names, BPM and key only (plus links back to GetSongBPM, as its rules require). Never links to ripped audio or downloads. YouTube clips only through YouTube's own embedded player (no downloading, no overlays); 1001Tracklists is only linked to, never fetched or scraped.
 - **Don't download or scrape YouTube videos** (against YouTube's terms). A user can type in a timestamp they found themselves.
 - Saying the app works with an FLX4 is fine as long as it doesn't look official or endorsed.
 - Social media clips and the demo video: use music that's licensed for it (the platform's own sound library, royalty-free tracks, or original music).
@@ -144,9 +145,23 @@ The app should explain on screen why Spotify songs can't be loaded, and point to
 ### Milestone 5: AI coach
 - After each attempt, send the lesson and the score details (not audio) to Claude through the server function. Claude explains what to change next time, and users can ask questions.
 
-### Milestone 6: Playground mode
+### Milestone 6: Playground mode (started Dec 20; decisions made by the owner Dec 20)
+
+**Decisions (Dec 20). Keep it very simple: three screens.**
+1. **Search a song** (by name).
+2. **5 songs that mix well with it**, with an energy filter: **keep / build / lower** energy. "Mix well" = BPM close (about 6%) and a compatible key on the Camelot wheel (same number, one step either side, or the A/B swap); the energy filter picks among them (e.g. build = a little faster or one step up the wheel).
+3. **A transition plan card** for the pair: **when** (which bar / section to start the mix), **how** (the technique), **rekordbox steps** (what to press in rekordbox, in order), **YouTube clips of real DJs** doing transitions like it (embedded with YouTube's own player, optionally starting at a timestamp), and **links to 1001Tracklists** to find real sets that played the songs.
+- **v1 gives rekordbox steps only: no coach mode yet** (no live checking, no lesson engine). The user mixes in rekordbox (Spotify works there) with the card beside them.
+- The older plan below (your own library file, Claude picking the technique, opening the lesson engine) is for later versions.
+
+**Playground data sources (checked Dec 20; details in PROGRESS.md):**
+- **GetSongBPM** (song → BPM and key; songs at a BPM; songs in a key): free, needs an API key (sign up on getsongbpm.com/api). **Rule: a link back to getsongbpm.com is required wherever its data is shown, or the account is suspended without notice** (applies to private, educational and commercial use). API at https://api.getsong.co (api.getsongbpm.com forwards there): /search/, /tempo/ and /key/ exist (they ask for a key; made-up paths give 404); the key goes in an X-API-KEY header or api_key parameter. Their docs and terms pages refuse automated readers (403), so the rate limit, the tempo/key options and the field names are NOT yet confirmed: check them with the key. Keys are in "Open Key" notation (1d/1m...): Camelot = Open Key number + 7 (wrapping after 12), d → B, m → A.
+- **YouTube Data API v3** (searching for DJ transition videos): free with a Google Cloud project + API key. Default quota 10,000 units a day, and search has its own bucket of **100 searches a day**; resets at midnight Pacific; more only by a quota extension request. Rules: show YouTube results unchanged and attributed; don't store API data more than 30 days; never download or cache videos; link to YouTube's Terms (https://www.youtube.com/t/terms) and state that using the feature means agreeing to them; have a privacy policy that links Google's (http://www.google.com/policies/privacy); never overlay or change the player; player at least 200×200 px; don't autoplay; don't share the key or put it in open-source code (so server function only, like the Claude key). **Embedding a video needs no key and no quota**: `https://www.youtube.com/embed/VIDEO_ID?start=SECONDS&end=SECONDS` starts (and stops) a mix at a timestamp (whole seconds; it jumps to the nearest keyframe, up to ~2 s early). Plan: hand-pick clips (video id + start time) where possible, and use search sparingly with results cached.
+- **1001Tracklists:** no public API; no terms page found (only privacy and FAQ); its FAQ says it blocks data-centre IPs "to mitigate heavy scraping"; robots.txt doesn't block /search. **Never fetch or scrape it; only link.** Its search is a POST form (`/search/result.php`, field `main_search`, `search_selection` 2 = tracks, 1 = artists, 9 = tracklists), so a plain link can't pre-fill a search (a GET link shows "At least 2 characters are required"). v1: a link to a Google search limited to the site (`https://www.google.com/search?q=site:1001tracklists.com+"SONG"+"ARTIST"`), or a button that submits that form in the user's own browser (to test on the MacBook). Links to specific 1001Tracklists pages are fine when a person found them.
+
+**Older plan (later versions):**
 1. Pick a song you like, ideally from your rekordbox library file (read in the browser, never uploaded).
-2. Suggested songs from your own library: BPM within about 6% and a compatible key on the Camelot wheel (same number, one step either side, or the A/B swap). Later, Claude can suggest new songs, with BPM and key checked against a music data service that allows it.
+2. Suggested songs from your own library: BPM within about 6% and a compatible key on the Camelot wheel. Later, Claude can suggest new songs, with BPM and key checked against a music data service that allows it.
 3. Suggested transition point from house structure (16 or 32-bar intros and outros), your hot cues and phrases. Or type a timestamp from a mix you liked.
 4. Claude picks a technique that suits the two songs and explains why.
 5. Opens the lesson engine with those songs and that bar.
