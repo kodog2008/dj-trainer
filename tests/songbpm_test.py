@@ -105,7 +105,7 @@ function run(query) {
   out.tempo = await run({ mode: 'tempo', bpm: '124' });
   out.badBpm = await run({ mode: 'tempo', bpm: '999' });
   out.key = await run({ mode: 'key', key_of: '9', key_mode: '0' });
-  out.other = await run({ mode: 'song', id: '1' });
+  out.other = await run({ mode: 'lyrics', id: '1' });
   reply = { ok: false, status: 401, body: { error: 'API Key is invalid.' } };
   out.bad = await run({ mode: 'search', q: 'zzz' });
   out.calls = calls;

@@ -8,6 +8,7 @@
 //   /api/songbpm?mode=search&q=delilah   find songs by name (GetSongBPM's /search/)
 //   /api/songbpm?mode=tempo&bpm=124      songs at a BPM      (GetSongBPM's /tempo/)
 //   /api/songbpm?mode=key&key_of=0&key_mode=1   songs in a key (GetSongBPM's /key/)
+//   /api/songbpm?mode=song&id=Q16WQ9     one song's details  (GetSongBPM's /song/)
 // The tempo and key ones are for checking whether GetSongBPM can list songs that mix well (Playground).
 // Their exact options aren't published where we can read them yet, so the answer is passed back as is.
 //
@@ -42,6 +43,11 @@ module.exports = async (req, res) => {
     path = '/key/';
     params.set('key_of', String(parseInt(q.key_of, 10) || 0));
     params.set('mode', String(parseInt(q.key_mode, 10) || 0));
+  } else if (mode === 'song') {
+    const id = String(q.id || '');
+    if (!/^[A-Za-z0-9]{1,16}$/.test(id)) return res.status(400).json({ error: 'Bad song id.' });
+    path = '/song/';
+    params.set('id', id);
   } else {
     return res.status(400).json({ error: 'Unknown mode.' });
   }
