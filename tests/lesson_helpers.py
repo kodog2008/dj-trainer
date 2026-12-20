@@ -36,6 +36,12 @@ class FakeFlx4:
                 profile["controls"][f"d{d}.pad{k}"] = [f"note:{PAD_CHANNEL}:{self.pad_note(d, k)}"]
         js(f"p => localStorage.setItem('{PROFILE_KEY}', JSON.stringify(p))", profile)
 
+    def unlock(self, stars=None):
+        """Pretend earlier lessons were done with 2 stars, so later ones are unlocked (before connect())."""
+        progress = stars or {"hot-cue-prep": 2}
+        self.page.evaluate("p => localStorage.setItem('djtrainer.lessons.v1', JSON.stringify(p))",
+                           {k: {"completed": True, "stars": v} for k, v in progress.items()})
+
     def connect(self):
         page = self.page
         page.reload()

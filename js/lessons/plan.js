@@ -101,6 +101,7 @@ export function makePlan(lesson) {
 //   { glide }          move a knob/fader from one value to another between two beats
 //   { set }            put knobs and faders straight to these values
 //   { startAt }        start a deck by itself when the main deck reaches a beat
+//   { step }           "now showing step i" (so the screen can follow along)
 //   { end }            the end
 
 const fillBar = (text, s) => (text || '').replace(/\{bar\}/g, s.action === 'startOnPhrase' ? s.bars[0] : s.bar);
@@ -110,7 +111,7 @@ export const caption = (s) => fillBar(s.watch || s.do, s);
 function stepScript(plan, lesson, i) {
   const s = lesson.steps[i];
   const p = plan.steps[i];
-  const out = [];
+  const out = [{ step: i }];
   if (!p.playing) {
     // Paused: say what's next, wait a moment, do it.
     out.push({ say: caption(s) }, { wait: 2 }, { press: p.press }, { wait: 1.5 });

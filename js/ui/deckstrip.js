@@ -194,6 +194,7 @@ function buildStrip(container, engine, deck, onError) {
   }
 
   function draw() {
+    if (!wave.clientWidth) return; // hidden (during a lesson the stage covers the page): nothing to draw
     if (fitCanvas(overview)) overviewImage = null;
     fitCanvas(wave);
     updateText();

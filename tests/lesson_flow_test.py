@@ -39,6 +39,7 @@ def main():
         page.goto(URL)
         js = page.evaluate
         flx4 = FakeFlx4(page)
+        flx4.unlock()
         flx4.connect()
         state = lambda: js("() => window.djTrainer.lessons.state")
         beat = lambda n: js(f"() => {{ const d = window.djTrainer.engine.deck({n}); return d.beatAt(d.position()); }}")
@@ -122,7 +123,7 @@ def main():
         page.wait_for_timeout(100)
         check(state()["screen"] == "ready" and "✓ FLX4 connected" in text("#lesson-ready-checks"), "Get ready: the checks for step 1")
         wait_for(lambda: state()["screen"] == "turn", 4, "step 1 to start by itself")
-        check(state()["mode"] == "step" and text("#lesson-do") == "Set hot cue 1 on bar 1" and not page.is_visible("#lesson-steps"),
+        check(state()["mode"] == "step" and text("#lesson-do") == "Set hot cue 1 on bar 1" ,
               "everything ready: it starts by itself, just step 1")
         check(arrow("d1.pad1") and "arrow-press" in arrow("d1.pad1") and "lesson-pulse" in classes("d1.pad1"), "pad 1 flashes, with a 'press' arrow")
         flx4.pad(1)
@@ -238,8 +239,10 @@ def main():
 
         # ---- 3. The full run: Do it with me, countdown, click ----
         print("The full run")
+        page.click("#lesson-options-btn")
         page.check("#lesson-opt-ghost")
         page.check("#lesson-opt-click")
+        page.click("#lesson-options-btn")
         page.click("#lesson-skip-btn")
         for cid, v in (("m1.low", 64), ("m2.low", 0), ("m2.fader", 0), ("m1.fader", 127)):
             flx4.move(cid, v)
@@ -262,11 +265,12 @@ def main():
         page.wait_for_timeout(200)
         g = js("() => { const l = document.querySelector('[data-id=\"m2.fader\"] .ghost'); return l && l.getAttribute('y') + ',' + l.getAttribute('height'); }")
         check(ghost("m2.fader"), f"the ghost fader follows the demo while the fader comes up ({g})")
+        page.click("#lesson-options-btn")
         page.uncheck("#lesson-opt-ghost")
         page.wait_for_timeout(150)
         check(not ghost("m2.fader"), "ghost off: it goes")
         saved = js("() => JSON.parse(localStorage.getItem('djtrainer.lessonOptions.v1'))")
-        check(saved == {"narrate": False, "click": True, "ghost": False}, f"the options are saved: {saved}")
+        check(saved == {"narrate": False, "click": True, "ghost": False, "sfx": True}, f"the options are saved: {saved}")
         page.click("#lesson-exit-btn")
         page.wait_for_timeout(100)
         check(page.locator(".control .arrow").count() == 0 and page.locator(".control .ghost").count() == 0

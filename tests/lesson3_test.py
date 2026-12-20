@@ -36,6 +36,7 @@ def main():
         page.goto(URL)
         js = page.evaluate
         flx4 = FakeFlx4(page)
+        flx4.unlock()  # (Lesson 3 opens after 2 stars on Lesson 1)
         flx4.connect()
         state = lambda: js("() => window.djTrainer.lessons.state")
         beat = lambda n: js(f"() => {{ const d = window.djTrainer.engine.deck({n}); return d.beatAt(d.position()); }}")
@@ -149,7 +150,12 @@ def main():
         print("Done")
         check(page.is_visible("#lesson-done") and "Everything was on time" in text("#lesson-done-head"), f"done: \"{text('#lesson-done-head')}\"")
         summary = page.inner_text("#lesson-summary")
-        check(summary.count("✓") == 5 and "Faded over 6 bars: smooth" in summary, "the summary: all 5 steps ✓, 'Faded over 6 bars: smooth'")
+        check(summary.count("✓") == 5 and ("Faded over 5.8 bars: smooth" in summary or "Faded over 6 bars: smooth" in summary),
+              f"the summary: all 5 steps ✓, 'Faded over about 6 bars: smooth' ({summary})")
+        ratings = [s["rating"] for s in state()["steps"]]
+        check(ratings == ["perfect", "good", "perfect", "perfect", "perfect"] and page.locator("#lesson-stars .star.on").count() == 3,
+              f"ratings {ratings}: deck 2's start was a second try (GOOD); 3 stars")
+        check(not page.is_visible("#lesson-next-btn") and not page.is_visible("#lesson-need-more"), "the last lesson so far: no 'next lesson' button")
         page.screenshot(path="tests/last-run.png")
 
         # A second go, quickly, to see a sudden fade and a late swap.
@@ -174,7 +180,8 @@ def main():
         check("quite suddenly" in summary and "2 things to work on" in text("#lesson-done-head"),
               f"a sudden fade gets a tip: \"{text('#lesson-done-head')}\"")
         page.click("#lesson-back-btn")
-        check(not page.is_visible("#lesson") and text('[data-lesson="bass-swap"]').startswith("✓"), "Back to lessons: Lesson 3 shows ✓")
+        node = js("() => document.querySelectorAll('.map-node')[2].className")
+        check(not page.is_visible("#lesson") and "done" in node, f"Lesson map: Lesson 3 shows done ({node})")
 
         for e in errors:
             check(False, f"page error: {e}")

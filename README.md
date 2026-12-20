@@ -81,6 +81,28 @@ The section names show on the overview and on the waveform where each one starts
    **MID** the chords and melody, **HI** the hats, claps and cymbals. Which ones don't feel clear enough?
 4. **Mix two:** play Night Shift's outro and bring in Copper Lines' intro with SYNC. Swap the bass with the LOW knobs.
 
+## The lesson screen (redesigned Dec 20)
+
+![The full run of Lesson 3: the move highway, the coach and the focus view](screenshots/6-full-run-rated.png)
+
+A lesson fills the whole screen, so only what you need shows (no MIDI log, checklist or deck details):
+
+- **Top:** the lesson, a thin progress bar (**Watch → Practice → Full run**), your combo, ⚙ options
+  (spoken narration, countdown click, Do it with me, rating sounds) and ✕ to leave.
+- **The move highway** (the main thing to watch): one lane per deck with its waveform. The moves coming
+  up are coloured blocks ("LOW ↓ Deck 1", "PLAY Deck 2"; blue for deck 1, pink for deck 2) scrolling
+  towards the hit line in time with the music. Do the move when its block reaches the line. Fades are long
+  blocks. The line flashes on every beat (brighter on the 1), and a big 4, 3, 2, 1, NOW counts you in.
+- **The coach** (bottom left): what to do now, in big words, and the buttons.
+- **The focus view** (bottom right): a close-up of just the controls you need (for the swap: both LOW
+  knobs and the channel faders), flashing, with an arrow and a goal needle. A small map of the whole FLX4
+  in the corner shows where you are; the close-up glides from one part to the next.
+- **Scoring (full run):** each move is rated **PERFECT / GOOD / LATE / MISS** as it happens, with a sound;
+  moves in a row make a combo. A miss is done for you so the run carries on. At the end: 1 to 3 stars
+  (90% of the points = 3, 60% = 2). **2 stars unlock the next lesson** on the **lesson map** (main page).
+
+More screenshots: `screenshots/` (lesson map, lesson card, watch it first, get ready, countdown, rated, stars).
+
 ## How every lesson runs (check this with Lesson 1 or 3)
 
 1. **Watch it first:** press the big button. The app does the whole lesson by itself with the music: on the
@@ -95,13 +117,14 @@ The section names show on the overview and on the waveform where each one starts
 3. **The full run:** the whole thing, start to finish. Tick **Do it with me** to see a faint ghost of the demo
    on the drawing. Tick **Click on the countdown** to hear the 4, 3, 2, 1, NOW.
 4. **Skip to the full run** (top right) jumps straight to part 3.
-5. Questions: is the demo easy to follow? Is the flashing control and its arrow obvious? Is the big
-   countdown in time with the music? Is anything too fast, too slow or too wordy?
+5. Questions: can you tell what to do from the highway alone? Is the close-up the right size? Do the
+   ratings feel fair (too strict, too easy)? Does everything fit on your MacBook screen?
+6. Lesson 3 starts locked: get 2 stars on Lesson 1's full run first.
 
 ## Lesson 1 check (with the real FLX4)
 
 1. Under **Lessons**, press **1. Prep your track with hot cues**. Copper Lines loads on deck 1, and the
-   controller drawing moves up next to the lesson.
+   lesson screen fills the window.
 2. Press HOT CUE on deck 1 so the pads set hot cues. Watch it first, then do the steps (above).
 3. In the full run: pad 1 flashes on the drawing and bar 1 is shaded purple on the waveform. Press pad 1.
 4. Press PLAY: it plays from hot cue 1. Watch the big BAR · BEAT counter and the "Next: in X beats"
@@ -190,8 +213,11 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
 | `js/audio/housetracks.js` | Makes the four built-in practice tracks in code, one per style of house (deep, disco, tech, piano), each with its own sounds, patterns and swing; real structure (intro, groove, breakdown, drop, outro), each part kept in one EQ band. No samples, no downloads. |
 | `js/lessons/lesson1.js` | Lesson 1 as data: what, why, what you need, the practice track, the setup check, and the steps (hot cue 1 on bar 1, play from it, hot cues 2 and 3 on bars 17 and 33). |
 | `js/lessons/lesson3.js` | Lesson 3 (bass swap) as data: two practice tracks, the setup check (SYNC, deck 2's LOW down...), and the steps with their bars and timing slack. |
-| `js/lessons/runner.js` | The lesson engine every lesson uses: lesson card, then 1. watch it first, 2. step by step (watch a step, get ready, try it until right), 3. the full run (setup check, your turn, "Do it with me"), and the summary. Your turn has the bar and beat counter, the big 4-3-2-1-NOW countdown (with an optional click), the shaded bar, the flashing control with an arrow, goal needles and the step list. Each kind of step (set a hot cue, start on a phrase, move knobs to a goal...) knows how to check itself. |
+| `js/lessons/runner.js` | The lesson engine every lesson uses: lesson card, then 1. watch it first, 2. step by step (watch a step, get ready, try it until right), 3. the full run (setup check, your turn, "Do it with me"), and the stars. It runs the full-screen lesson stage (highway, coach, focus view), rates each move, keeps the combo, saves the best stars and unlocks the next lesson on the lesson map. Each kind of step (set a hot cue, start on a phrase, move knobs to a goal...) knows how to check itself. |
 | `js/lessons/plan.js` | Works out a lesson's timeline from its steps: when each move happens (on which deck's beat), where every knob should be before each step, where to rewind the music to practise one step, and the demo's script. So every lesson gets a demo, step-by-step practice and "Do it with me" without writing them by hand. |
+| `js/lessons/highway.js` | The move highway: draws each deck's lane, its waveform and bar numbers, the move blocks and the flashing hit line on a canvas, many times a second. Time is counted in the main deck's beats, so deck 2's moves sit where they'll be heard. |
+| `js/lessons/focus.js` | The focus view: zooms the controller drawing (by changing its SVG viewBox) onto the controls needed now, glides between them, and draws the small map. |
+| `js/lessons/score.js` | Scoring: PERFECT / GOOD / LATE / MISS from how many beats off a move was, the stars (1 to 3), unlocking at 2 stars, and the short rating sounds (made in code). |
 | `js/lessons/demo.js` | Plays a demo script: presses buttons, slides faders and turns knobs on the practice decks and the drawing at the right beats, shows (and optionally speaks) the captions; pause, resume and half speed. |
 | `js/lessons/index.js` | The list of lessons (and the ones coming soon). |
 | `js/cards.js` | A card for each of the 77 controls: what it does, why DJs use it, and one thing to try. Deck 1 and deck 2 share wording, with the deck number filled in. |
@@ -205,6 +231,7 @@ If a pad shows "(not learned)" in the MIDI log, press **Relearn pads** and press
 | `tests/lesson1_test.py` | Tests the lesson engine with Lesson 1 and a pretend FLX4, making beginner mistakes (a beat early, a bar late, the wrong pad). |
 | `tests/lesson3_test.py` | Tests Lesson 3 (bass swap): the setup check and needles, a late start on deck 2, the swap on deck 2's bar 17, smooth and sudden fades. |
 | `tests/lesson_flow_test.py` | Tests the three parts every lesson has: the demo (captions, pause, half speed, replay, knobs put back after), step by step (rewinding, retrying a miss, skipping), Do it with me, arrows, the countdown and its click. |
+| `tests/lesson_stage_test.py` | Tests the lesson screen: it fits on 13", 14" and 15" MacBook screens; the highway's blocks (labels, lanes, beats, long fades); the focus view's close-ups and map; ratings, a miss done for you, combos and stars. |
 | `tests/lesson_helpers.py` | Shared set-up for the lesson tests: a pretend FLX4 with every control learned. |
 | `tests/tour_test.py` | Tests the cards (all 77, deck 2's say deck 2) and the tour: the order, ticking off, wrong control, skip, Back, saved progress, and that PLAY still plays. |
 | `tests/echo_test.py` | Tests Echo: echoes rendered offline land exactly on the beat at every length and tempo; LEVEL, channel switch, OFF and "echo out"; and the FLX4's BEAT FX controls. |
@@ -299,4 +326,5 @@ python3 tests/tour_test.py
 python3 tests/lesson1_test.py
 python3 tests/lesson3_test.py
 python3 tests/lesson_flow_test.py
+python3 tests/lesson_stage_test.py
 ```

@@ -7,7 +7,7 @@
 // How it keeps time: most waits are "until deck 2 reaches beat 64", so pausing the decks
 // pauses the demo too, and half speed slows everything (the decks play at half speed).
 
-export function createDemo({ engine, perform, onCaption, onEnd }) {
+export function createDemo({ engine, perform, onCaption, onEnd, onStep = () => {} }) {
   let script = [];
   let i = 0;
   let running = false;
@@ -83,6 +83,8 @@ export function createDemo({ engine, perform, onCaption, onEnd }) {
         waitLeft = null;
       } else if (it.until !== undefined) {
         if (beatOf(it.deck) < it.until) return;
+      } else if (it.step !== undefined) {
+        onStep(it.step);
       } else if (it.say) {
         say(it.say);
       } else if (it.press) {
@@ -137,6 +139,7 @@ export function createDemo({ engine, perform, onCaption, onEnd }) {
     get running() { return running; },
     get paused() { return paused; },
     get speed() { return speed; },
+    get progress() { return script.length ? i / script.length : 0; }, // how far through, 0 to 1
     setSpeed(x) {
       speed = x;
       if (running) for (const k of engine.decks) k.setSpeed(x);

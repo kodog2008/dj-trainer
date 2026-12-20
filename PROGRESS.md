@@ -31,7 +31,7 @@ A running record of how DJ Trainer was built, for my Claude Corps application (C
 |---|---|---|---|
 | 1 | Live controller mirror | Done, live | Dec 13, 2026 |
 | 2 | Practice decks v1 (the trainer plays the music) | Done: all 3 stages built and checked on my FLX4 (decks, mixer, hot cues, loops, jog, SYNC, 4 practice tracks, Echo) | Dec 18, 2026 |
-| 3 | Controller tour and lessons | In progress: controller tour redone Dec 20; lesson engine, Lesson 1 and Lesson 3 (bass swap) built Dec 20 and work on my FLX4; then "Watch it first", step by step, the full run with "Do it with me" added Dec 20 (needs my FLX4 check) | |
+| 3 | Controller tour and lessons | In progress: controller tour redone Dec 20; lesson engine, Lesson 1 and Lesson 3 (bass swap) built Dec 20 and work on my FLX4; "Watch it first", step by step and "Do it with me" added and tried on my FLX4 Dec 20; lesson screen redesigned Dec 20 (move highway, focus view, scores and stars, lesson map; needs my FLX4 check) | |
 | 4 | Grading, progress and more effects | Not started | |
 | 4b | Coach over rekordbox (for Spotify users) | Not started (planned mid-January) | |
 | 5 | AI coach | Not started | |
@@ -44,7 +44,7 @@ Update these as they change. Real numbers make the application stronger.
 | What | Count |
 |---|---|
 | Controls working on the FLX4 | All 77: the 26 new ones learned Dec 18, and I found everything working |
-| Lessons built | 2 of 7 (Lesson 1 and Lesson 3, both work on my FLX4; new watch / step-by-step flow not yet tried) |
+| Lessons built | 2 of 7 (Lesson 1 and Lesson 3, both work on my FLX4; the redesigned lesson screen not yet tried) |
 | Bugs found and fixed | 3 |
 | People who have tried it | 0 |
 | Pieces of feedback received | 0 |
@@ -67,6 +67,7 @@ The best material for the "time you used AI to get something real done" answer a
 | Dec 18 | Turning MID fully down only took the chords down 10 dB, and LOW also took 3 to 4 dB off them, so MID didn't clearly remove them. | The new practice tracks test plays each part through the app's mixer with each EQ knob down. | Claude worked out that the chords' lowest notes (around 330 Hz) sat where the LOW and MID knobs overlap. It moved the chords up (G4 to F#5) and cut everything below 450 Hz. MID now takes them down 12 to 14 dB, and LOW under 3 dB. | An EQ knob isn't a wall between sounds. Each part has to be written to sit in its own band. |
 | Dec 18 | The new loop test said loops weren't seamless: the sound after one loop differed from the first time through (only 29 dB apart; the goal was 40). | The automated test for stage 2. | Claude worked out that the app was fine and the test was wrong. A 4-beat loop at 124 BPM is 85,354.8 samples long, so the test compared samples a fraction of a sample apart, and sharp sounds like hi-hats change a lot in that time. It changed the test to loop a click track and time every click: all 12 clicks were exactly one beat apart across 3 loop jumps (worst 0.016 ms off). | A failing test isn't always a bug in the app. Check what the test really measures. |
 | Dec 20 | Lessons 1 and 3 worked, but a beginner wouldn't know what to do: the app only told you, it never showed you. | Trying them on my FLX4. | I described a three-part lesson (watch it, step by step, full run) plus "Do it with me". Claude built it into the engine so it's worked out from each lesson's steps: the demo moves the drawing and plays the music through the same code as the real FLX4, and each step can be practised alone with the music rewound before it. A new test with 47 checks found two more bugs (buttons that should be hidden were showing; leaving a lesson didn't stop the music), both fixed. | Show, then try: the demo and the checking come from the same list of steps, so they always agree. |
+| Dec 20 | The lesson screen was cluttered and it was hard to see what to do. | Testing the lessons on my FLX4. | I described a move highway, a zoomed close-up of the controls, scores with stars and unlocking, and a clean full-screen look. Claude built them into the engine. Screenshots and a new test caught six problems along the way (for example, a run that could never end if I skipped the last fade, and a second try that still scored PERFECT), all fixed. | Give one thing to watch and one thing to touch. A score has to be fair, or it isn't worth having. |
 | Dec 13 | BPM detection found the right tempo, but bar 1 was up to 85 ms off on house beats. | The practice-deck test measures bar 1 against beats with a known start. | Claude worked out that averaging all the drum hits let the hi-hats and bass notes between beats pull the answer away from the kick. It switched to finding where the hits pile up most (the kick), then added a straight-line fit for short tracks. Bar 1 is now within 1 ms. | A test with a known right answer shows how far off you are, not just whether it "looks fine". |
 | Dec 13 | My plan (CLAUDE.md) and the test file were readable on the live site, because Vercel publishes every file in the repo. | Claude Code warned me before I deployed, then checked the live site after I deployed and found them public. | Added a `.vercelignore` file listing what to keep off the site, pushed it, and checked both addresses returned "not found." They were public for a few minutes, before anyone had the link. | Everything in the repo is public on the website unless you say otherwise. Check the live site, not just the code. |
 | Dec 13 | My work email was in the code's history, which would be public once the repo was. | Claude Code warned me before making the repo public. | Switched to GitHub's private email and rewrote the history while it was safe (one commit, private repo). | Check what's being shared before making anything public. |
@@ -79,7 +80,21 @@ The best material for the "time you used AI to get something real done" answer a
 
 ## Log
 
-### Dec 20, 2026: Controller tour redone, lesson engine, Lessons 1 and 3, then "Watch it first" and step by step
+### Dec 20, 2026: Controller tour redone, lesson engine, Lessons 1 and 3, "Watch it first" and step by step, then the lesson screen redesigned
+
+- **Tested the new lesson flow on my FLX4: it works, but the screen was cluttered, looked basic, and it was hard to see what to do.** So I asked for a redesign, keeping watch → practice → full run:
+  - **Move highway:** the main thing to watch. Each deck has a lane with its waveform, and the moves coming up are coloured blocks ("LOW ↓ Deck 1", "PLAY Deck 2") that scroll towards a hit line in time with the music. Fades are long blocks. The hit line flashes on the beat, and a big 4, 3, 2, 1, NOW counts me in.
+  - **Zoom-in focus view:** instead of the whole controller, a big close-up of only the controls I need right now (for the bass swap: the two LOW knobs and the channel faders), flashing, with the arrow and goal needle. A small map of the whole FLX4 sits in the corner, and the close-up glides from one part to the next.
+  - **Scores, streaks, levels:** every move is rated PERFECT / GOOD / LATE / MISS as it happens, with a pop-up and a sound; moves in a row make a combo. A miss is done for me, so the run carries on. The full run gives 1 to 3 stars, and 2 stars unlock the next lesson. The lesson list became a **lesson map** with stars, locks and the lessons still to come.
+  - **Clean:** a lesson fills the whole screen, and everything else (MIDI log, checklist, deck details) is hidden. One dark style, blue for deck 1 and pink for deck 2, bold text, smooth animations; the step list became a thin progress bar (Watch → Practice → Full run). The options moved behind a ⚙ button.
+- It's built into the engine (three new files: `highway.js`, `focus.js`, `score.js`), so future lessons get all of it from their step list. Lessons 1 and 3 needed no changes.
+- Checked it fits on 13", 14" and 15" MacBook screens (1280×800, 1440×900, 1512×982). Screenshots are in `screenshots/`.
+- New `tests/lesson_stage_test.py` (21 checks); the Lesson 1 and 3 tests updated (39 and 33). All ten test files pass: 415 checks.
+- Problems found and fixed on the way: the top bar was squeezed into the middle (it picked up the page header's style); with the deck strips hidden, their waveform drawing crashed (they now skip drawing while hidden); a run where I never faded deck 1 out would never end (deck 1 just stops at the end of its track; that now counts as a miss); a start that only worked on the second try still scored PERFECT (a retry is now at best GOOD); the small map hid deck 2's SYNC button (the close-up now leaves room for it); the summary said "bar 89" next to "started on bar 81" (it now shows the bar actually used).
+
+**What I learned (design):** give one thing to watch (the highway) and one thing to touch (the close-up), and hide the rest. And a game-style score only works if it's fair: a second try shouldn't count as perfect.
+
+**Next:** Try the new lesson screen on my FLX4 (README: "The lesson screen"). Lesson 3 is locked until I get 2 stars on Lesson 1. Then Lesson 2: counting phrases.
 
 - I didn't like the first controller tour (Dec 18): it was a checklist of "try every control" with one shared card for groups of controls. Rebuilt it the way I first described it:
   - **A card for every one of the 77 controls**, written for total beginners: its name, what it does in plain words, why DJs use it, and one "Try it" using the practice decks. Deck 2's cards talk about deck 2, and each pad has its own card (pad 1: bar 1, pad 2: the groove, pad 3: the breakdown...). The 18 controls the trainer doesn't use yet (LOAD, MIC, headphones...) say so.
