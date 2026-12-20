@@ -202,7 +202,8 @@ that mix well. "What GetSongBPM actually sent" shows the raw answer.
 
 It needs a GetSongBPM key first (until then it says "No GetSongBPM key yet"):
 1. Sign up at https://getsongbpm.com/api (free). Their rule: the site must link back to getsongbpm.com
-   (the page does, at the bottom). Use the live site's address as the website.
+   (the main page's footer has "Song data from GetSongBPM.com"). Give the main page,
+   https://dj-trainer-sigma.vercel.app, as the backlink address (the hidden test page was rejected).
 2. In Vercel: the dj-trainer project → **Settings → Environment Variables** → add
    `GETSONGBPM_API_KEY` = your key (Production), then **Deployments → Redeploy** the latest one.
 3. Open the page and look up a song (e.g. "Delilah"). Never put the key in the code or a commit.

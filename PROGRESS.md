@@ -92,7 +92,9 @@ The best material for the "time you used AI to get something real done" answer a
 
 **What I learned:** check the rules before building on someone else's data: each source had one rule that shapes the design (GetSongBPM's backlink, YouTube's 100 searches a day, 1001Tracklists' form-only search).
 
-**Next:** Get a GetSongBPM key and add it in Vercel (README: "Song lookup test"), try the test page, and check whether it can list songs by BPM and key. Then a Google Cloud key for YouTube.
+- GetSongBPM's sign-up form rejected the test page as my backlink address, so the main page now has a footer link, "Song data from GetSongBPM.com" (a plain link to https://getsongbpm.com). Checked that the main page isn't hidden from search engines (no noindex tag or header, no robots.txt). The hidden test page stays noindex.
+
+**Next:** Sign up for GetSongBPM again with the main page (https://dj-trainer-sigma.vercel.app) as the backlink address, then add the key in Vercel (README: "Song lookup test"), try the test page, and check whether it can list songs by BPM and key. Then a Google Cloud key for YouTube.
 
 
 - **Tested the new lesson flow on my FLX4: it works, but the screen was cluttered, looked basic, and it was hard to see what to do.** So I asked for a redesign, keeping watch → practice → full run:

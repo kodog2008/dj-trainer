@@ -409,3 +409,7 @@ body.in-lesson > :not(.stage) { display: none !important; } /* everything else (
 .control .goal { stroke: #c9c0ff; stroke-width: 3; stroke-dasharray: 4 3; opacity: 0.8; pointer-events: none; }
 .control.goal-met .pointer, .control.goal-met .cap { stroke: #3ee08f; fill: #3ee08f; }
 .control.goal-met .goal { stroke: #3ee08f; }
+
+/* ---------- Footer: data credits ---------- */
+.site-footer { max-width: 1240px; margin: 32px auto 24px; padding: 0 20px; text-align: center; font-size: 14px; color: #9aa0b4; }
+.site-footer a { color: #9ec9ff; }
