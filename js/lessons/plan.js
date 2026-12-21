@@ -46,13 +46,20 @@ export function makePlan(lesson) {
   const before = { ...setup }; // where the controls are before the next step (goal objects)
   const hotCues = []; // hot cues set so far: { deck, pad, beat }
   let anchor = { deck: main, beat: cued(main) }; // "the previous step happened here"
+  let echoOn = false; // is Echo on by now (a "press" step turned it on)?
+  const loops = []; // loops started so far: { deck, beat, beats }
 
   const steps = lesson.steps.map((s, i) => {
-    const p = { index: i, before: { ...before }, hotCues: [...hotCues] };
+    const p = { index: i, before: { ...before }, hotCues: [...hotCues], echoOn, loops: [...loops] };
     // When it happens: on deck `clock`, at beat `at` (that deck's own beats).
     if (s.action === 'setHotCue') Object.assign(p, { clock: s.deck, at: beatOfBar(s.bar), press: `d${s.deck}.pad${s.pad}` });
     if (s.action === 'play' || s.action === 'playFrom') Object.assign(p, { clock: s.deck, at: cued(s.deck), press: `d${s.deck}.play` });
     if (s.action === 'startOnPhrase') Object.assign(p, { clock: s.with, at: beatOfBar(s.bars[0]), press: `d${s.deck}.play` });
+    if (s.action === 'press') {
+      // A button pressed on a bar's "1" (SHIFT to count, 4 BEAT to loop, Echo ON...), or by a deadline.
+      if (s.bar) Object.assign(p, { clock: s.deck, at: beatOfBar(s.bar), press: s.control });
+      else Object.assign(p, { clock: anchor.deck, at: anchor.beat + 4, press: s.control });
+    }
     if (s.action === 'move') {
       if (s.bar) {
         // Timed on a bar: the hands turn in the beat before, finishing right on the "1".
@@ -73,6 +80,9 @@ export function makePlan(lesson) {
     // What this step changes, for the steps after it.
     if (s.goals) for (const [id, v] of Object.entries(s.goals)) before[id] = { to: v, tol: s.tol };
     if (s.action === 'setHotCue') hotCues.push({ deck: s.deck, pad: s.pad, beat: beatOfBar(s.bar) });
+    if (s.expect === 'echoOn') echoOn = true;
+    if (s.expect === 'echoOff') echoOn = false;
+    if (s.expect === 'looping') loops.push({ deck: s.deck, beat: beatOfBar(s.bar), beats: 4 });
     anchor = s.action === 'startOnPhrase' ? { deck: s.deck, beat: cued(s.deck) } : { deck: p.clock, beat: p.glide ? p.glide[1] : p.at };
     return p;
   });
@@ -94,7 +104,7 @@ export function makePlan(lesson) {
 
 // ---------- The demo script ----------
 // A list of things for the demo player (demo.js) to do, in order:
-//   { say }            show (and maybe speak) a caption
+//   { say, clip }      show a caption (and play the recorded line `clip`, if there is one)
 //   { wait }           wait this many seconds
 //   { until, deck }    wait until that deck reaches this beat
 //   { press }          press and let go of a button or pad
@@ -114,29 +124,29 @@ function stepScript(plan, lesson, i) {
   const out = [{ step: i }];
   if (!p.playing) {
     // Paused: say what's next, wait a moment, do it.
-    out.push({ say: caption(s) }, { wait: 2 }, { press: p.press }, { wait: 1.5 });
+    out.push({ say: caption(s), clip: `step-${i + 1}` }, { wait: 2 }, { press: p.press }, { wait: 1.5 });
     return out;
   }
   if (p.glide) {
     // Say it 2 bars before the hands move, then move.
-    out.push({ until: p.glide[0] - 8, deck: p.clock }, { say: caption(s) }, { until: p.glide[0], deck: p.clock });
+    out.push({ until: p.glide[0] - 8, deck: p.clock }, { say: caption(s), clip: `step-${i + 1}` }, { until: p.glide[0], deck: p.clock });
     for (const [id, v] of Object.entries(s.goals)) {
       out.push({ glide: { id, from: goalValue(p.before[id] ?? { to: 0.5 }), to: v, deck: p.clock, b0: p.glide[0], b1: p.glide[1] } });
     }
     out.push({ until: p.glide[1], deck: p.clock });
   } else {
-    out.push({ until: p.at - 8, deck: p.clock }, { say: caption(s) }, { until: p.at, deck: p.clock }, { press: p.press });
+    out.push({ until: p.at - 8, deck: p.clock }, { say: caption(s), clip: `step-${i + 1}` }, { until: p.at, deck: p.clock }, { press: p.press });
   }
   return out;
 }
 
 // The whole lesson, from the starting position to the end.
 export function fullScript(plan, lesson) {
-  const out = [{ say: lesson.watchStart || 'The starting position.' }, { set: plan.setup }, { wait: 2.5 }];
+  const out = [{ say: lesson.watchStart || 'The starting position.', clip: 'start' }, { set: plan.setup }, { wait: 2.5 }];
   lesson.steps.forEach((s, i) => out.push(...stepScript(plan, lesson, i)));
   const last = plan.steps[plan.steps.length - 1];
   out.push(last.playing ? { until: (last.glide ? last.glide[1] : last.at) + 8, deck: last.clock } : { wait: 1.5 });
-  out.push({ say: 'That\'s the whole thing. Your turn!' }, { wait: 1 }, { end: true });
+  out.push({ say: 'That\'s the whole thing. Your turn!', clip: 'end' }, { wait: 1 }, { end: true });
   return out;
 }
 

@@ -75,27 +75,19 @@
     <p class="lessons-tour">New to the FLX4? <button id="tour-start-top" class="tour-start link">Start with the controller tour</button></p>
   </section>
 
-  <!-- Lesson mode: a full-screen stage over the page, so only what you need shows -->
+  <!-- Lesson mode: a full-screen stage over the page. One instruction at a time, in big
+       words, with at most one big button; the details are folded away. -->
   <div id="lesson" class="stage" hidden aria-live="polite">
     <div class="stage-top">
       <div class="stage-title"><span id="lesson-label" class="stage-label"></span><h2 id="lesson-title"></h2></div>
       <!-- The three parts of every lesson, as a thin progress bar -->
       <div class="stage-progress">
         <div class="lesson-phase" data-phase="1"><span class="bar"><span class="fill"></span></span><b>Watch</b></div>
-        <div class="lesson-phase" data-phase="2"><span class="bar"><span class="fill"></span></span><b>Practice</b></div>
+        <div class="lesson-phase" data-phase="2"><span class="bar"><span class="fill"></span></span><b>Step by step</b></div>
         <div class="lesson-phase" data-phase="3"><span class="bar"><span class="fill"></span></span><b>Full run</b></div>
       </div>
       <span id="lesson-combo" class="combo"></span>
       <button id="lesson-skip-btn" class="link">Skip to the full run</button>
-      <div class="stage-options">
-        <button id="lesson-options-btn" class="icon-btn" title="Options" aria-label="Options">⚙</button>
-        <div id="lesson-options" class="options-pop" hidden>
-          <label class="check"><input id="lesson-opt-narrate" type="checkbox"> Spoken narration (demos)</label>
-          <label class="check"><input id="lesson-opt-click" type="checkbox"> Click on the countdown</label>
-          <label class="check"><input id="lesson-opt-ghost" type="checkbox"> Do it with me (a ghost of the demo in the full run)</label>
-          <label class="check"><input id="lesson-opt-sfx" type="checkbox"> Sounds for Perfect / Good / Late / Miss</label>
-        </div>
-      </div>
       <button id="lesson-exit-btn" class="icon-btn" title="Exit lesson" aria-label="Exit lesson">✕</button>
     </div>
 
@@ -111,78 +103,90 @@
     <section class="stage-bottom">
       <!-- The coach: what to do now -->
       <div class="coach">
-        <div id="lesson-loading" hidden><p class="coach-how">Getting the practice tracks ready…</p></div>
+        <div id="lesson-loading" hidden><p class="coach-sub">Getting the practice tracks ready…</p></div>
 
         <div id="lesson-intro" hidden>
-          <div class="coach-kicker">What you'll learn</div>
-          <p id="lesson-what" class="coach-lead"></p>
-          <p class="coach-how"><strong>Why:</strong> <span id="lesson-why"></span></p>
-          <ul id="lesson-need" class="coach-need"></ul>
+          <div class="coach-kicker">You'll learn to</div>
+          <h3 id="lesson-goal" class="coach-big"></h3>
+          <p id="lesson-why-short" class="coach-sub"></p>
           <p id="lesson-best" class="coach-best"></p>
           <div class="lesson-actions">
-            <button id="lesson-watch-btn" class="primary big-btn">▶ Watch it first</button>
+            <button id="lesson-watch-btn" class="primary big-btn">▶ Start</button>
           </div>
+          <p class="coach-need">You need: <span id="lesson-need"></span></p>
+          <details class="coach-more"><summary>More about this lesson</summary>
+            <p id="lesson-what" class="coach-how"></p>
+            <p class="coach-how"><strong>Why:</strong> <span id="lesson-why"></span></p>
+          </details>
         </div>
 
         <div id="lesson-watch" hidden>
           <div id="lesson-watch-title" class="coach-kicker"></div>
-          <p id="lesson-caption" class="coach-caption"></p>
-          <div id="lesson-watch-controls" class="lesson-actions">
+          <p id="lesson-caption" class="coach-big coach-caption"></p>
+          <div id="lesson-after-watch" class="lesson-actions" hidden>
+            <button id="lesson-your-turn" class="primary big-btn">Your turn ▶</button>
+            <button id="lesson-watch-again" class="link">↺ Watch again</button>
+          </div>
+          <div id="lesson-watch-controls" class="mini-controls">
             <button id="lesson-pause">❚❚ Pause</button>
             <button id="lesson-replay">↺ Replay</button>
             <button id="lesson-half">½ speed</button>
-          </div>
-          <div id="lesson-after-watch" class="lesson-actions" hidden>
-            <button id="lesson-your-turn" class="primary big-btn">Your turn ▶</button>
-            <button id="lesson-watch-again">↺ Watch again</button>
           </div>
         </div>
 
         <div id="lesson-ready" hidden>
           <div id="lesson-ready-kicker" class="coach-kicker"></div>
-          <h3 id="lesson-ready-title" class="coach-do"></h3>
-          <ul id="lesson-ready-checks" class="lesson-checks"></ul>
-          <p id="lesson-ready-status" class="coach-how"></p>
-          <div class="lesson-actions">
-            <button id="lesson-ready-watch">↺ Watch this step again</button>
+          <h3 id="lesson-ready-title" class="coach-big do-this"></h3>
+          <p id="lesson-ready-status" class="coach-sub"></p>
+          <div class="coach-links">
+            <button id="lesson-ready-watch" class="link">↺ Watch this step again</button>
             <button id="lesson-ready-skip" class="link">Skip this step</button>
           </div>
+          <details class="coach-more"><summary>Everything to set</summary><ul id="lesson-ready-checks" class="lesson-checks"></ul></details>
         </div>
 
         <div id="lesson-setup" hidden>
-          <div class="coach-kicker">Full run · setup</div>
-          <p id="lesson-setup-intro" class="coach-lead"></p>
-          <ul id="lesson-checks" class="lesson-checks"></ul>
+          <div class="coach-kicker">Full run · get ready</div>
+          <h3 id="lesson-setup-do" class="coach-big do-this"></h3>
+          <p id="lesson-setup-left" class="coach-sub"></p>
           <div class="lesson-actions">
-            <button id="lesson-start-btn" class="primary big-btn">Start</button>
+            <button id="lesson-start-btn" class="primary big-btn">Start ▶</button>
           </div>
+          <p id="lesson-setup-intro" class="coach-how"></p>
+          <p id="lesson-setup-remind" class="coach-how"></p>
+          <details class="coach-more"><summary>Everything to set</summary><ul id="lesson-checks" class="lesson-checks"></ul></details>
         </div>
 
         <div id="lesson-turn" hidden>
           <div id="lesson-turn-title" class="coach-kicker"></div>
-          <h3 id="lesson-do" class="coach-do"></h3>
-          <p id="lesson-how" class="coach-how"></p>
+          <h3 id="lesson-do" class="coach-big do-this"></h3>
           <p id="lesson-feedback" class="lesson-feedback"></p>
           <div class="coach-links">
+            <button id="lesson-how-btn" class="link">How?</button>
             <button id="lesson-info-btn" class="link"></button>
             <button id="lesson-restart-btn" class="link"></button>
           </div>
+          <p id="lesson-how" class="coach-how" hidden></p>
           <p id="lesson-info" class="coach-how" hidden></p>
         </div>
 
         <div id="lesson-done" hidden>
           <div id="lesson-stars" class="stars"></div>
-          <h3 id="lesson-done-head" class="coach-do"></h3>
-          <div id="lesson-tally" class="tally"></div>
+          <h3 id="lesson-done-head" class="coach-big"></h3>
           <p id="lesson-unlock" class="unlock" hidden></p>
-          <p id="lesson-need-more" class="coach-how" hidden></p>
-          <ul id="lesson-summary" class="lesson-summary"></ul>
+          <p id="lesson-need-more" class="coach-sub" hidden></p>
           <div class="lesson-actions">
-            <button id="lesson-next-btn" class="primary" hidden></button>
-            <button id="lesson-again-btn">Full run again</button>
-            <button id="lesson-rewatch-btn">↺ Watch it</button>
+            <button id="lesson-next-btn" class="primary big-btn" hidden></button>
+            <button id="lesson-again-btn">↺ Full run again</button>
+          </div>
+          <div class="coach-links">
+            <button id="lesson-rewatch-btn" class="link">Watch it again</button>
             <button id="lesson-back-btn" class="link">Lesson map</button>
           </div>
+          <details class="coach-more"><summary>How each step went</summary>
+            <div id="lesson-tally" class="tally"></div>
+            <ul id="lesson-summary" class="lesson-summary"></ul>
+          </details>
         </div>
       </div>
 
@@ -309,13 +313,42 @@
           <ol id="midi-log" class="log"></ol>
         </div>
       </div>
+      <div class="settings-col">
+        <div class="card lesson-settings">
+          <h2>Lessons</h2>
+          <div class="checks-grid">
+            <label class="check"><input id="unlock-all" type="checkbox"> Unlock all lessons (for testing)</label>
+            <label class="check"><input id="lesson-opt-voice" type="checkbox"> Play the recorded narration</label>
+            <label class="check"><input id="lesson-opt-click" type="checkbox"> Click on the countdown</label>
+            <label class="check"><input id="lesson-opt-ghost" type="checkbox"> "Do it with me" ghost in the full run</label>
+            <label class="check"><input id="lesson-opt-sfx" type="checkbox"> Sounds for Perfect / Good / Late / Miss</label>
+          </div>
+          <div class="toolbar">
+            <button id="narration-open">🎙 Record narration</button>
+            <span class="help">Record your own voice for each step. With no recording, lessons are silent.</span>
+          </div>
+        </div>
       <div class="card checklist-card">
         <h2>Checklist <span id="checklist-count" class="count"></span></h2>
         <p class="help">Touch every control. Each one turns green when the app has seen it working.
           <button id="reset-seen-btn" class="link">Start the check again</button></p>
         <div id="checklist"></div>
       </div>
+      </div>
     </div>
+
+    <!-- Record narration: your own voice for each line of each lesson (recorder.js) -->
+    <dialog id="narration-dialog" class="narration-dialog">
+      <div class="nd-head">
+        <h2>Record narration</h2>
+        <select id="narration-lesson" aria-label="Lesson"></select>
+        <button id="narration-close" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <p class="help">Read each line out loud (or say it your own way), then press Stop. Recordings stay in this browser.
+        To let everyone hear them: <strong>Download all</strong>, unzip it into <code>audio/narration/</code> in the project, and commit it.</p>
+      <ol id="narration-lines" class="narration-lines"></ol>
+      <div class="toolbar"><button id="narration-download" class="primary">⬇ Download all (.zip)</button> <span id="narration-status" class="help"></span></div>
+    </dialog>
   </section>
 
   <!-- Credit for song BPM and key data (Playground). GetSongBPM requires this link back to its site. -->

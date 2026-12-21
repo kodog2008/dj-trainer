@@ -19,7 +19,7 @@ A running record of how DJ Trainer was built, for my Claude Corps application (C
 - [x] App live on the internet
 - [ ] GitHub repo made public
 - [ ] Real people have used it (goal: at least 10)
-- [ ] At least one change made because of tester feedback
+- [x] At least one change made because of tester feedback (Dec 20: a beginner found the lessons hard to follow → one instruction at a time)
 - [ ] 1 to 2 minute demo video
 - [ ] Short answer 1 drafted: something I did for a community I belong to that nobody asked me to do
 - [ ] Short answer 2 drafted: a time I used AI to get something real done
@@ -31,7 +31,7 @@ A running record of how DJ Trainer was built, for my Claude Corps application (C
 |---|---|---|---|
 | 1 | Live controller mirror | Done, live | Dec 13, 2026 |
 | 2 | Practice decks v1 (the trainer plays the music) | Done: all 3 stages built and checked on my FLX4 (decks, mixer, hot cues, loops, jog, SYNC, 4 practice tracks, Echo) | Dec 18, 2026 |
-| 3 | Controller tour and lessons | In progress: controller tour redone Dec 20; lesson engine, Lesson 1 and Lesson 3 (bass swap) built Dec 20 and work on my FLX4; "Watch it first", step by step and "Do it with me" added and tried on my FLX4 Dec 20; lesson screen redesigned Dec 20 (move highway, focus view, scores and stars, lesson map; needs my FLX4 check) | |
+| 3 | Controller tour and lessons | All 7 lessons built (Dec 20), needs my FLX4 check: controller tour redone Dec 20; lesson engine, Lesson 1 and Lesson 3 (bass swap) built Dec 20 and work on my FLX4; "Watch it first", step by step and "Do it with me" added and tried on my FLX4 Dec 20; lesson screen redesigned Dec 20; then made much simpler after a beginner found it hard (one instruction at a time), my own recorded narration instead of the robot voice, "Unlock all lessons" in Settings, and Lessons 2, 4, 5, 6 and 7 built | |
 | 4 | Grading, progress and more effects | Not started | |
 | 4b | Coach over rekordbox (for Spotify users) | Not started (planned mid-January) | |
 | 5 | AI coach | Not started | |
@@ -45,11 +45,11 @@ Update these as they change. Real numbers make the application stronger.
 | What | Count |
 |---|---|
 | Controls working on the FLX4 | All 77: the 26 new ones learned Dec 18, and I found everything working |
-| Lessons built | 2 of 7 (Lesson 1 and Lesson 3, both work on my FLX4; the redesigned lesson screen not yet tried) |
+| Lessons built | 7 of 7 (Lessons 1 and 3 work on my FLX4; Lessons 2, 4, 5, 6, 7 and the simpler screen only tested with the pretend FLX4 so far) |
 | Bugs found and fixed | 3 |
-| People who have tried it | 0 |
-| Pieces of feedback received | 0 |
-| Changes made from feedback | 0 |
+| People who have tried it | 1 (a beginner tried the lessons, Dec 20) |
+| Pieces of feedback received | 1 |
+| Changes made from feedback | 1 (the lessons made much simpler, Dec 20) |
 
 ## Problems solved with Claude
 
@@ -74,6 +74,9 @@ The best material for the "time you used AI to get something real done" answer a
 | Dec 20 | Playground's first suggestions for my dance songs were 90s rock. | Testing Part A with my own six songs and real GetSongBPM data. | Claude found that GetSongBPM's "songs at this BPM" lists hold only 250 songs each, mostly rock and pop, and none of my songs, even though four of them mix perfectly with each other. It made shared dance genres count extra and a close fit count more than a genre, and the app now remembers the songs I pick and suggests them first when they fit. | Test with real data early. The rule (BPM and key) was right, but the list it searched was the problem. |
 | Dec 20 | Playground needs real song data, BPM, key and DJ videos, from other people's services, each with its own rules. | Before building anything, I asked Claude to check each source. | Claude read the official pages where it could, and where a site blocked automated readers it checked by other means: GetSongBPM's API answered "API key is missing" for its BPM and key lists, which proves they exist. It found 1001Tracklists' search only works from its own form, and a request from code was refused, so we only link to it. The GetSongBPM key goes in a Vercel server function, never in the page. | Read the rules first. One rule per source (a required backlink, 100 searches a day, no scraping) changed the design. |
 | Dec 20 | The lesson screen was cluttered and it was hard to see what to do. | Testing the lessons on my FLX4. | I described a move highway, a zoomed close-up of the controls, scores with stars and unlocking, and a clean full-screen look. Claude built them into the engine. Screenshots and a new test caught six problems along the way (for example, a run that could never end if I skipped the last fade, and a second try that still scored PERFECT), all fixed. | Give one thing to watch and one thing to touch. A score has to be fair, or it isn't worth having. |
+| Dec 20 | A beginner found the lessons hard to follow: lots of text and a list of checks at once. | Tester feedback (a beginner tried them). | I asked for one instruction at a time in big plain words and the next action impossible to miss. Claude rebuilt the lesson screen around one big instruction: "Get ready" now shows only the next thing to set (and only that control flashes), long texts are behind "How?" and "More", the Start button only appears when everything is set, and the options moved to Settings. Every check still works the same, so the existing tests only needed to read the folded-away lists. | Less on screen is more: the app can still know everything, it just shouldn't say it all at once. |
+| Dec 20 | The browser's built-in voice sounded robotic. | My own listening. | Claude replaced it with my own recordings: Settings → Record narration lists every line of every lesson with Record / Play / Delete (the microphone, kept in the browser), and "Download all" makes a .zip (built in plain code, no library) to put in the project so everyone hears it. With no recording, lessons are silent. | A real voice is better than a robot one, and the app doesn't need a server to record it. |
+| Dec 20 | Lesson 6's tracks run out: deck 1 ends at bar 112, but the bass swap is on deck 2's bar 17 (deck 1's bar 113). | Planning the lesson from the track layouts. | That's the lesson: a 4 BEAT loop on deck 1's bar 109 keeps its drums going. Once deck 1 loops its bar number stops moving, so every later step is timed on deck 2's bars instead. Practising a later step puts the loop back where it was. | Work out the bars on paper first; the problem the lesson solves should be real. |
 | Dec 13 | BPM detection found the right tempo, but bar 1 was up to 85 ms off on house beats. | The practice-deck test measures bar 1 against beats with a known start. | Claude worked out that averaging all the drum hits let the hi-hats and bass notes between beats pull the answer away from the kick. It switched to finding where the hits pile up most (the kick), then added a straight-line fit for short tracks. Bar 1 is now within 1 ms. | A test with a known right answer shows how far off you are, not just whether it "looks fine". |
 | Dec 13 | My plan (CLAUDE.md) and the test file were readable on the live site, because Vercel publishes every file in the repo. | Claude Code warned me before I deployed, then checked the live site after I deployed and found them public. | Added a `.vercelignore` file listing what to keep off the site, pushed it, and checked both addresses returned "not found." They were public for a few minutes, before anyone had the link. | Everything in the repo is public on the website unless you say otherwise. Check the live site, not just the code. |
 | Dec 13 | My work email was in the code's history, which would be public once the repo was. | Claude Code warned me before making the repo public. | Switched to GitHub's private email and rewrote the history while it was safe (one commit, private repo). | Check what's being shared before making anything public. |
@@ -82,11 +85,28 @@ The best material for the "time you used AI to get something real done" answer a
 
 | Date | Who (first name or handle) | Where I found them | What they said | What I changed |
 |---|---|---|---|---|
-| | | | | |
+| Dec 20 | A beginner (name not written down) | Tried the lessons | Found the lessons hard to follow | Lessons show one instruction at a time in big plain words, with one big button; "Get ready" shows only the next thing to set; details folded away; the robot voice removed |
 
 ## Log
 
-### Dec 20, 2026: Controller tour redone, lesson engine, Lessons 1 and 3, "Watch it first" and step by step, the lesson screen redesigned, then Playground started and redesigned, then the whole app redesigned
+### Dec 20, 2026: Controller tour redone, lesson engine, Lessons 1 and 3, "Watch it first" and step by step, the lesson screen redesigned, then Playground started and redesigned, then the whole app redesigned, then the lessons made simpler and Lessons 2, 4, 5, 6 and 7 built
+
+**Late Dec 20: lessons made much simpler, my own narration, all 7 lessons built.** A beginner found the lessons hard to follow, so I asked for one instruction at a time in big plain words, less on screen, a next action you can't miss, an "Unlock all lessons" switch for testing, my own recorded narration instead of the robot voice, and then Lessons 2, 4, 5, 6 and 7.
+- **One instruction at a time.** Every lesson screen now shows one big sentence ("Press BEAT SYNC on deck 2") with a violet bar beside it (green when everything is set) and at most one big button. "Get ready" and the full-run setup show only the *next* thing to set, and only that control flashes on the drawing; when all is set it says "All set! Press Start." and only then does the Start button appear. The lesson card is one goal sentence, one short reason and a big Start button; the long "what" and "why", the full list of checks, the scores per step and "How?" are folded away. The step instructions were rewritten in plain words ("Press pad 2 on bar 17", "Slowly push the channel 2 fader up"). The highway is a bit shorter so the instruction gets more room. The ⚙ options left the lesson screen for Settings.
+- **Settings → Lessons:** Unlock all lessons (for testing; saved), Play the recorded narration (on, but silent with no recording), click, "Do it with me" ghost, rating sounds, and **🎙 Record narration**: pick a lesson; every line (lesson card, start of the demo, each step, the end) shows its words with Record / Play / Delete. Recordings stay in the browser (IndexedDB). **Download all** makes `narration.zip` (each recording plus `manifest.json`); unzipped into `audio/narration/` and committed, everyone hears them. The browser's robot voice (speechSynthesis) is gone.
+- **New step type "press":** press a button on a bar's "1" (graded like the others) or by a deadline; it can check what the press did (Echo on/off, a loop going). Count-along taps far too early are ignored with "too early".
+- **Lesson 2, Counting phrases** (Copper Lines): PLAY, then tap SHIFT on the "1" of bars 9, 17, 25 and 33, where something new comes in (SHIFT does nothing by itself, so it's safe to tap).
+- **Lesson 4, EQ blend** (Night Shift → Open Window, 8A → 8B): deck 2 starts on bar 89 with its fader up but all EQ down; bring in its HI, then its MID slowly, swap the LOWs on its bar 17, fade deck 1 out.
+- **Lesson 5, Filter fade** (Copper Lines → Night Shift): deck 2 starts thin (FILTER right), fader up, open its filter slowly, then turn deck 1's filter all the way right so it drifts away.
+- **Lesson 6, Loop the outro** (Night Shift → Open Window): deck 1 ends after bar 112 but the swap is on deck 2's bar 17 (= deck 1's 113), so 4 BEAT/EXIT on deck 1's bar 109 loops a bar of drums; then swap and fade the loop out.
+- **Lesson 7, Echo out** (Low Tide → Night Shift at its bar 33): Echo ON on bar 95 (the app sets 1 beat, channel 1), channel 1 fader down fast on bar 96, deck 2 in on bar 97, Echo off.
+- Leaving a lesson now also turns off any loop or Echo it left on.
+- **Tests:** new `tests/lessons_new_test.py` (52 checks): Unlock all; each new lesson start to finish with every move on time = 3 stars, plus deck 1 really loops, the filters really filter, Echo goes on and off, SHIFT too early is ignored; practising a step after the loop/Echo starts with them on; every new demo plays to the end; narration recorded with a fake microphone plays in the demo, off = silent, the .zip is valid, the project's recordings play, and the robot voice is never used. The four older lesson tests were updated for the new screens and texts. **All 14 test files pass (634 checks).** Screenshots: `screenshots/lessons-*.png` (1440x900 and 1280x800).
+
+**What I learned (simpler lessons):** the app can still check everything at once; it just shows the first thing that's wrong. One sentence and one flashing control is easier to follow than a list.
+
+**Next (lessons):** Try the simpler lessons and Lessons 2, 4, 5, 6 and 7 on my FLX4 (Settings → Unlock all lessons to jump around). Record my narration (Settings → Record narration), download the .zip and ask Claude to add it to the project.
+
 
 - **GetSongBPM works.** I compared it with rekordbox: generally close. So I asked for **Playground Part A** (no AI yet), kept very simple:
   - **Screen 1:** "What song are you playing?" → GetSongBPM search → my song's BPM and Camelot key, marked approximate.

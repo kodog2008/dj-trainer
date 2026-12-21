@@ -121,9 +121,11 @@ def main():
         wait_for(lambda: not state()["demoRunning"], 15, "step 1's demo")
         page.click("#lesson-your-turn")
         page.wait_for_timeout(100)
-        check(state()["screen"] == "ready" and "✓ FLX4 connected" in text("#lesson-ready-checks"), "Get ready: the checks for step 1")
+        check(state()["screen"] == "ready" and "✓ FLX4 connected" in page.text_content("#lesson-ready-checks")
+              and text("#lesson-ready-title") == "Next: Press pad 1 to mark bar 1" and "Starting in" in text("#lesson-ready-status"),
+              f"Get ready for step 1: nothing to set, so 'Next: ...' and 'Starting in...' ({text('#lesson-ready-title')})")
         wait_for(lambda: state()["screen"] == "turn", 4, "step 1 to start by itself")
-        check(state()["mode"] == "step" and text("#lesson-do") == "Set hot cue 1 on bar 1" ,
+        check(state()["mode"] == "step" and text("#lesson-do") == "Press pad 1 to mark bar 1",
               "everything ready: it starts by itself, just step 1")
         check(arrow("d1.pad1") and "arrow-press" in arrow("d1.pad1") and "lesson-pulse" in classes("d1.pad1"), "pad 1 flashes, with a 'press' arrow")
         flx4.pad(1)
@@ -189,13 +191,17 @@ def main():
         wait_for(lambda: not state()["demoRunning"], 10, "step 1's demo")
         page.click("#lesson-your-turn")
         page.wait_for_timeout(150)
-        ready = text("#lesson-ready-checks")
+        ready = page.text_content("#lesson-ready-checks")
         check("✗ Deck 2's BEAT SYNC on" in ready and "✗ Deck 2's LOW fully left" in ready and "✗ Channel 2 fader all the way down" in ready,
-              f"Get ready: SYNC, deck 2's LOW, channel 2's fader")
-        check(arrow("m2.low") and "arrow-ccw" in arrow("m2.low") and arrow("m2.fader") and "arrow-down" in arrow("m2.fader")
-              and "arrow-press" in (arrow("d2.sync") or ""), "arrows: turn deck 2's LOW left, slide its fader down, press SYNC")
+              f"Get ready: SYNC, deck 2's LOW, channel 2's fader (the full list, folded away)")
+        check(text("#lesson-ready-title") == "Press BEAT SYNC on deck 2" and "arrow-press" in (arrow("d2.sync") or "") and not arrow("m2.low"),
+              "one at a time: 'Press BEAT SYNC on deck 2', with a press arrow on SYNC only")
         flx4.tap("d2.sync")
+        check(text("#lesson-ready-title") == "Turn deck 2's LOW fully left" and arrow("m2.low") and "arrow-ccw" in arrow("m2.low"),
+              "then: 'Turn deck 2's LOW fully left', with a turn-left arrow")
         flx4.move("m2.low", 0)
+        check(text("#lesson-ready-title") == "Pull the channel 2 fader all the way down" and arrow("m2.fader") and "arrow-down" in arrow("m2.fader"),
+              "then: 'Pull the channel 2 fader all the way down', with a down arrow")
         flx4.move("m2.fader", 0)
         check(not arrow("m2.low") and "goal-met" in classes("m2.low"), "set: the arrow goes, the needle turns green")
         wait_for(lambda: state()["screen"] == "turn", 4, "step 1 to start")
@@ -224,7 +230,7 @@ def main():
         wait_for(lambda: not state()["demoRunning"], 20, "step 4's demo")
         page.click("#lesson-your-turn")
         page.wait_for_timeout(150)
-        check("✗ Channel 2 fader all the way down" not in text("#lesson-ready-checks") and "Channel 2 fader all the way up" in text("#lesson-ready-checks"),
+        check("✗ Channel 2 fader all the way down" not in page.text_content("#lesson-ready-checks") and "Channel 2 fader all the way up" in page.text_content("#lesson-ready-checks"),
               "Get ready for the swap: channel 2's fader should now be up (as after step 3)")
         wait_for(lambda: state()["screen"] == "turn", 4, "step 4 to start")
         jump(320 + 64 + 4, 320)  # a bar late
@@ -232,22 +238,32 @@ def main():
         flx4.move("m2.low", 64)
         check("1 bar late" in text("#lesson-feedback") and "go again" in text("#lesson-feedback"), f"a late swap: \"{text('#lesson-feedback')}\"")
         wait_for(lambda: state()["screen"] == "ready", 4, "Get ready again")
-        check("✗ Deck 1's LOW in the middle" in text("#lesson-ready-checks"), "Get ready again: put the LOWs back first")
+        check("✗ Deck 1's LOW in the middle" in page.text_content("#lesson-ready-checks") and text("#lesson-ready-title") == "Turn deck 2's LOW fully left",
+              f"Get ready again: put the LOWs back first ({text('#lesson-ready-title')})")
         page.click("#lesson-ready-watch")
         page.wait_for_timeout(200)
         check(state()["watching"] == 3 and state()["demoRunning"], "Watch this step again")
 
         # ---- 3. The full run: Do it with me, countdown, click ----
         print("The full run")
-        page.click("#lesson-options-btn")
+        # The options live in Settings → Lessons now (not on the lesson screen).
+        page.click("#lesson-exit-btn")
+        page.click(".topbar .gear")
+        check(page.is_visible("#lesson-opt-ghost") and page.is_visible("#unlock-all") and not page.is_checked("#lesson-opt-ghost"),
+              "Settings → Lessons has the options (and 'Unlock all lessons')")
         page.check("#lesson-opt-ghost")
         page.check("#lesson-opt-click")
-        page.click("#lesson-options-btn")
+        page.click('.topbar [data-go="learn"]')
+        page.click('[data-lesson="bass-swap"]')
+        page.wait_for_selector("#lesson-intro:not([hidden])")
         page.click("#lesson-skip-btn")
         for cid, v in (("m1.low", 64), ("m2.low", 0), ("m2.fader", 0), ("m1.fader", 127)):
             flx4.move(cid, v)
         page.wait_for_timeout(150)
-        check(page.is_enabled("#lesson-start-btn"), "the setup check is all ticked")
+        check(text("#lesson-setup-do") == "Press BEAT SYNC on deck 2", "reopened, the tracks reload and SYNC is off: the one instruction says so")
+        flx4.tap("d2.sync")
+        page.wait_for_timeout(100)
+        check(page.is_enabled("#lesson-start-btn") and text("#lesson-setup-do") == "All set! Press Start.", f"the setup check is all ticked ({page.text_content('#lesson-checks')})")
         page.click("#lesson-start-btn")
         page.wait_for_timeout(150)
         check(ghost("m2.low") and ghost("m2.fader") and "ghost-press" in classes("d1.play"),
@@ -265,12 +281,11 @@ def main():
         page.wait_for_timeout(200)
         g = js("() => { const l = document.querySelector('[data-id=\"m2.fader\"] .ghost'); return l && l.getAttribute('y') + ',' + l.getAttribute('height'); }")
         check(ghost("m2.fader"), f"the ghost fader follows the demo while the fader comes up ({g})")
-        page.click("#lesson-options-btn")
-        page.uncheck("#lesson-opt-ghost")
+        js("() => document.getElementById('lesson-opt-ghost').click()")  # (switching it off in Settings, as if mid-run)
         page.wait_for_timeout(150)
         check(not ghost("m2.fader"), "ghost off: it goes")
         saved = js("() => JSON.parse(localStorage.getItem('djtrainer.lessonOptions.v1'))")
-        check(saved == {"narrate": False, "click": True, "ghost": False, "sfx": True}, f"the options are saved: {saved}")
+        check(saved == {"voice": True, "click": True, "ghost": False, "sfx": True}, f"the options are saved: {saved}")
         page.click("#lesson-exit-btn")
         page.wait_for_timeout(100)
         check(page.locator(".control .arrow").count() == 0 and page.locator(".control .ghost").count() == 0

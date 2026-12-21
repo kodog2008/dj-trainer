@@ -19,6 +19,7 @@ import { createDeckStrips } from './ui/deckstrip.js';
 import { formatBeats as formatFxBeats } from './audio/echo.js';
 import { createTour } from './tour.js';
 import { createLessons } from './lessons/runner.js';
+import { setupRecorder } from './lessons/recorder.js';
 import {
   emptyProfile, loadProfile, saveProfile, clearProfile, isLearned, isNoMidi,
   buildLookup, isFinePart, exportProfile, importProfile,
@@ -84,6 +85,7 @@ const lessons = createLessons({
   isConnected: () => !$('learn-all-btn').disabled, // the Learn buttons switch on once connected
   padsLearned: (deck) => [1, 2, 3, 4, 5, 6, 7, 8].every((k) => isLearned(profile, `d${deck}.pad${k}`)),
 });
+setupRecorder(); // Settings → Lessons → Record narration
 window.djTrainer = { engine, lessons }; // lets the tests (and curious people) look inside
 
 // Controls still to learn: not learned yet, and not found to send nothing.
@@ -158,6 +160,7 @@ function onMidiMessage(msg) {
     // The jog wheel and browse knob also send a note when touched or pressed.
     const pressed = msg.value > 0;
     diagram.setPressed(id, pressed);
+    if (pressed) lessons.heard(id); // (before acting: the lesson notes which beat it was pressed on)
     act(id, { pressed });
   } else if (control.type === 'jog') {
     // The jog wheel sends "how far it moved": 64 = still, above 64 = clockwise, below = back.

@@ -35,6 +35,7 @@ def main():
         state = lambda: js("() => window.djTrainer.lessons.state")
         deck = lambda expr: js(f"() => {{ const d = window.djTrainer.engine.deck(1); return {expr}; }}")
         text = lambda sel: page.inner_text(sel)
+        raw = lambda sel: page.text_content(sel)  # (also reads folded-away parts, e.g. the full list of checks)
         classes = lambda cid: page.get_attribute(f'[data-id="{cid}"]', "class") or ""
         pulsing = lambda cid: "lesson-pulse" in classes(cid)
 
@@ -45,20 +46,24 @@ def main():
         # ---- 1. The list, the card and the setup check ----
         print("The lesson list, card and setup check")
         nodes = js("() => [...document.querySelectorAll('.map-node')].map(n => [n.className.replace('map-node ', '').replace(' reached', ''), n.querySelector('.map-title').textContent, n.querySelector('.map-stars').textContent])")
-        check([n[0] for n in nodes] == ["open", "soon", "locked", "soon", "soon", "soon", "soon"] and nodes[0][1] == "Prep your track with hot cues",
-              f"the lesson map: 7 lessons in order; 1 open, 3 locked, the rest 'soon' ({[n[0] for n in nodes]})")
-        check(nodes[2][2] == "2 ★ on Lesson 1" and page.is_disabled('[data-lesson="bass-swap"]'), "Lesson 3 is locked until Lesson 1 has 2 stars")
+        check([n[0] for n in nodes] == ["open"] + ["locked"] * 6 and nodes[0][1] == "Prep your track with hot cues"
+              and [n[1] for n in nodes][1:] == ["Counting phrases", "Bass swap", "EQ blend", "Filter fade", "Loop the outro", "Echo out"],
+              f"the lesson map: all 7 lessons built, in order; 1 open, the rest locked ({[n[0] for n in nodes]})")
+        check(nodes[1][2] == "2 ★ on Lesson 1" and page.is_disabled('[data-lesson="counting-phrases"]'), "Lesson 2 is locked until Lesson 1 has 2 stars")
         page.click('[data-lesson="hot-cue-prep"]')
         page.wait_for_selector("#lesson-intro:not([hidden])")
         page.wait_for_timeout(150)
         check(deck("[d.name, d.hotCues.every(c => c === null), Math.round(d.beatAt(d.position())), d.playing]") == ["Copper Lines", True, 0, False],
               "opening it puts Copper Lines on deck 1: no hot cues, paused on bar 1")
-        check("bars 17 and 33" in text("#lesson-what") and "16 bars" in text("#lesson-why") and "HOT CUE mode" in text("#lesson-need"),
-              "the card says what you'll learn, why, and what you need")
+        check("bars 17 and 33" in raw("#lesson-what") and "16 bars" in raw("#lesson-why") and "HOT CUE mode" in text("#lesson-need"),
+              "the card says what you'll learn, why (folded away), and what you need")
+        check(text("#lesson-goal").startswith("Mark the start") and page.is_visible("#lesson-watch-btn") and not page.is_visible("#lesson-what"),
+              "the card: one big goal and one big Start button; the details are folded away")
         page.click("#lesson-skip-btn")  # (the watch-it-first and step-by-step parts are tested in lesson_flow_test.py)
         page.wait_for_selector("#lesson-setup:not([hidden])")
         page.wait_for_timeout(150)
-        check("✗ FLX4 connected" in text("#lesson-checks") and page.is_disabled("#lesson-start-btn"), "not connected: Start is off")
+        check("✗ FLX4 connected" in raw("#lesson-checks") and page.is_disabled("#lesson-start-btn") and not page.is_visible("#lesson-start-btn")
+              and text("#lesson-setup-do").startswith("Connect your FLX4"), "not connected: one big instruction (connect), and no Start button yet")
         check(js("() => document.getElementById('controller').parentElement.id") == "lesson-focus", "the drawing moves into the focus view")
         check(page.is_visible("#lesson-highway") and not page.is_visible("#midi-log") and not page.is_visible("#decks"),
               "lesson mode: the highway shows; the MIDI log and the deck strips are hidden")
@@ -69,21 +74,24 @@ def main():
         page.wait_for_selector("#lesson-intro:not([hidden])")
         page.click("#lesson-skip-btn")
         page.wait_for_timeout(150)
-        check("✓ FLX4 connected" in text("#lesson-checks") and "✓ Deck 1's pads learned" in text("#lesson-checks")
-              and page.is_enabled("#lesson-start-btn"), "connected, pads learned: ticked, Start is on")
+        check("✓ FLX4 connected" in raw("#lesson-checks") and "✓ Deck 1's pads learned" in raw("#lesson-checks")
+              and page.is_visible("#lesson-start-btn") and page.is_enabled("#lesson-start-btn") and "All set" in text("#lesson-setup-do"),
+              "connected, pads learned: ticked, 'All set!' and the Start button appears")
+        check("HOT CUE" in text("#lesson-setup-remind"), f"the reminder the app can't check: \"{text('#lesson-setup-remind')}\"")
         flx4.move("m1.fader", 0)
-        check("✗ Channel 1 fader up" in text("#lesson-checks") and page.is_disabled("#lesson-start-btn") and pulsing("m1.fader")
+        check("✗ Channel 1 fader up" in raw("#lesson-checks") and page.is_disabled("#lesson-start-btn") and pulsing("m1.fader")
+              and text("#lesson-setup-do") == "Push the channel 1 fader all the way up"
               and page.locator('[data-id="m1.fader"] .goal').count() == 1,
               "fader down: the check catches it, and the fader pulses on the drawing with a goal line")
         flx4.move("m1.fader", 127)
-        check("✓ Channel 1 fader up" in text("#lesson-checks") and page.is_enabled("#lesson-start-btn") and not pulsing("m1.fader"),
+        check("✓ Channel 1 fader up" in raw("#lesson-checks") and page.is_enabled("#lesson-start-btn") and not pulsing("m1.fader"),
               "...and ticks itself off when it goes back up")
 
         # ---- 2. Your turn: the screen ----
         print("Your turn")
         page.click("#lesson-start-btn")
         page.wait_for_timeout(100)
-        check(page.is_visible("#lesson-turn") and text("#lesson-do") == "Set hot cue 1 on bar 1", "step 1: set hot cue 1 on bar 1")
+        check(page.is_visible("#lesson-turn") and text("#lesson-do") == "Press pad 1 to mark bar 1", "step 1: press pad 1 to mark bar 1")
         check("BAR 1 · BEAT 1" in text("#lesson-counter").replace("\n", " ") and "DECK 1" in text("#lesson-counter").upper(),
               f"the big counter: \"{text('#lesson-counter')}\"")
         guide = deck("d.guides[0] && [d.beatAt(d.guides[0].time), d.beatAt(d.guides[0].until), d.guides[0].label]")
@@ -94,11 +102,11 @@ def main():
         flx4.pad(1)
         check(state()["steps"][0]["done"] and "right on bar 1" in text("#lesson-feedback"), f"pad 1 on bar 1: \"{text('#lesson-feedback')}\"")
         check(state()["steps"][0]["rating"] == "perfect" and state()["popped"][-1] == "PERFECT", "rated PERFECT, with a pop-up over the hit line")
-        check(text("#lesson-do") == "Play from hot cue 1" and pulsing("d1.play"), "step 2: play from hot cue 1 (PLAY pulses)")
+        check(text("#lesson-do") == "Press PLAY" and pulsing("d1.play"), "step 2: play from hot cue 1 (PLAY pulses)")
         flx4.tap("d1.play")
         page.wait_for_timeout(100)
         check(state()["steps"][1]["done"] and deck("d.playing"), "PLAY: it plays from hot cue 1, and the step ticks off")
-        check(text("#lesson-do") == "Set hot cue 2 on bar 17" and pulsing("d1.pad2"), "step 3: hot cue 2 on bar 17")
+        check(text("#lesson-do") == "Press pad 2 on bar 17" and pulsing("d1.pad2"), "step 3: hot cue 2 on bar 17")
 
         go_to_beat(64 - 6, play=True)
         countdown = text("#lesson-countdown")
@@ -131,16 +139,16 @@ def main():
         # ---- 4. Done ----
         print("Done")
         check(page.is_visible("#lesson-done") and "2 things to work on" in text("#lesson-done-head"), f"done: \"{text('#lesson-done-head')}\"")
-        summary = text("#lesson-summary")
+        summary = raw("#lesson-summary")
         check(summary.count("✓") == 2 and summary.count("△") == 2 and "right on bar 17 (on try 2)" in summary,
               "the summary: two right first time, two that took a second try")
         ratings = [s["rating"] for s in state()["steps"]]
         check(ratings == ["perfect", "perfect", "good", "good"], f"the ratings: {ratings} (a second try is at best GOOD)")
         check(js("() => document.getElementById('lesson-stars').dataset.stars") == "2" and page.locator("#lesson-stars .star.on").count() == 2,
               "83% of the points: 2 stars")
-        check(page.is_visible("#lesson-unlock") and "Lesson 3 unlocked" in text("#lesson-unlock") and "Lesson 3" in text("#lesson-next-btn"),
+        check(page.is_visible("#lesson-unlock") and "Lesson 2 unlocked" in text("#lesson-unlock") and "Lesson 2" in text("#lesson-next-btn"),
               f"2 stars unlock the next lesson: \"{text('#lesson-unlock')}\"")
-        check("2" in text("#lesson-tally") and "PERFECT" in text("#lesson-tally"), f"the tally: \"{text('#lesson-tally')}\"")
+        check("2" in raw("#lesson-tally") and "PERFECT" in raw("#lesson-tally"), f"the tally: \"{raw('#lesson-tally')}\"")
         check(js("() => JSON.parse(localStorage.getItem('djtrainer.lessons.v1'))['hot-cue-prep'].completed"), "it's saved as done")
         check(deck("d.guides.length") == 0 and not pulsing("d1.pad3"), "the guides and pulsing stop")
         page.screenshot(path="tests/last-run.png")
@@ -154,8 +162,8 @@ def main():
         check(not page.is_visible("#lesson") and js("() => document.getElementById('controller').parentElement.tagName") == "MAIN"
               and deck("d.guides.length") == 0 and not pulsing("d1.pad1"), "Exit: the lesson closes, and the drawing goes back")
         nodes = js("() => [...document.querySelectorAll('.map-node')].map(n => [n.className.replace('map-node ', '').replace(' reached', ''), n.querySelector('.map-stars').textContent])")
-        check(nodes[0] == ["done", "★★☆"] and nodes[2][0] == "open" and page.is_enabled('[data-lesson="bass-swap"]'),
-              f"the map: Lesson 1 done with 2 stars, Lesson 3 unlocked ({nodes[0]}, {nodes[2]})")
+        check(nodes[0] == ["done", "★★☆"] and nodes[1][0] == "open" and page.is_enabled('[data-lesson="counting-phrases"]')
+              and nodes[2][0] == "locked", f"the map: Lesson 1 done with 2 stars, Lesson 2 unlocked ({nodes[0]}, {nodes[1]})")
         flx4.pad(1)
         check(state()["screen"] == "closed" and state()["steps"][0]["done"] is False, "after Exit, pads no longer count")
 

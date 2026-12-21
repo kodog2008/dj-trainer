@@ -5,7 +5,7 @@
 // Every lesson goes the same way (the thin progress bar at the top: Watch → Practice → Full run):
 //   Lesson card   what you'll learn, why, what you need
 //   1. Watch      the app does the whole thing by itself, with real sound. Pause, replay,
-//                 half speed, spoken narration if you like.
+//                 half speed, and the owner's recorded voice if there is one (narration.js).
 //   2. Practice   for each step: watch just that step, "Get ready" (set the knobs), then the
 //                 music rewinds a few bars and you try it, again and again until it's right.
 //   3. Full run   the whole thing, start to finish, scored. "Do it with me" shows a faint
@@ -15,7 +15,9 @@
 // The stage has three parts:
 //   - the move highway (highway.js): the moves coming up scroll towards a hit line, in time
 //     with the music. This is the main thing to watch.
-//   - the coach (left): what to do now, in big words, and the buttons.
+//   - the coach (left): ONE instruction at a time, in big plain words, and at most one big
+//     button. (A beginner found a list of checks and long texts hard to follow, so: "Get
+//     ready" shows only the next thing to set; "How?" and the details are folded away.)
 //   - the focus view (focus.js): a close-up of just the controls you need, with the arrow
 //     and goal needle, and a small map of the whole controller.
 // Each move is rated as it happens: PERFECT / GOOD / LATE / MISS (score.js), with combos.
@@ -31,17 +33,21 @@ import { createDemo } from './demo.js';
 import { createHighway } from './highway.js';
 import { createFocus } from './focus.js';
 import { grade, ratingLabel, starsFor, playRatingSound, RATINGS, STARS_TO_UNLOCK } from './score.js';
+import { createPlayer } from './narration.js';
+import { BEATS } from '../audio/echo.js';
 
 const STORAGE_KEY = 'djtrainer.lessons.v1'; // per lesson: done, best stars
-const OPTIONS_KEY = 'djtrainer.lessonOptions.v1'; // narration, click, "do it with me", sounds
+const OPTIONS_KEY = 'djtrainer.lessonOptions.v1'; // voice, click, "do it with me", sounds
+export const UNLOCK_KEY = 'djtrainer.unlockAll.v1'; // Settings → "Unlock all lessons" (for testing)
 const KNOB_TOL = 0.06; // how close a knob must be to its goal (the EQ's middle "click" is about this wide)
-const MIXER_IDS = ['m1.trim', 'm1.hi', 'm1.mid', 'm1.low', 'm1.cfx', 'm1.fader', 'm2.trim', 'm2.hi', 'm2.mid', 'm2.low', 'm2.cfx', 'm2.fader', 'mx.crossfader'];
+const MIXER_IDS = ['fx.level', 'm1.trim', 'm1.hi', 'm1.mid', 'm1.low', 'm1.cfx', 'm1.fader', 'm2.trim', 'm2.hi', 'm2.mid', 'm2.low', 'm2.cfx', 'm2.fader', 'mx.crossfader'];
 const ORDER = [...LESSONS].sort((a, b) => a.number - b.number); // the lessons you can do, in order
 
 export function createLessons({ engine, strips, diagram, perform, isConnected, padsLearned }) {
   const $ = (id) => document.getElementById(id);
   const progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-  const options = { narrate: false, click: false, ghost: false, sfx: true, ...JSON.parse(localStorage.getItem(OPTIONS_KEY) || '{}') };
+  // voice: play the owner's recordings (there's no robot voice any more: with no recordings it's silent).
+  const options = { voice: true, click: false, ghost: false, sfx: true, ...JSON.parse(localStorage.getItem(OPTIONS_KEY) || '{}') };
   let lesson = null;
   let plan = null;
   let screen = 'closed'; // loading | intro | watch | ready | turn | setup | done
@@ -62,11 +68,21 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
   let bestCombo = 0;
   let clicks = 0; // (counted for the tests)
   const popped = []; // the ratings shown, newest last (for the tests: the pop-ups only last a second)
+  let presses = []; // buttons pressed on the FLX4 during "your turn": { id, beats: { 1: deck 1's beat, 2: ... } }
   let drawn = { pulse: [], goals: [], arrows: [], ghosts: [], ghostPress: [], key: '' };
   const svg = $('controller'); // the controller drawing moves into the focus view during a lesson
   const svgHome = svg.parentElement;
   const highway = createHighway($('lesson-highway'), engine);
   const focus = createFocus({ box: $('lesson-focus'), svg, map: $('lesson-map') });
+
+  // The recorded voice: plays this lesson's line (if the voice is switched on and there's a recording).
+  const player = createPlayer();
+  const voice = {
+    play: (clip) => (options.voice && lesson ? player.play(lesson.id, clip) : Promise.resolve(false)),
+    stop: () => player.stop(),
+    pause: () => player.pause(),
+    resume: () => player.resume(),
+  };
 
   const demo = createDemo({
     engine,
@@ -74,6 +90,7 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
     onCaption: (text) => ($('lesson-caption').textContent = text),
     onEnd: demoEnded,
     onStep: (i) => (demoStep = i),
+    voice,
   });
 
   // ---------- Small helpers ----------
@@ -90,10 +107,12 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
   const fill = (text, values) => (text || '').replace(/\{(\w+)\}/g, (all, k) => values[k] ?? all);
   const later = (fn, ms) => { clearTimeout(after); after = setTimeout(fn, ms); };
   const starText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
+  const put = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; }; // (only when it changes)
 
   // Where a knob or fader is, 0 to 1, as the app last heard from the FLX4.
   function pos(id) {
     if (id === 'mx.crossfader') return engine.mixer.state.crossfader;
+    if (id === 'fx.level') return engine.fx.level;
     const [part, name] = id.split('.');
     return engine.mixer.state[Number(part[1]) - 1].pos[name];
   }
@@ -107,9 +126,22 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
   // "Channel 2 fader", "Deck 1's LOW"...
   function controlLabel(id) {
     if (id === 'mx.crossfader') return 'Crossfader';
+    if (id === 'fx.level') return 'Beat FX LEVEL/DEPTH';
     const [part, name] = id.split('.');
     if (name === 'fader') return `Channel ${part[1]} fader`;
     return `Deck ${part[1]}'s ${name === 'cfx' ? 'filter (CFX)' : name.toUpperCase()}`;
+  }
+
+  // The same, as an instruction in plain words: "Turn deck 2's LOW fully left".
+  function commandFor(id, goal) {
+    const v = goalValue(goal);
+    if (id === 'mx.crossfader') return v === 0.5 ? 'Put the crossfader in the middle' : `Slide the crossfader fully ${v < 0.5 ? 'left' : 'right'}`;
+    const [part, name] = id.split('.');
+    if (name === 'fader') return v >= 0.5 ? `Push the channel ${part[1]} fader all the way up` : `Pull the channel ${part[1]} fader all the way down`;
+    const knob = id === 'fx.level' ? 'the Beat FX LEVEL/DEPTH knob' : `deck ${part[1]}'s ${name === 'cfx' ? 'FILTER' : name.toUpperCase()}`;
+    if (goal.min !== undefined && goal.min < 0.95) return `Turn ${knob} ${goal.min <= 0.5 ? 'past halfway to the right' : 'most of the way right'}`;
+    if (goal.max !== undefined && goal.max > 0.05) return `Turn ${knob} ${goal.max >= 0.5 ? 'below halfway' : 'most of the way left'}`;
+    return `Turn ${knob} ${v === 0 ? 'fully left' : v === 1 ? 'fully right' : 'to the middle'}`;
   }
 
   // ---------- Lessons in order, and which are unlocked ----------
@@ -117,7 +149,9 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
   const nextOf = (l) => ORDER[ORDER.indexOf(l) + 1];
   const bestStars = (l) => progress[l.id]?.stars ?? 0;
   // The first lesson is always open; each one after needs 2 stars on the one before.
-  const unlocked = (l) => !previousOf(l) || bestStars(previousOf(l)) >= STARS_TO_UNLOCK;
+  // Settings → "Unlock all lessons" opens them all (for testing).
+  const unlockAll = () => localStorage.getItem(UNLOCK_KEY) === '1';
+  const unlocked = (l) => unlockAll() || !previousOf(l) || bestStars(previousOf(l)) >= STARS_TO_UNLOCK;
 
   // ---------- The steps' actions ----------
   // Each kind of step knows how to check itself. check(step) runs many times a second;
@@ -173,6 +207,35 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
           + (nextBar ? `start it on deck ${s.with}'s bar ${nextBar}.` : 'press Start over: deck 1 is nearly at its end.') };
       },
     },
+    // Press a button on a bar's "1" (bar ± slack), or by a deadline (by: { deck, bar }):
+    // SHIFT to count phrases, 4 BEAT/EXIT to loop, Echo ON/OFF. `expect` says what the press
+    // should have done (echoOn, echoOff, looping), so a press that switched it the wrong way
+    // asks for one more. A count-along press (no `expect`) far too early is just ignored.
+    press: {
+      target(s) {
+        if (s.bar) return { deck: s.deck, bar: s.bar, label: `${s.short || 'PRESS'} · BAR ${s.bar}` };
+        return { deck: s.by.deck, bar: s.by.bar, label: `BY BAR ${s.by.bar}`, deadline: true };
+      },
+      check(s) {
+        const i = presses.findIndex((x) => x.id === s.control);
+        if (i < 0) return;
+        const hit = presses[i];
+        presses = [];
+        if (s.expect && !EXPECT[s.expect](s)) return { note: FIX[s.expect] };
+        if (s.bar) {
+          const off = hit.beats[s.deck] - beatOfBar(s.bar);
+          if (!s.expect && off < -2) return { note: `That was ${barText(hit.beats[s.deck])}: too early. Wait for bar ${s.bar}'s "1".` };
+          const rating = grade(off, s.slack ?? 1);
+          const good = rating !== 'late';
+          return { done: true, good, rating, off,
+            note: good ? `Right on deck ${s.deck}'s bar ${s.bar}.` : `${howFar(off)} ${off < 0 ? 'early' : 'late'} for deck ${s.deck}'s bar ${s.bar}. Count along and press on the "1".` };
+        }
+        const late = hit.beats[s.by.deck] - beatOfBar(s.by.bar);
+        const good = late <= 0;
+        return { done: true, good, rating: good ? 'perfect' : 'late', off: Math.max(0, late),
+          note: good ? `Done before deck ${s.by.deck}'s bar ${s.by.bar}.` : `Done, but ${howFar(late)} after deck ${s.by.deck}'s bar ${s.by.bar}.` };
+      },
+    },
     // Move knobs/faders to their goals, e.g. { 'm1.low': 0, 'm2.low': 0.5 }. Timed either
     // on a bar (bar ± slack = "on time") or by a deadline (by: { deck, bar }).
     move: {
@@ -213,6 +276,18 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
     },
   };
 
+  // What a press step should have done, and what to say if it didn't.
+  const EXPECT = {
+    echoOn: () => engine.fx.on,
+    echoOff: () => !engine.fx.on,
+    looping: (s) => !!deck(s.deck).loop?.on,
+  };
+  const FIX = {
+    echoOn: 'Echo is off now: press ON/OFF once more to turn it on.',
+    echoOff: 'Echo is still on: press ON/OFF once more to turn it off.',
+    looping: 'The loop is off now: press 4 BEAT/EXIT once more.',
+  };
+
   // Did deck n just start playing (since the last check)?
   const started = (n) => deck(n).playing && !wasPlaying[n];
 
@@ -244,6 +319,16 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
       perform(`d${s.deck}.play`, { pressed: false });
     } else if (s.goals) {
       for (const [id, v] of Object.entries(s.goals)) perform(id, { value: v });
+    } else if (s.action === 'press' && s.expect === 'looping') {
+      // The loop where it should have been (the deck jumps into it, even if it had reached its end).
+      const k = deck(s.deck);
+      const b = beatOfBar(s.bar);
+      k.loop = { in: k.timeOfBeat(b), out: k.timeOfBeat(b + 4), on: true };
+      k._loopChanged(k.position());
+      if (!k.playing) k.play();
+    } else if (s.action === 'press' && s.expect && !EXPECT[s.expect](s)) {
+      perform(s.control, { pressed: true });
+      perform(s.control, { pressed: false });
     }
   }
 
@@ -287,19 +372,23 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
     $('lesson-focus').prepend(svg); // the drawing goes into the focus view
     $('lesson-label').textContent = `Lesson ${l.number}`;
     $('lesson-title').textContent = l.title;
+    $('lesson-goal').textContent = l.goal;
+    $('lesson-why-short').textContent = l.whyShort || '';
     $('lesson-what').textContent = l.what;
     $('lesson-why').textContent = l.why;
-    $('lesson-need').innerHTML = l.need.map((n) => `<li>${n}</li>`).join('');
+    $('lesson-need').textContent = l.need.join(' · ');
     $('lesson-best').textContent = bestStars(l) ? `Your best: ${starText(bestStars(l))}` : '';
     $('lesson-info-btn').textContent = `ⓘ ${CARDS[l.card].title}`;
     $('lesson-info').textContent = `${CARDS[l.card].what} ${CARDS[l.card].note || ''}`;
     $('lesson-info').hidden = true;
+    $('lesson-how').hidden = true;
     show('loading');
     // Put the lesson's practice tracks on the decks (making a track takes under a second).
     for (const [n, d] of Object.entries(l.decks)) await strips[n - 1].loadPractice(d.track);
     if (lesson !== l) return; // closed while loading
     prepareDecks();
     show('intro');
+    voice.play('intro');
     loop();
   }
 
@@ -315,15 +404,31 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
       k.cuePoint = t;
       k._changed();
     }
+    // Echo off (a lesson that uses it says how it should be set), and no loops.
+    const { fx } = engine;
+    if (fx.on) fx.toggle();
+    if (lesson.echo) {
+      fx.beatIndex = BEATS.indexOf(lesson.echo.beats);
+      fx.channels = [lesson.echo.channel];
+      fx._update();
+    }
   }
 
   function close() {
     stopEverything();
-    if (lesson) for (const n of plan.decks) deck(n).pause(); // the lesson's music stops too
+    if (lesson) {
+      // The lesson's music stops too, and no loop or Echo is left on for the practice decks.
+      for (const n of plan.decks) {
+        deck(n).pause();
+        deck(n).loop = null;
+        deck(n)._changed();
+      }
+      if (engine.fx.on) engine.fx.toggle();
+    }
     lesson = null;
     document.body.classList.remove('in-lesson');
     $('lesson').hidden = true;
-    $('lesson-options').hidden = true;
+    voice.stop();
     if (svg.parentElement !== svgHome) svgHome.prepend(svg); // and the drawing goes back
     focus.reset();
     screen = 'closed';
@@ -339,6 +444,7 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
     stopChecking();
     clearTimeout(after);
     startAts = [];
+    voice.stop();
   }
 
   // Which part of the lesson a screen belongs to: 1 Watch, 2 Practice, 3 Full run.
@@ -384,11 +490,11 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
     let script;
     if (kind === 'full') {
       script = fullScript(plan, lesson);
-      $('lesson-watch-title').textContent = 'Watch it first';
+      $('lesson-watch-title').textContent = 'Watch first';
     } else {
       setDecksFor(kind, true);
       script = oneStepScript(plan, lesson, kind);
-      $('lesson-watch-title').textContent = `Practice · step ${kind + 1} of ${lesson.steps.length} · watch`;
+      $('lesson-watch-title').textContent = `Step ${kind + 1} of ${lesson.steps.length} · watch`;
     }
     $('lesson-caption').textContent = '';
     $('lesson-after-watch').hidden = true;
@@ -402,7 +508,7 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
     restoreAfterDemo();
     $('lesson-watch-controls').hidden = true;
     $('lesson-after-watch').hidden = false;
-    $('lesson-your-turn').textContent = watching === 'full' ? 'Your turn ▶' : 'Your turn: try it ▶';
+    $('lesson-your-turn').textContent = watching === 'full' ? 'Now you: step by step ▶' : 'Your turn: try it ▶';
   }
 
   // Put the mixer and SYNC back where your real FLX4 is, and the decks back to the start.
@@ -429,6 +535,13 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
     for (const c of plan.steps[i].hotCues) deck(c.deck).hotCues[c.pad - 1] = deck(c.deck).timeOfBeat(c.beat);
     const t = plan.transport(i);
     for (const x of t) deck(x.deck).seek(deck(x.deck).timeOfBeat(x.beat));
+    // Loops and Echo that earlier steps switched on (the deck folds its position into the loop).
+    for (const l of plan.steps[i].loops) {
+      const k = deck(l.deck);
+      k.loop = { in: k.timeOfBeat(l.beat), out: k.timeOfBeat(l.beat + l.beats), on: true };
+      k._loopChanged(k.position());
+    }
+    if (plan.steps[i].echoOn && !engine.fx.on) engine.fx.toggle();
     if (play) for (const x of t) if (x.playing) deck(x.deck).play(); // the main deck first, so the others line up with it
     for (const k of engine.decks) k._changed();
     return t;
@@ -440,21 +553,26 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
     stepNo = i;
     readySince = null;
     setDecksFor(i, false); // (so the highway shows what's coming)
-    $('lesson-ready-title').textContent = fillStep(lesson.steps[i]).do;
-    $('lesson-ready-kicker').textContent = `Practice · step ${i + 1} of ${lesson.steps.length} · get ready`;
+    $('lesson-ready-kicker').textContent = `Step ${i + 1} of ${lesson.steps.length} · get ready`;
     show('ready');
   }
 
   function readyChecks(i) {
-    const checks = [{ ok: isConnected(), text: 'FLX4 connected' }];
-    for (const n of plan.sync) checks.push({ ok: deck(n).synced, text: `Deck ${n}'s BEAT SYNC on`, control: `d${n}.sync` });
-    for (const [id, g] of Object.entries(plan.steps[i].before)) {
-      const v = goalValue(g);
-      const fader = id.endsWith('fader') && id !== 'mx.crossfader';
-      const where = v === 0 ? (fader ? 'all the way down' : 'fully left') : v === 1 ? (fader ? 'all the way up' : 'fully right') : 'in the middle';
-      checks.push({ ok: meets(id, g), text: `${controlLabel(id)} ${where}`, control: id, goal: v });
-    }
+    const checks = [connectedCheck()];
+    for (const n of plan.sync) checks.push(syncCheck(n));
+    for (const [id, g] of Object.entries(plan.steps[i].before)) checks.push(controlCheck(id, g));
     return checks;
+  }
+
+  // Each check: is it done (ok), a short label for the list (text), and what to do in
+  // plain words (say), shown big, one at a time.
+  const connectedCheck = () => ({ ok: isConnected(), text: 'FLX4 connected', say: 'Connect your FLX4: close the lesson (✕) and press Connect' });
+  const syncCheck = (n, text) => ({ ok: deck(n).synced, text: text || `Deck ${n}'s BEAT SYNC on`, say: `Press BEAT SYNC on deck ${n}`, control: `d${n}.sync` });
+  function controlCheck(id, g, text) {
+    const v = goalValue(g);
+    const fader = id.endsWith('fader') && id !== 'mx.crossfader';
+    const where = v === 0 ? (fader ? 'all the way down' : 'fully left') : v === 1 ? (fader ? 'all the way up' : 'fully right') : 'in the middle';
+    return { ok: meets(id, g), text: text || `${controlLabel(id)} ${where}`, say: commandFor(id, g), control: id, goal: v };
   }
 
   function renderChecks(box, checks) {
@@ -467,14 +585,19 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
     const checks = readyChecks(stepNo);
     renderChecks($('lesson-ready-checks'), checks);
     showChecksOnDrawing(checks);
-    if (!checks.every((c) => c.ok)) {
+    // One thing at a time: the first control still to set, in big words.
+    const todo = checks.filter((c) => c.ok === false);
+    $('lesson-ready').classList.toggle('all-set', !todo.length);
+    if (todo.length) {
       readySince = null;
-      $('lesson-ready-status').textContent = 'Set these on your FLX4. It starts by itself when everything is ticked.';
+      put('lesson-ready-title', todo[0].say);
+      put('lesson-ready-status', todo.length > 1 ? `Then ${plural(todo.length - 1, 'more thing')} to set. The music starts by itself.` : 'Last thing to set! Then the music starts by itself.');
       return;
     }
     readySince ??= performance.now();
     const left = 2 - (performance.now() - readySince) / 1000;
-    $('lesson-ready-status').textContent = `Ready! Starting in ${Math.max(1, Math.ceil(left))}…`;
+    put('lesson-ready-title', `Next: ${fillStep(lesson.steps[stepNo]).do}`);
+    put('lesson-ready-status', `Ready! Starting in ${Math.max(1, Math.ceil(left))}…`);
     if (left <= 0) tryStep(stepNo);
   }
 
@@ -518,20 +641,20 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
     prepareDecks();
     mode = 'full';
     $('lesson-setup-intro').textContent = fromSteps
-      ? 'You\'ve practised every step. Now the whole thing, start to finish: this one is scored.'
+      ? 'You\'ve practised every step. Now the whole thing, start to finish. This one is scored.'
       : 'The whole thing, start to finish, like a real mix. This one is scored.';
     show('setup');
   }
 
   function setupChecks() {
-    const checks = [{ ok: isConnected(), text: 'FLX4 connected' }];
+    const checks = [connectedCheck()];
     for (const n of lesson.usesPads || []) {
-      checks.push({ ok: padsLearned(n), text: `Deck ${n}'s pads learned (if not: Relearn pads, under the decks)` });
+      checks.push({ ok: padsLearned(n), text: `Deck ${n}'s pads learned`, say: `Teach the app deck ${n}'s pads: close the lesson, then Settings → Relearn pads` });
     }
     for (const c of lesson.setup) {
       if (c.remind) checks.push({ ok: null, text: c.text });
-      else if (c.sync) checks.push({ ok: deck(c.sync).synced, text: c.text, control: `d${c.sync}.sync` });
-      else checks.push({ ok: meets(c.control, c), text: c.text, control: c.control, goal: goalValue(c) });
+      else if (c.sync) checks.push(syncCheck(c.sync, c.text));
+      else checks.push(controlCheck(c.control, c, c.text));
     }
     return checks;
   }
@@ -539,13 +662,22 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
   function renderSetup() {
     const checks = setupChecks();
     renderChecks($('lesson-checks'), checks);
-    $('lesson-start-btn').disabled = !checks.every((c) => c.ok !== false);
+    const todo = checks.filter((c) => c.ok === false);
+    const reminders = checks.filter((c) => c.ok === null).map((c) => c.text);
+    $('lesson-start-btn').disabled = todo.length > 0;
+    $('lesson-start-btn').hidden = todo.length > 0; // (one thing at a time: Start appears when all is set)
+    $('lesson-setup').classList.toggle('all-set', !todo.length);
+    put('lesson-setup-do', todo.length ? todo[0].say : 'All set! Press Start.');
+    put('lesson-setup-left', todo.length > 1 ? `Then ${plural(todo.length - 1, 'more thing')} to set.` : todo.length ? 'Last thing to set!' : '');
+    put('lesson-setup-remind', reminders.length ? `Also check: ${reminders.join('; ')}.` : '');
     showChecksOnDrawing(checks);
   }
 
   // Setup and "Get ready": the controls still to set flash, with an arrow and a goal needle.
+  // Only the FIRST one to set flashes (the one the big words are about).
   function showChecksOnDrawing(checks) {
-    const todo = checks.filter((c) => c.control && !c.ok);
+    const first = checks.find((c) => c.ok === false);
+    const todo = first?.control ? [first] : [];
     const arrows = {};
     for (const c of todo) arrows[c.control] = c.goal === undefined ? 'press' : arrowFor(c.control, c.goal);
     drawHints(todo.map((c) => c.control), Object.fromEntries(checks.filter((c) => c.goal !== undefined).map((c) => [c.control, c.goal])), arrows);
@@ -567,8 +699,9 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
     wasPlaying = { 1: deck(1).playing, 2: deck(2).playing };
     feedback = '';
     lastCount = '';
-    $('lesson-turn-title').textContent = mode === 'step' ? `Practice · step ${stepNo + 1} of ${lesson.steps.length} · your turn` : 'Full run · your turn';
-    $('lesson-restart-btn').textContent = mode === 'step' ? '↺ Watch this step again' : '↺ Start over';
+    presses = [];
+    $('lesson-turn-title').textContent = mode === 'step' ? `Step ${stepNo + 1} of ${lesson.steps.length} · your turn` : 'Full run · your turn';
+    $('lesson-restart-btn').textContent = mode === 'step' ? '↺ Watch it again' : '↺ Start over';
     show('turn');
     activate(current());
   }
@@ -678,11 +811,13 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
       .map((s) => `<li class="${s.good ? 'good' : 'warn'}"><span class="chip chip-${s.rating}">${RATINGS[s.rating].label}</span> ${s.good ? '✓' : '△'} <strong>${fillStep(s).do}:</strong> ${s.note}</li>`)
       .join('');
     const toFix = steps.filter((s) => !s.good).length;
-    $('lesson-done-head').textContent = toFix ? `Lesson done. ${plural(toFix, 'thing')} to work on (marked △).` : 'Lesson done. Everything was on time: well done!';
+    $('lesson-done-head').textContent = toFix ? `Done! ${plural(toFix, 'thing')} to work on.` : 'Done! Everything was on time.';
     const nowOpen = next && unlocked(next);
     $('lesson-unlock').hidden = !(wasLocked && nowOpen);
     $('lesson-unlock').textContent = nowOpen ? `🔓 Lesson ${next.number} unlocked: ${next.title}` : '';
     $('lesson-next-btn').hidden = !nowOpen;
+    $('lesson-again-btn').classList.toggle('primary', !nowOpen); // (the one big button: Next, or else Try again)
+    $('lesson-again-btn').classList.toggle('big-btn', !nowOpen);
     $('lesson-next-btn').textContent = nowOpen ? `Next: Lesson ${next.number} ▶` : '';
     $('lesson-need-more').hidden = !next || nowOpen;
     $('lesson-need-more').textContent = next ? `Get ${STARS_TO_UNLOCK} stars to unlock Lesson ${next.number}.` : '';
@@ -759,7 +894,8 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
   }
 
   // The words on a block: "LOW ↓ Deck 1", "PLAY Deck 2", "PAD 2 Deck 1".
-  const SHORT = { play: 'PLAY', cue: 'CUE', sync: 'SYNC', fader: 'FADER', crossfader: 'CROSSFADER', low: 'LOW', mid: 'MID', hi: 'HI', trim: 'TRIM', cfx: 'FILTER' };
+  const SHORT = { play: 'PLAY', cue: 'CUE', sync: 'SYNC', fader: 'FADER', crossfader: 'CROSSFADER', low: 'LOW', mid: 'MID', hi: 'HI', trim: 'TRIM', cfx: 'FILTER',
+    shift: 'SHIFT', loop4: '4 BEAT', on: 'ECHO', loopIn: 'LOOP IN', loopOut: 'LOOP OUT' };
   function blockLabel(id, s, p) {
     const [part, name] = id.split('.');
     const n = part === 'mx' ? null : Number(part[1]);
@@ -785,6 +921,10 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
       } else if (s.action === 'startOnPhrase') {
         const bar = state === 'done' ? (s.startedOn ?? steps.find((x) => x.source === s)?.startedOn ?? s.bars[0]) : ACTIONS.startOnPhrase.target(s).bar;
         b0 = beatOfBar(bar) + laneOffset(s.with);
+      } else if (s.by && !p.glide) {
+        // A button to press by a deadline: a long block from now-ish to the deadline.
+        b0 = p.at + laneOffset(p.clock);
+        b1 = beatOfBar(s.by.bar) + laneOffset(s.by.deck);
       } else if (s.by) {
         b0 = p.glide[0] + laneOffset(p.clock);
         b1 = p.glide[1] + laneOffset(p.clock);
@@ -1011,23 +1151,23 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
   $('lesson-next-btn').addEventListener('click', () => nextOf(lesson) && openLesson(nextOf(lesson)));
   $('lesson-restart-btn').addEventListener('click', () => (mode === 'step' ? beginDemo(stepNo) : fullRunSetup(false)));
   $('lesson-info-btn').addEventListener('click', () => ($('lesson-info').hidden = !$('lesson-info').hidden));
-  $('lesson-options-btn').addEventListener('click', (e) => {
-    e.stopPropagation();
-    $('lesson-options').hidden = !$('lesson-options').hidden;
-  });
-  document.addEventListener('click', (e) => {
-    if (!$('lesson-options').hidden && !e.target.closest('.stage-options')) $('lesson-options').hidden = true;
-  });
-  for (const name of ['narrate', 'click', 'ghost', 'sfx']) {
+  $('lesson-how-btn').addEventListener('click', () => ($('lesson-how').hidden = !$('lesson-how').hidden));
+  // The lesson options live in Settings → Lessons.
+  for (const name of ['voice', 'click', 'ghost', 'sfx']) {
     const box = $(`lesson-opt-${name}`);
     box.checked = options[name];
     box.addEventListener('change', () => {
       options[name] = box.checked;
       localStorage.setItem(OPTIONS_KEY, JSON.stringify(options));
-      if (name === 'narrate') demo.setNarrate(box.checked);
+      if (name === 'voice' && !box.checked) voice.stop();
     });
   }
-  demo.setNarrate(options.narrate);
+  $('unlock-all').checked = unlockAll();
+  $('unlock-all').addEventListener('change', () => {
+    if ($('unlock-all').checked) localStorage.setItem(UNLOCK_KEY, '1');
+    else localStorage.removeItem(UNLOCK_KEY);
+    renderList();
+  });
 
   renderList();
   return {
@@ -1041,6 +1181,12 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
       };
     },
     open: (id) => openLesson(LESSONS.find((l) => l.id === id)),
+    practise: (i) => ready(i), // "Get ready" for step i (the tests use it to jump to a step)
+    // main.js tells us about every button pressed on the FLX4 (press steps check these).
+    heard(id) {
+      if (screen !== 'turn' || !stopEvents.length) return;
+      presses = [...presses.slice(-7), { id, beats: { 1: beatNow(1), 2: beatNow(2) } }];
+    },
     setDemoSpeed: (x) => demo.setSpeed(x), // (the tests run demos faster than real time)
     caption,
   };

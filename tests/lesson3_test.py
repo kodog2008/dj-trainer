@@ -45,7 +45,7 @@ def main():
         pulsing = lambda cid: "lesson-pulse" in classes(cid)
         green = lambda cid: "goal-met" in classes(cid)
         has_goal = lambda cid: page.locator(f'[data-id="{cid}"] .goal').count() == 1
-        checks = lambda: page.inner_text("#lesson-checks")
+        checks = lambda: page.text_content("#lesson-checks")  # (the full list is folded away: one instruction shows)
 
         def jump(deck1_beat, gap=None):
             """Move deck 1 to a beat (playing). If deck 2 is playing too, keep it `gap` beats behind."""
@@ -68,12 +68,17 @@ def main():
         check("✗ Deck 2's BEAT SYNC on" in checks() and "✗ Deck 2's LOW turned fully left" in checks()
               and "✗ Channel 2 fader all the way down" in checks() and page.is_disabled("#lesson-start-btn"),
               "the setup check: SYNC, deck 2's LOW and channel 2's fader still to do; Start is off")
-        check(has_goal("m2.low") and pulsing("m2.low") and pulsing("d2.sync") and not green("m2.low") and green("m1.low"),
-              "the drawing: deck 2's LOW pulses with a goal needle; deck 1's LOW (already right) is green")
-        flx4.move("m2.low", 0)
-        check("✓ Deck 2's LOW turned fully left" in checks() and green("m2.low") and not pulsing("m2.low"),
-              "turning deck 2's LOW fully left ticks it off, and its needle turns green")
+        check(text("#lesson-setup-do") == "Press BEAT SYNC on deck 2" and pulsing("d2.sync") and not pulsing("m2.low")
+              and has_goal("m2.low") and not green("m2.low") and green("m1.low"),
+              "one thing at a time: 'Press BEAT SYNC on deck 2' and only SYNC pulses; deck 2's LOW has its goal needle; deck 1's LOW is green")
+        check("Then 2 more things to set" in text("#lesson-setup-left"), f"how many are left: \"{text('#lesson-setup-left')}\"")
         flx4.tap("d2.sync")
+        check(text("#lesson-setup-do") == "Turn deck 2's LOW fully left" and pulsing("m2.low") and not pulsing("d2.sync"),
+              "SYNC on: the next instruction is deck 2's LOW, and now it pulses")
+        flx4.move("m2.low", 0)
+        check("✓ Deck 2's LOW turned fully left" in checks() and green("m2.low") and not pulsing("m2.low")
+              and text("#lesson-setup-do") == "Pull the channel 2 fader all the way down" and "Last thing" in text("#lesson-setup-left"),
+              "turning deck 2's LOW fully left ticks it off (green), and the last thing to do is shown")
         flx4.move("m2.fader", 0)
         check("✗" not in checks() and page.is_enabled("#lesson-start-btn"), "SYNC on and fader down: everything ticked, Start is on")
         flx4.move("m1.low", 20)
@@ -84,10 +89,10 @@ def main():
         print("Starting the decks")
         page.click("#lesson-start-btn")
         page.wait_for_timeout(100)
-        check(text("#lesson-do") == "Start deck 1" and pulsing("d1.play"), "step 1: start deck 1 (PLAY pulses)")
+        check(text("#lesson-do") == "Press PLAY on deck 1" and pulsing("d1.play"), "step 1: start deck 1 (PLAY pulses)")
         flx4.tap("d1.play")
         page.wait_for_timeout(100)
-        check(state()["steps"][0]["done"] and text("#lesson-do") == "Start deck 2 on deck 1's bar 81" and pulsing("d2.play"),
+        check(state()["steps"][0]["done"] and text("#lesson-do") == "Press PLAY on deck 2 on deck 1's bar 81" and pulsing("d2.play"),
               "step 2: start deck 2 on deck 1's bar 81")
         jump(80 * 4 - 3)
         check(text("#lesson-bigcount") in ("3", "2"), f"the big countdown: \"{text('#lesson-bigcount')}\"")
@@ -116,13 +121,13 @@ def main():
 
         # ---- 3. Fader up, then the swap ----
         print("Fader and swap")
-        check(text("#lesson-do") == "Bring channel 2's fader up" and pulsing("m2.fader") and has_goal("m2.fader")
+        check(text("#lesson-do") == "Slowly push the channel 2 fader up" and pulsing("m2.fader") and has_goal("m2.fader")
               and "Before deck 2's bar 17" in text("#lesson-countdown"), "step 3: bring channel 2's fader up (before deck 2's bar 17)")
         flx4.move("m2.fader", 127)
         check(state()["steps"][2]["done"] and "before deck 2's bar 17" in text("#lesson-feedback"), "fader up in time")
 
         jump(352 + 64 - 8, gap=352)  # 2 bars before deck 2's bar 17
-        check(text("#lesson-do") == "Swap the bass on deck 2's bar 17" and pulsing("m1.low") and pulsing("m2.low")
+        check(text("#lesson-do") == "On bar 17: deck 1's LOW down, deck 2's LOW up" and pulsing("m1.low") and pulsing("m2.low")
               and has_goal("m1.low") and has_goal("m2.low"), "step 4: the swap: both LOW knobs pulse, with goal needles")
         check("DECK 2" in text("#lesson-counter").upper() and "BAR 15" in text("#lesson-counter") and "Next: in 8 beats" in text("#lesson-countdown"),
               f"the counter follows deck 2: \"{text('#lesson-counter')}\" · \"{text('#lesson-countdown')}\"")
@@ -137,7 +142,7 @@ def main():
 
         # ---- 4. Fade deck 1 out ----
         print("Fade out")
-        check(text("#lesson-do") == "Fade deck 1 out" and pulsing("m1.fader") and "Before deck 1's bar 113" in text("#lesson-countdown"),
+        check(text("#lesson-do") == "Slowly pull the channel 1 fader down" and pulsing("m1.fader") and "Before deck 1's bar 113" in text("#lesson-countdown"),
               "step 5: fade deck 1 out (before deck 1's bar 113)")
         flx4.move("m1.fader", 90)  # start the fade...
         jump(352 + 64 + 12, gap=352)  # ...3 bars later...
@@ -149,13 +154,14 @@ def main():
         # ---- 5. Done ----
         print("Done")
         check(page.is_visible("#lesson-done") and "Everything was on time" in text("#lesson-done-head"), f"done: \"{text('#lesson-done-head')}\"")
-        summary = page.inner_text("#lesson-summary")
+        summary = page.text_content("#lesson-summary")
         check(summary.count("✓") == 5 and ("Faded over 5.8 bars: smooth" in summary or "Faded over 6 bars: smooth" in summary),
               f"the summary: all 5 steps ✓, 'Faded over about 6 bars: smooth' ({summary})")
         ratings = [s["rating"] for s in state()["steps"]]
         check(ratings == ["perfect", "good", "perfect", "perfect", "perfect"] and page.locator("#lesson-stars .star.on").count() == 3,
               f"ratings {ratings}: deck 2's start was a second try (GOOD); 3 stars")
-        check(not page.is_visible("#lesson-next-btn") and not page.is_visible("#lesson-need-more"), "the last lesson so far: no 'next lesson' button")
+        check(page.is_visible("#lesson-next-btn") and "Lesson 4" in text("#lesson-next-btn") and not page.is_visible("#lesson-need-more"),
+              "3 stars: the big button is 'Next: Lesson 4'")
         page.screenshot(path="tests/last-run.png")
 
         # A second go, quickly, to see a sudden fade and a late swap.
@@ -176,7 +182,7 @@ def main():
         check("2 bars late" in text("#lesson-feedback"), f"a late swap: \"{text('#lesson-feedback')}\"")
         flx4.move("m1.fader", 0)  # all at once
         page.wait_for_timeout(100)
-        summary = page.inner_text("#lesson-summary")
+        summary = page.text_content("#lesson-summary")
         check("quite suddenly" in summary and "2 things to work on" in text("#lesson-done-head"),
               f"a sudden fade gets a tip: \"{text('#lesson-done-head')}\"")
         page.click("#lesson-back-btn")

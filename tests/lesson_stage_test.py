@@ -43,6 +43,7 @@ def main():
         beat = lambda n: js(f"() => {{ const d = window.djTrainer.engine.deck({n}); return d.beatAt(d.position()); }}")
         blocks = lambda: {b["label"]: b for b in state()["blocks"]}
         text = lambda sel: page.inner_text(sel).replace("\n", " ")
+        raw = lambda sel: page.text_content(sel)  # (also reads folded-away parts)
 
         def jump(deck1_beat, gap=None):
             js(f"""() => {{ const [a, b] = window.djTrainer.engine.decks;
@@ -127,8 +128,8 @@ def main():
         st = state()
         check([s["rating"] for s in st["steps"]] == ["perfect", "miss", "perfect", "perfect", "miss"],
               f"no fade before the track ended: MISS ({[s['rating'] for s in st['steps']]})")
-        check(js("() => document.getElementById('lesson-stars').dataset.stars") == "2" and "60%" in text("#lesson-tally") and "2 MISS" in text("#lesson-tally"),
-              f"9 of 15 points: 2 stars (\"{text('#lesson-tally')}\")")
+        check(js("() => document.getElementById('lesson-stars').dataset.stars") == "2" and "60%" in raw("#lesson-tally") and "2 MISS" in raw("#lesson-tally"),
+              f"9 of 15 points: 2 stars (\"{raw('#lesson-tally')}\")")
         check(st["bestCombo"] == 2, "best combo: 2")
 
         # ---- 5. The progress bar ----

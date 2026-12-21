@@ -1,19 +1,18 @@
 // demo.js
 // Plays a lesson's demo script (made by plan.js) on the real practice decks: the music
 // plays, the drawing's knobs turn and faders slide exactly as your hands should, and a
-// caption explains each move. It can speak the captions (the browser's built-in voice),
-// pause, and run at half speed.
+// caption explains each move. Each caption can come with the owner's recorded voice
+// (narration.js: `voice` is told which line to play), and the demo can pause and run at half speed.
 //
 // How it keeps time: most waits are "until deck 2 reaches beat 64", so pausing the decks
 // pauses the demo too, and half speed slows everything (the decks play at half speed).
 
-export function createDemo({ engine, perform, onCaption, onEnd, onStep = () => {} }) {
+export function createDemo({ engine, perform, onCaption, onEnd, onStep = () => {}, voice = null }) {
   let script = [];
   let i = 0;
   let running = false;
   let paused = false;
   let speed = 1;
-  let narrate = false;
   let waitLeft = null; // seconds left of a { wait }
   let glides = []; // knobs/faders moving right now
   let startAts = []; // decks to start by themselves at a beat
@@ -23,13 +22,10 @@ export function createDemo({ engine, perform, onCaption, onEnd, onStep = () => {
   const deck = (n) => engine.deck(n);
   const beatOf = (n) => deck(n).beatAt(deck(n).position());
 
-  function say(text) {
+  // Show a caption, and play its recorded line if there is one (`clip`: "step-2"...).
+  function say(text, clip) {
     onCaption(text);
-    if (!narrate || !window.speechSynthesis) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = speed < 1 ? 0.85 : 1.05;
-    speechSynthesis.speak(u);
+    if (clip && voice) voice.play(clip);
   }
 
   function press(id) {
@@ -86,7 +82,7 @@ export function createDemo({ engine, perform, onCaption, onEnd, onStep = () => {
       } else if (it.step !== undefined) {
         onStep(it.step);
       } else if (it.say) {
-        say(it.say);
+        say(it.say, it.clip);
       } else if (it.press) {
         press(it.press);
       } else if (it.set) {
@@ -108,7 +104,7 @@ export function createDemo({ engine, perform, onCaption, onEnd, onStep = () => {
   function stop() {
     running = false;
     paused = false;
-    if (window.speechSynthesis) speechSynthesis.cancel();
+    voice?.stop();
     for (const k of engine.decks) {
       k.pause();
       k.setSpeed(1);
@@ -120,7 +116,7 @@ export function createDemo({ engine, perform, onCaption, onEnd, onStep = () => {
     paused = true;
     resumeDecks = engine.decks.filter((k) => k.playing);
     for (const k of resumeDecks) k.pause();
-    if (window.speechSynthesis) speechSynthesis.pause();
+    voice?.pause();
   }
 
   function resume() {
@@ -128,7 +124,7 @@ export function createDemo({ engine, perform, onCaption, onEnd, onStep = () => {
     paused = false;
     last = performance.now();
     for (const k of resumeDecks) k.play(); // deck 1 first, so a synced deck 2 lines up with it
-    if (window.speechSynthesis) speechSynthesis.resume();
+    voice?.resume();
   }
 
   return {
@@ -143,10 +139,6 @@ export function createDemo({ engine, perform, onCaption, onEnd, onStep = () => {
     setSpeed(x) {
       speed = x;
       if (running) for (const k of engine.decks) k.setSpeed(x);
-    },
-    setNarrate(on) {
-      narrate = on;
-      if (!on && window.speechSynthesis) speechSynthesis.cancel();
     },
   };
 }

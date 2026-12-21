@@ -13,11 +13,12 @@ instead of running next to rekordbox. Milestone 2 (practice decks v1) was built 
 3. **Done:** built-in practice tracks (four styles of house) and the Echo effect (BEAT FX).
 
 **Milestone 3 (started Dec 18):** the **controller tour** (redone Dec 20: a card for every control, and a
-step-by-step tour of the main ones), the **lesson engine**, **Lesson 1: Prep your track with hot cues** and
-**Lesson 3: Bass swap** are built (practice mode: feedback on each step, no score yet). Every lesson runs in
-three parts: **1. Watch it first** (the app does it by itself, with the music, and the drawing moves like your
-hands should), **2. Step by step** (watch one step, then try it until you get it), **3. The full run** (with
-"Do it with me" as optional help). Lessons 2 and 4 to 7 come next.
+step-by-step tour of the main ones), the **lesson engine** and **all 7 lessons** (Dec 20): 1. Prep your
+track with hot cues, 2. Counting phrases, 3. Bass swap, 4. EQ blend, 5. Filter fade, 6. Loop the outro,
+7. Echo out. Every lesson runs in three parts: **1. Watch** (the app does it by itself, with the music, and
+the drawing moves like your hands should), **2. Step by step** (watch one step, then try it until you get
+it), **3. The full run** (scored, with "Do it with me" as optional help). Since a beginner found them hard to
+follow, every lesson screen shows **one instruction at a time** in big plain words, with at most one big button.
 
 **Music (Dec 18):** most beginners mix Spotify songs inside rekordbox, which this app can't play
 (Spotify's rules ban mixing its songs). So the app makes its own **practice tracks**, and both decks
@@ -98,19 +99,23 @@ The section names show on the overview and on the waveform where each one starts
    **MID** the chords and melody, **HI** the hats, claps and cymbals. Which ones don't feel clear enough?
 4. **Mix two:** play Night Shift's outro and bring in Copper Lines' intro with SYNC. Swap the bass with the LOW knobs.
 
-## The lesson screen (redesigned Dec 20)
+## The lesson screen (redesigned Dec 20, then made simpler the same day)
 
-![The full run of Lesson 3: the move highway, the coach and the focus view](screenshots/6-full-run-rated.png)
+![Your turn in Lesson 4: one big instruction, the countdown on the highway, PLAY flashing](screenshots/lessons-5-yourturn-1440.png)
 
 A lesson fills the whole screen, so only what you need shows (no MIDI log, checklist or deck details):
 
-- **Top:** the lesson, a thin progress bar (**Watch → Practice → Full run**), your combo, ⚙ options
-  (spoken narration, countdown click, Do it with me, rating sounds) and ✕ to leave.
+- **One instruction at a time:** the coach shows one big sentence ("Press BEAT SYNC on deck 2"), with a
+  violet bar (green once everything is set), and at most one big button. **Get ready** shows only the *next*
+  thing to set, and only that control flashes. The Start button appears only when everything is set. Longer
+  texts are folded away: **How?**, **More about this lesson**, **Everything to set**, **How each step went**.
+- **Top:** the lesson, a thin progress bar (**Watch → Step by step → Full run**), your combo, **Skip to the
+  full run** and ✕ to leave. (The options are in ⚙ Settings → Lessons.)
 - **The move highway** (the main thing to watch): one lane per deck with its waveform. The moves coming
   up are coloured blocks ("LOW ↓ Deck 1", "PLAY Deck 2"; blue for deck 1, pink for deck 2) scrolling
   towards the hit line in time with the music. Do the move when its block reaches the line. Fades are long
   blocks. The line flashes on every beat (brighter on the 1), and a big 4, 3, 2, 1, NOW counts you in.
-- **The coach** (bottom left): what to do now, in big words, and the buttons.
+- **The coach** (bottom left): the one instruction, and the button.
 - **The focus view** (bottom right): a close-up of just the controls you need (for the swap: both LOW
   knobs and the channel faders), flashing, with an arrow and a goal needle. A small map of the whole FLX4
   in the corner shows where you are; the close-up glides from one part to the next.
@@ -118,25 +123,51 @@ A lesson fills the whole screen, so only what you need shows (no MIDI log, check
   moves in a row make a combo. A miss is done for you so the run carries on. At the end: 1 to 3 stars
   (90% of the points = 3, 60% = 2). **2 stars unlock the next lesson** on the **lesson map** (main page).
 
-More screenshots: `screenshots/` (lesson map, lesson card, watch it first, get ready, countdown, rated, stars).
+More screenshots: `screenshots/lessons-*.png` (lesson card, watch, get ready, your turn, Settings → Lessons, Record narration; 1440x900 and 1280x800).
+
+## Settings → Lessons, and recording narration
+
+- **Unlock all lessons (for testing):** opens every lesson without needing 2 stars on the one before.
+- **Play the recorded narration** (on), **Click on the countdown**, **"Do it with me" ghost**, **Sounds for
+  Perfect / Good / Late / Miss**.
+- **🎙 Record narration:** pick a lesson. Each line (the lesson card, the start of the demo, each step, the
+  end) shows the words on screen at that moment. Press **Record**, say it, press **Stop**; **Play** to listen,
+  **Delete** to redo. Recordings stay in this browser, and the lessons play them straight away (with no
+  recording a line is silent: there's no robot voice any more).
+- **To let everyone hear them:** **Download all (.zip)** saves `narration.zip` (one file per line plus
+  `manifest.json`). Unzip it into `audio/narration/` in the project and commit (or ask Claude to). A recording
+  in your own browser wins over the project's copy, so you can re-record and compare.
+
+## The new lessons (check with the real FLX4; Settings → Unlock all lessons to jump around)
+
+1. **Lesson 2, Counting phrases:** press PLAY, then tap **SHIFT** on the "1" of bars 9, 17, 25 and 33 (where
+   something new comes in). Is it clear when to tap?
+2. **Lesson 4, EQ blend:** deck 2 starts on bar 89 with its fader up and all three EQ knobs down. Bring in its
+   HI, then its MID slowly, swap the LOWs on deck 2's bar 17, fade deck 1 out.
+3. **Lesson 5, Filter fade:** deck 2 starts with its FILTER turned right (thin). Fader up, open its filter
+   slowly, then turn deck 1's filter slowly all the way right. Does it sound smooth?
+4. **Lesson 6, Loop the outro:** start deck 2 on bar 97, fader up, then **4 BEAT/EXIT** on deck 1's bar 109:
+   deck 1 repeats that bar. Swap the LOWs on deck 2's bar 17 and fade the loop out.
+5. **Lesson 7, Echo out:** set the BEAT FX channel switch to 1 and LEVEL/DEPTH past halfway. Echo **ON/OFF**
+   on bar 95, channel 1 fader down fast on bar 96, PLAY deck 2 on bar 97, then Echo off.
 
 ## How every lesson runs (check this with Lesson 1 or 3)
 
 1. **Watch it first:** press the big button. The app does the whole lesson by itself with the music: on the
    drawing the pads light up, knobs turn and faders slide as your hands should, and a caption explains each
-   move. Try **Pause**, **Replay** and **½ speed**, and tick **Spoken narration** (the browser's own voice).
+   move. Try **Pause**, **Replay** and **½ speed** (small buttons at the bottom). If you've recorded narration, it plays.
    Your FLX4 does nothing during the demo; afterwards the drawing goes back to where your real knobs are.
-2. **Your turn: step by step.** Each step is shown on its own, then **Get ready** lists what to set first
-   (arrows on the drawing show which way to turn or slide). When everything is ticked it starts by itself,
+2. **Your turn: step by step.** Each step is shown on its own, then **Get ready** says the first thing to set
+   (an arrow on the drawing shows which way to turn or slide), then the next. When everything is set it starts by itself,
    with the music rewound a few bars before the step. Get it wrong (or miss it) and it goes back to Get ready
    to try again; get it right and the next step's demo plays. **Watch this step again** and **Skip this step**
    are there too.
 3. **The full run:** the whole thing, start to finish. Tick **Do it with me** to see a faint ghost of the demo
-   on the drawing. Tick **Click on the countdown** to hear the 4, 3, 2, 1, NOW.
+   on the drawing (Settings → Lessons). Tick **Click on the countdown** to hear the 4, 3, 2, 1, NOW.
 4. **Skip to the full run** (top right) jumps straight to part 3.
 5. Questions: can you tell what to do from the highway alone? Is the close-up the right size? Do the
    ratings feel fair (too strict, too easy)? Does everything fit on your MacBook screen?
-6. Lesson 3 starts locked: get 2 stars on Lesson 1's full run first.
+6. Each lesson starts locked until the one before has 2 stars (or switch on Settings → Unlock all lessons).
 
 ## Lesson 1 check (with the real FLX4)
 
@@ -273,14 +304,22 @@ It needs a GetSongBPM key first (until then it says "No GetSongBPM key yet"):
 | `js/audio/analyze.js` | Works out the waveform, the BPM and where the beats are, from the sound itself. |
 | `js/audio/housetracks.js` | Makes the four built-in practice tracks in code, one per style of house (deep, disco, tech, piano), each with its own sounds, patterns and swing; real structure (intro, groove, breakdown, drop, outro), each part kept in one EQ band. No samples, no downloads. |
 | `js/lessons/lesson1.js` | Lesson 1 as data: what, why, what you need, the practice track, the setup check, and the steps (hot cue 1 on bar 1, play from it, hot cues 2 and 3 on bars 17 and 33). |
+| `js/lessons/lesson2.js` | Lesson 2 (counting phrases) as data: tap SHIFT on the "1" of bars 9, 17, 25 and 33 of Copper Lines. |
+| `js/lessons/lesson4.js` | Lesson 4 (EQ blend): deck 2 in with all EQ down, then its HI, its MID, the bass swap and deck 1's fade. |
+| `js/lessons/lesson5.js` | Lesson 5 (filter fade): deck 2 starts thin (FILTER right), opens up; deck 1's filter turns right until it's gone. |
+| `js/lessons/lesson6.js` | Lesson 6 (loop the outro): a 4 BEAT loop on deck 1's bar 109 keeps it going for the swap on deck 2's bar 17. |
+| `js/lessons/lesson7.js` | Lesson 7 (echo out): Echo on (1 beat, channel 1), fader cut, deck 2 in on the next phrase, Echo off. |
+| `js/lessons/narration.js` | The owner's recorded voice: the lines of each lesson, keeping recordings in the browser (IndexedDB), playing them (this browser's first, then `audio/narration/`), recording from the microphone, and "Download all" as a .zip. |
+| `js/lessons/recorder.js` | Settings → Record narration: the list of lines with Record / Play / Delete, and Download all. |
+| `audio/narration/` | Recorded narration for everyone: one file per line and `manifest.json` (empty until recordings are added). |
 | `js/lessons/lesson3.js` | Lesson 3 (bass swap) as data: two practice tracks, the setup check (SYNC, deck 2's LOW down...), and the steps with their bars and timing slack. |
 | `js/lessons/runner.js` | The lesson engine every lesson uses: lesson card, then 1. watch it first, 2. step by step (watch a step, get ready, try it until right), 3. the full run (setup check, your turn, "Do it with me"), and the stars. It runs the full-screen lesson stage (highway, coach, focus view), rates each move, keeps the combo, saves the best stars and unlocks the next lesson on the lesson map. Each kind of step (set a hot cue, start on a phrase, move knobs to a goal...) knows how to check itself. |
 | `js/lessons/plan.js` | Works out a lesson's timeline from its steps: when each move happens (on which deck's beat), where every knob should be before each step, where to rewind the music to practise one step, and the demo's script. So every lesson gets a demo, step-by-step practice and "Do it with me" without writing them by hand. |
 | `js/lessons/highway.js` | The move highway: draws each deck's lane, its waveform and bar numbers, the move blocks and the flashing hit line on a canvas, many times a second. Time is counted in the main deck's beats, so deck 2's moves sit where they'll be heard. |
 | `js/lessons/focus.js` | The focus view: zooms the controller drawing (by changing its SVG viewBox) onto the controls needed now, glides between them, and draws the small map. |
 | `js/lessons/score.js` | Scoring: PERFECT / GOOD / LATE / MISS from how many beats off a move was, the stars (1 to 3), unlocking at 2 stars, and the short rating sounds (made in code). |
-| `js/lessons/demo.js` | Plays a demo script: presses buttons, slides faders and turns knobs on the practice decks and the drawing at the right beats, shows (and optionally speaks) the captions; pause, resume and half speed. |
-| `js/lessons/index.js` | The list of lessons (and the ones coming soon). |
+| `js/lessons/demo.js` | Plays a demo script: presses buttons, slides faders and turns knobs on the practice decks and the drawing at the right beats, shows the captions and plays their recorded lines; pause, resume and half speed. |
+| `js/lessons/index.js` | The list of lessons (all 7). |
 | `js/cards.js` | A card for each of the 77 controls: what it does, why DJs use it, and one thing to try. Deck 1 and deck 2 share wording, with the deck number filled in. |
 | `js/tour.js` | Shows a control's card when you touch or click it, and runs the step-by-step tour (13 steps, PLAY to Beat FX), ticking each step off when you touch that control on the FLX4. |
 | `js/audio/echo.js` | Beat FX: Echo, locked to the beat. BEAT ◀ ▶ sets 1/4 to 4 beats, LEVEL/DEPTH the volume and length, the channel switch which deck is echoed. |
@@ -291,6 +330,7 @@ It needs a GetSongBPM key first (until then it says "No GetSongBPM key yet"):
 | `tests/practice_decks_stage2_test.py` | Tests hot cues, loops, the jog wheel and SYNC, including 32+ bars of SYNC rendered offline. |
 | `tests/lesson1_test.py` | Tests the lesson engine with Lesson 1 and a pretend FLX4, making beginner mistakes (a beat early, a bar late, the wrong pad). |
 | `tests/lesson3_test.py` | Tests Lesson 3 (bass swap): the setup check and needles, a late start on deck 2, the swap on deck 2's bar 17, smooth and sudden fades. |
+| `tests/lessons_new_test.py` | Tests Lessons 2, 4, 5, 6 and 7 start to finish (3 stars when every move is on time; the loop, filters and Echo really work), Unlock all lessons, and narration (record with a fake microphone, hear it in the demo, voice off, the .zip, no robot voice). |
 | `tests/lesson_flow_test.py` | Tests the three parts every lesson has: the demo (captions, pause, half speed, replay, knobs put back after), step by step (rewinding, retrying a miss, skipping), Do it with me, arrows, the countdown and its click. |
 | `playground.html`, `css/playground.css` | The Playground page: search a song → songs that mix well → the transition plan card. |
 | `js/playground/match.js` | The Playground's rules: the Camelot key wheel, which songs mix well (BPM within 6%, matching key), energy, the one-line reasons, the technique, when to mix (the last 32 bars) and the rekordbox steps. |
@@ -403,6 +443,7 @@ python3 tests/lesson1_test.py
 python3 tests/lesson3_test.py
 python3 tests/lesson_flow_test.py
 python3 tests/lesson_stage_test.py
+python3 tests/lessons_new_test.py
 python3 tests/songbpm_test.py
 python3 tests/playground_test.py
 python3 tests/nav_test.py

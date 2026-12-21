@@ -276,7 +276,7 @@ label.check { display: inline-flex; align-items: center; gap: 6px; font-size: 13
 .stage {
   --d1: #36c5f0; --d2: #f05fa6; --violet: #8b7bff; --gold: #ffcf40;
   position: fixed; inset: 0; z-index: 50; display: grid;
-  grid-template-rows: auto minmax(170px, 33vh) minmax(0, 1fr); gap: 12px; padding: 12px 18px 16px;
+  grid-template-rows: auto minmax(130px, 26vh) minmax(0, 1fr); gap: 12px; padding: 12px 18px 16px;
   background: radial-gradient(1200px 500px at 50% -10%, #1b1733 0%, #0b0d13 60%), #0b0d13;
   color: #f1f2f7; overflow: hidden;
 }
@@ -337,23 +337,34 @@ body.in-lesson > :not(.stage) { display: none !important; } /* everything else (
 }
 
 /* The bottom: the coach (left) and the focus view (right) */
-.stage-bottom { display: grid; grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.15fr); gap: 12px; min-height: 0; }
+.stage-bottom { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(0, 1fr); gap: 12px; min-height: 0; }
 .coach, .focus { border-radius: 14px; border: 1px solid #23283a; background: rgba(20, 23, 33, 0.92); min-height: 0; }
-.coach { padding: 16px 20px; overflow-y: auto; }
+.coach { padding: 22px 28px; overflow-y: auto; display: flex; flex-direction: column; }
 .coach > div { animation: fade-in 0.3s ease-out; }
 @keyframes fade-in { from { opacity: 0; transform: translateY(6px); } }
 .coach-kicker { color: var(--violet); font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 6px; }
 .coach-do { margin: 0 0 8px; font-size: 26px; line-height: 1.2; font-weight: 800; color: #fff; }
 .coach-lead { margin: 0 0 8px; font-size: 16px; line-height: 1.45; color: #e7e8f0; }
 .coach-how { margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: #a3a9bb; }
-.coach-caption { margin: 2px 0 12px; font-size: 22px; line-height: 1.35; font-weight: 700; color: #fff; min-height: 60px; }
-.coach-need { margin: 4px 0 8px; padding-left: 18px; font-size: 13px; color: #a3a9bb; }
+.coach-caption { min-height: 2.3em; }
+/* The one instruction: big plain words. "do-this" = something for YOUR hands, with a violet bar. */
+.coach-big { margin: 4px 0 12px; font-size: clamp(26px, 2.6vw, 38px); line-height: 1.18; font-weight: 800; color: #fff; letter-spacing: -0.01em; }
+.coach-big.do-this { border-left: 6px solid var(--violet); padding-left: 16px; animation: do-in 0.35s ease-out; }
+.all-set .coach-big.do-this { border-left-color: #3ee08f; }
+@keyframes do-in { from { opacity: 0.2; transform: translateX(-8px); } }
+.coach-sub { margin: 0 0 12px; font-size: 18px; line-height: 1.45; color: #c9cde0; }
+.coach-more { margin-top: auto; padding-top: 14px; color: #8a90a6; font-size: 13px; }
+.coach-more summary { cursor: pointer; font-weight: 700; width: max-content; }
+.coach-more[open] summary { margin-bottom: 6px; }
+.mini-controls { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; }
+.mini-controls button { font-size: 12px; padding: 5px 10px; background: transparent; border-color: #2e3445; color: #a3a9bb; }
+.coach-need { margin: 14px 0 0; font-size: 13px; color: #8a90a6; }
 .coach-best { color: var(--gold); font-weight: 700; margin: 0 0 4px; }
 .coach-links { display: flex; gap: 16px; margin-top: 6px; }
 .stage .lesson-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
 .stage button { border-radius: 10px; }
 .stage button.primary { background: var(--violet); border-color: var(--violet); color: #fff; }
-.big-btn { font-size: 18px; padding: 13px 26px; font-weight: 800 !important; box-shadow: 0 6px 24px rgba(139, 123, 255, 0.45); }
+.big-btn { font-size: 20px; padding: 15px 34px; font-weight: 800 !important; box-shadow: 0 6px 24px rgba(139, 123, 255, 0.45); }
 .big-btn:not(:disabled) { animation: btn-glow 1.8s ease-in-out infinite; }
 @keyframes btn-glow { 50% { box-shadow: 0 6px 34px rgba(139, 123, 255, 0.8); } }
 #lesson-half.on { border-color: var(--violet); color: var(--violet); }
@@ -362,7 +373,7 @@ body.in-lesson > :not(.stage) { display: none !important; } /* everything else (
 .lesson-checks .ok { color: #3ee08f; }
 .lesson-checks .todo { color: #ff8a94; }
 .lesson-checks .remind { color: #a3a9bb; font-weight: 500; }
-.lesson-feedback { font-size: 15px; font-weight: 700; min-height: 22px; margin: 6px 0; }
+.lesson-feedback { font-size: 19px; font-weight: 700; min-height: 26px; margin: 4px 0 8px; line-height: 1.35; }
 .lesson-feedback.good { color: #3ee08f; }
 .lesson-feedback.warn { color: #ffcf6b; }
 
@@ -531,3 +542,25 @@ body[data-view="settings"] [data-views]:not([data-views~="settings"]) { display:
   .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .choice { min-height: 0; }
 }
+
+/* Settings → Lessons, and the narration recorder */
+.settings-grid > .settings-col:last-child .checklist-card { flex: 1; min-height: 0; }
+.lesson-settings .checks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin: 8px 0 4px; font-size: 14px; }
+.lesson-settings .toolbar { align-items: center; }
+.lesson-settings .toolbar .help { margin: 0; }
+.narration-dialog { width: min(820px, 92vw); max-height: 86vh; background: #151824; color: var(--text); border: 1px solid #343a50; border-radius: 16px; padding: 18px 22px; }
+.narration-dialog::backdrop { background: rgba(5, 6, 10, 0.7); }
+.nd-head { display: flex; align-items: center; gap: 14px; }
+.nd-head h2 { margin: 0; font-size: 20px; }
+.nd-head select { margin-left: auto; }
+.narration-lines { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; max-height: 56vh; overflow-y: auto; }
+.narration-lines li { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; padding: 10px 12px; border-radius: 10px; background: #1b1f2d; border: 1px solid #2a2e40; }
+.narration-lines li.has { border-color: rgba(62, 224, 143, 0.4); }
+.nl-when { color: var(--violet); font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; padding-top: 2px; }
+.nl-text { font-size: 15px; line-height: 1.4; }
+.nl-btns { grid-column: 2; display: flex; gap: 8px; align-items: center; }
+.nl-btns button { font-size: 13px; padding: 5px 12px; }
+.nl-rec.on { background: #c8323f; border-color: #c8323f; color: #fff; }
+.nl-state { color: var(--muted); font-size: 12px; }
+li.has .nl-state { color: #3ee08f; }
+.nl-btns button:disabled { opacity: 0.35; }
