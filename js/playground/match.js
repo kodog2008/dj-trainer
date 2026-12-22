@@ -3,7 +3,7 @@
 //  - the Camelot wheel (keys DJs can mix together)
 //  - picking songs that mix well: BPM within about 6% and a compatible key
 //  - the energy of a pair (keep / build up / bring down) and a one-line reason
-//  - the technique, when to mix (assuming a 32-bar outro), and the steps in rekordbox
+//  - the technique (the lesson for it is lessons/mix.js; the coach over rekordbox is coach.js)
 //
 // The Camelot wheel numbers the 24 keys 1-12, with A for minor and B for major. Neighbours on the wheel
 // sound good together: the same key, one step either way (8A → 7A or 9A), or the A/B swap (8A ↔ 8B,
@@ -81,17 +81,14 @@ export const TECHNIQUES = {
   bassSwap: {
     name: 'Bass swap',
     why: 'The tempos are close, so both songs can play together for a long blend. Swapping the bass (LOW) on a phrase keeps the two bass lines from clashing.',
-    youtube: 'bass swap transition DJ',
   },
   filterFade: {
     name: 'Filter fade',
     why: 'The new song is a bit faster, so keep the overlap short. The filter thins out the old song while the new one comes in, which hides the tempo change.',
-    youtube: 'filter fade transition DJ',
   },
   echoOut: {
     name: 'Echo out',
     why: 'The new song is slower, so a long blend would drag. An echo lets the old song fade away on the beat, then the new one starts clean.',
-    youtube: 'echo out transition DJ',
   },
 };
 
@@ -170,54 +167,3 @@ export function keyRelation(seed, song) {
 
 // The default tempo range for a song: whole BPMs within about 6%.
 export const tempoRange = (bpm) => ({ min: Math.ceil(bpm * (1 - BPM_RANGE)), max: Math.floor(bpm * (1 + BPM_RANGE)) });
-
-// When to start mixing: the outro is assumed to be the last 32 bars (4 beats each) of song 1.
-// Returns the outro's length in seconds, and (if the song's length is known) the time it starts.
-export function mixPoint(bpm1, lengthSec = null) {
-  const outroSec = (32 * 4 * 60) / bpm1;
-  const startSec = lengthSec != null && lengthSec > outroSec ? lengthSec - outroSec : null;
-  return { outroSec, startSec, barSec: (4 * 60) / bpm1 };
-}
-
-// The numbered steps for doing the transition in rekordbox with an FLX4 (song 1 on deck 1, song 2 on deck 2).
-export function rekordboxSteps(technique, song1, song2, lengthSec = null) {
-  const { outroSec, startSec } = mixPoint(song1.bpm, lengthSec);
-  const when = startSec != null
-    ? `when deck 1 reaches about ${formatTime(startSec)} (${formatTime(outroSec)} before the end)`
-    : `when deck 1 has about ${formatTime(outroSec)} left (rekordbox can show the time left: click the time)`;
-  const setup = [
-    `Load "${song2.title}" on deck 2: find it with the BROWSE knob and press LOAD 2. It waits at its first beat.`,
-    'Press BEAT SYNC on deck 2, so it plays at deck 1\'s tempo and in time with its beats.',
-    'Pull channel 2\'s fader all the way down.',
-  ];
-  if (technique === 'bassSwap') {
-    return [
-      ...setup,
-      'Turn deck 2\'s LOW knob fully left (no bass yet).',
-      `Press PLAY on deck 2 ${when}, on the first beat of a phrase (count 1-2-3-4 with the kick).`,
-      'Over the next 8 bars, slowly push channel 2\'s fader up.',
-      'On the first beat of the next 8-bar phrase, swap the bass in one move: deck 1\'s LOW fully left, deck 2\'s LOW to the middle.',
-      'Over the next 8 bars, slowly pull channel 1\'s fader down. Deck 2 is now playing on its own.',
-    ];
-  }
-  if (technique === 'filterFade') {
-    return [
-      ...setup,
-      'Turn deck 2\'s CFX (filter) knob about halfway right, so only its highs come through.',
-      `Press PLAY on deck 2 ${when}, on the first beat of a phrase.`,
-      'Push channel 2\'s fader up over 4 bars.',
-      'Over the next 8 bars, at the same time: turn deck 1\'s CFX slowly right (its bass disappears) and bring deck 2\'s CFX back to the middle.',
-      'On the first beat of the next phrase, pull channel 1\'s fader down and set deck 1\'s CFX back to the middle.',
-    ];
-  }
-  return [ // echo out
-    `Load "${song2.title}" on deck 2: find it with the BROWSE knob and press LOAD 2. It waits at its first beat.`,
-    'Leave BEAT SYNC off on deck 2: the new song keeps its own, slower tempo.',
-    'Push channel 2\'s fader all the way up (deck 2 is paused, so nothing plays yet).',
-    'Set Beat FX to Echo (FX SELECT), 1 beat (BEAT ◀ ▶), on channel 1 (the 1 / 2 switch), LEVEL/DEPTH about halfway.',
-    `Let deck 1 play into its outro. ${when.charAt(0).toUpperCase() + when.slice(1)}, wait for the first beat of a phrase.`,
-    'One beat before that phrase starts, press ON/OFF to turn the echo on.',
-    'On the "1": pull channel 1\'s fader down and press PLAY on deck 2 at the same moment. The echo fades out over the new song.',
-    'Turn the echo off (ON/OFF) once it has faded.',
-  ];
-}

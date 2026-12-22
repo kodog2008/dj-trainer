@@ -19,6 +19,7 @@ import { createDeckStrips } from './ui/deckstrip.js';
 import { formatBeats as formatFxBeats } from './audio/echo.js';
 import { createTour } from './tour.js';
 import { createLessons } from './lessons/runner.js';
+import { parseMix, mixLesson } from './lessons/mix.js';
 import { setupRecorder } from './lessons/recorder.js';
 import {
   emptyProfile, loadProfile, saveProfile, clearProfile, isLearned, isNoMidi,
@@ -39,7 +40,9 @@ const strips = createDeckStrips($('decks'), engine, { onError: (text) => alert(t
 // Start with two practice tracks that mix well (122 and 124 BPM, keys 8A and 9A), so a
 // beginner can press PLAY straight away. Done just after the page appears, and only on
 // a deck that's still empty.
+// (Not when a Playground lesson is opening: it loads its own tracks.)
 setTimeout(async () => {
+  if (location.hash.startsWith('#mix?')) return;
   for (const [i, id] of [[0, 'night-shift'], [1, 'copper-lines']]) {
     if (!engine.decks[i].loaded) await strips[i].loadPractice(id);
   }
@@ -444,6 +447,14 @@ const tour = createTour({
 });
 window.djTrainer.tour = tour;
 applyProfile();
+
+// "Learn this transition" in the Playground opens index.html#mix?... : the pair as a lesson (lessons/mix.js).
+const mix = parseMix(location.hash);
+if (mix) {
+  const l = mixLesson(mix);
+  l.mix.askOwn = mix.own; // "Learn it on my files": the file pickers open straight away
+  lessons.openLesson(l);
+}
 
 // If MIDI permission was already given on an earlier visit, connect straight away.
 navigator.permissions?.query({ name: 'midi' })

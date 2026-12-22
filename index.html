@@ -113,6 +113,16 @@
           <div class="lesson-actions">
             <button id="lesson-watch-btn" class="primary big-btn">▶ Start</button>
           </div>
+          <!-- Playground lessons only: run it on your own copies of the two songs (read in the browser, never uploaded) -->
+          <div id="lesson-own" class="lesson-own" hidden>
+            <button id="lesson-own-btn" class="link">Have both songs as files? Use them</button>
+            <div id="lesson-own-pick" class="own-pick" hidden>
+              <label><span class="own-deck d1">1</span> <span id="lesson-own-name1"></span> <input type="file" id="lesson-own-file1" accept="audio/*"></label>
+              <label><span class="own-deck d2">2</span> <span id="lesson-own-name2"></span> <input type="file" id="lesson-own-file2" accept="audio/*"></label>
+              <button id="lesson-own-go" class="primary" disabled>Use my files</button>
+              <p id="lesson-own-msg" class="coach-sub"></p>
+            </div>
+          </div>
           <p class="coach-need">You need: <span id="lesson-need"></span></p>
           <details class="coach-more"><summary>More about this lesson</summary>
             <p id="lesson-what" class="coach-how"></p>
@@ -177,6 +187,7 @@
           <p id="lesson-need-more" class="coach-sub" hidden></p>
           <div class="lesson-actions">
             <button id="lesson-next-btn" class="primary big-btn" hidden></button>
+            <a id="lesson-rb-btn" class="primary big-btn btn-link" hidden>Do it in rekordbox ▶</a>
             <button id="lesson-again-btn">↺ Full run again</button>
           </div>
           <div class="coach-links">

@@ -35,6 +35,7 @@ import { createFocus } from './focus.js';
 import { grade, ratingLabel, starsFor, playRatingSound, RATINGS, STARS_TO_UNLOCK } from './score.js';
 import { createPlayer } from './narration.js';
 import { BEATS } from '../audio/echo.js';
+import { ownLesson } from './mix.js';
 
 const STORAGE_KEY = 'djtrainer.lessons.v1'; // per lesson: done, best stars
 const OPTIONS_KEY = 'djtrainer.lessonOptions.v1'; // voice, click, "do it with me", sounds
@@ -78,7 +79,11 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
   // The recorded voice: plays this lesson's line (if the voice is switched on and there's a recording).
   const player = createPlayer();
   const voice = {
-    play: (clip) => (options.voice && lesson ? player.play(lesson.id, clip) : Promise.resolve(false)),
+    // (a Playground lesson uses its template lesson's recordings: `narration`; null = none)
+    play: (clip) => {
+      const id = lesson && (lesson.narration === undefined ? lesson.id : lesson.narration);
+      return options.voice && id ? player.play(id, clip) : Promise.resolve(false);
+    },
     stop: () => player.stop(),
     pause: () => player.pause(),
     resume: () => player.resume(),
@@ -370,7 +375,7 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
     document.body.classList.add('in-lesson');
     $('lesson').hidden = false;
     $('lesson-focus').prepend(svg); // the drawing goes into the focus view
-    $('lesson-label').textContent = `Lesson ${l.number}`;
+    $('lesson-label').textContent = l.label || `Lesson ${l.number}`;
     $('lesson-title').textContent = l.title;
     $('lesson-goal').textContent = l.goal;
     $('lesson-why-short').textContent = l.whyShort || '';
@@ -378,13 +383,20 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
     $('lesson-why').textContent = l.why;
     $('lesson-need').textContent = l.need.join(' · ');
     $('lesson-best').textContent = bestStars(l) ? `Your best: ${starText(bestStars(l))}` : '';
+    $('lesson-own').hidden = !l.mix || l.mix.own;
+    $('lesson-own-pick').hidden = !(l.mix && l.mix.askOwn);
+    if (l.mix) {
+      $('lesson-own-name1').textContent = l.mix.s1.title;
+      $('lesson-own-name2').textContent = l.mix.s2.title;
+    }
     $('lesson-info-btn').textContent = `ⓘ ${CARDS[l.card].title}`;
     $('lesson-info').textContent = `${CARDS[l.card].what} ${CARDS[l.card].note || ''}`;
     $('lesson-info').hidden = true;
     $('lesson-how').hidden = true;
     show('loading');
     // Put the lesson's practice tracks on the decks (making a track takes under a second).
-    for (const [n, d] of Object.entries(l.decks)) await strips[n - 1].loadPractice(d.track);
+    // (A Playground lesson on your own files: they're already on the decks.)
+    for (const [n, d] of Object.entries(l.decks)) if (!d.own) await strips[n - 1].loadPractice(d.track);
     if (lesson !== l) return; // closed while loading
     prepareDecks();
     show('intro');
@@ -798,8 +810,10 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
     const before = bestStars(lesson);
     const next = nextOf(lesson);
     const wasLocked = next && !unlocked(next);
-    progress[lesson.id] = { completed: true, lastDone: new Date().toISOString(), stars: Math.max(before, stars), lastStars: stars };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    if (!lesson.mix) { // (a Playground lesson isn't on the lesson map)
+      progress[lesson.id] = { completed: true, lastDone: new Date().toISOString(), stars: Math.max(before, stars), lastStars: stars };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    }
     // The stars appear one by one (CSS), the earned ones gold.
     $('lesson-stars').innerHTML = [1, 2, 3].map((n) => `<span class="star ${n <= stars ? 'on' : ''}" style="animation-delay:${n * 0.18}s">★</span>`).join('');
     $('lesson-stars').dataset.stars = stars;
@@ -821,6 +835,14 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
     $('lesson-next-btn').textContent = nowOpen ? `Next: Lesson ${next.number} ▶` : '';
     $('lesson-need-more').hidden = !next || nowOpen;
     $('lesson-need-more').textContent = next ? `Get ${STARS_TO_UNLOCK} stars to unlock Lesson ${next.number}.` : '';
+    // A Playground lesson: next, do it for real in rekordbox (the Playground keeps the pair).
+    $('lesson-rb-btn').hidden = !lesson.mix;
+    $('lesson-rb-btn').href = 'playground.html#rekordbox';
+    if (lesson.mix) {
+      $('lesson-again-btn').classList.remove('primary', 'big-btn');
+      $('lesson-need-more').hidden = true;
+    }
+    $('lesson-back-btn').textContent = lesson.mix ? 'Back to Playground' : 'Lesson map';
     show('done');
   }
 
@@ -1144,10 +1166,39 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
   $('lesson-ready-watch').addEventListener('click', () => beginDemo(stepNo));
   $('lesson-ready-skip').addEventListener('click', () => (stepNo + 1 < lesson.steps.length ? beginDemo(stepNo + 1) : fullRunSetup(true)));
   $('lesson-start-btn').addEventListener('click', startFullRun);
-  $('lesson-exit-btn').addEventListener('click', close);
+  // Leaving a Playground lesson goes back to the Playground's plan.
+  const leave = () => {
+    const fromPlayground = lesson && lesson.mix;
+    close();
+    if (fromPlayground) location.href = 'playground.html#plan';
+  };
+  $('lesson-exit-btn').addEventListener('click', leave);
   $('lesson-again-btn').addEventListener('click', () => fullRunSetup(false));
   $('lesson-rewatch-btn').addEventListener('click', () => beginDemo('full'));
-  $('lesson-back-btn').addEventListener('click', close);
+  $('lesson-back-btn').addEventListener('click', leave);
+
+  // "Have both songs as files? Use them": read the two files onto the decks (in this browser only),
+  // then the same lesson again, timed on song 1's length.
+  $('lesson-own-btn').addEventListener('click', () => ($('lesson-own-pick').hidden = !$('lesson-own-pick').hidden));
+  const ownReady = () => ($('lesson-own-go').disabled = !($('lesson-own-file1').files[0] && $('lesson-own-file2').files[0]));
+  $('lesson-own-file1').addEventListener('change', ownReady);
+  $('lesson-own-file2').addEventListener('change', ownReady);
+  $('lesson-own-go').addEventListener('click', async () => {
+    const mix = lesson.mix;
+    $('lesson-own-go').disabled = true;
+    $('lesson-own-msg').textContent = 'Reading your songs… (they stay on this computer)';
+    try {
+      await engine.loadFile(1, $('lesson-own-file1').files[0]);
+      await engine.loadFile(2, $('lesson-own-file2').files[0]);
+    } catch {
+      $('lesson-own-msg').textContent = "Couldn't read one of the files. Try MP3, WAV, AAC or FLAC.";
+      ownReady();
+      return;
+    }
+    $('lesson-own-msg').textContent = '';
+    const d1 = deck(1);
+    await openLesson(ownLesson(mix, Math.floor(d1.beatAt(d1.duration) / 4)));
+  });
   $('lesson-next-btn').addEventListener('click', () => nextOf(lesson) && openLesson(nextOf(lesson)));
   $('lesson-restart-btn').addEventListener('click', () => (mode === 'step' ? beginDemo(stepNo) : fullRunSetup(false)));
   $('lesson-info-btn').addEventListener('click', () => ($('lesson-info').hidden = !$('lesson-info').hidden));
@@ -1181,6 +1232,7 @@ export function createLessons({ engine, strips, diagram, perform, isConnected, p
       };
     },
     open: (id) => openLesson(LESSONS.find((l) => l.id === id)),
+    openLesson: (l) => openLesson(l), // a lesson made elsewhere (the Playground's, see mix.js)
     practise: (i) => ready(i), // "Get ready" for step i (the tests use it to jump to a step)
     // main.js tells us about every button pressed on the FLX4 (press steps check these).
     heard(id) {

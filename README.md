@@ -255,19 +255,29 @@ Open the live site and press **Playground** (top bar, or the home screen), or go
    built-in list of about 300 well-known dance songs. The **Camelot wheel** on the left shows your song's key
    and lights the keys that mix with it; point at a song to see its key on the wheel. **Filters** (top right):
    genre, artist, tempo range, and "same key only".
-   - The covers are made from the artist's name (GetSongBPM has no album art).
+   - Covers come from Apple Music (each one has a "Listen on Apple Music" badge: Apple's rule). Songs Apple
+     doesn't have keep a cover made from the artist's initials.
    - **My songs** (bottom of the first screen): paste your songs, one per line (*Calvin Harris - Feel So Close*),
      and press **Add my songs**. For songs GetSongBPM doesn't know (most newer tech house), add rekordbox's BPM
      and key at the end: *Prospa - Prayer 125 8A*.
-3. **The plan:** type song 1's length from rekordbox to get the exact time to start; follow the numbered steps
-   in rekordbox. **Show YouTube clips** needs the YouTube key (below); without it you get a link to YouTube.
-   Try both **Search 1001Tracklists** buttons: do they open a search with results?
-4. Questions: are the suggested songs any use? Are the steps right for your rekordbox? Is the start time about right?
+3. **The plan:** the two songs, the technique in one line, and two big buttons.
+   - **▶ Learn this transition** opens it as a lesson (watch → step by step → full run) on practice tracks made at
+     your two songs' tempos and keys. **Have both songs as files? Learn it on them** runs it on your own two
+     files instead (they stay on your computer).
+   - **Watch real DJs:** press **Show 2 clips**: each starts at the move. **Search YouTube for these two songs**
+     and the **1001Tracklists** buttons find real mixes.
+4. **Do it in rekordbox** (also at the end of the lesson):
+   - Set **hot cue A** on song 1 where the screen says (40 bars before the end) and on song 2's first beat.
+   - Check song 1's BPM (as rekordbox shows it) and its length.
+   - **Open the coach**: **first check that the little window stays on top when you click into rekordbox**
+     (Chrome's "picture-in-picture" window). If it doesn't, tell Claude.
+   - Set the starting position (the coach ticks it off), start deck 1 from hot cue A, and follow the coach:
+     it counts each move in (4, 3, 2, 1, NOW) and rates it from your FLX4. Rekordbox plays the music.
+5. Questions: are the suggested songs any use? Do the clips start at the right moment (the filter fade ones
+   especially)? Does the coach's count stay in time with rekordbox?
 
-**YouTube key (for the clips):** in Google Cloud (console.cloud.google.com) make a project, turn on
-"YouTube Data API v3", create an API key (restrict it to that API), then add it in Vercel as
-`YOUTUBE_API_KEY` and redeploy. To add your own favourite clips that start at the right moment, see
-`js/playground/clips.js`.
+To change the clips, edit `js/playground/clips.js` (video id + start second). The built-in list's covers are
+looked up by `node tools/build_covers.mjs` (about 16 minutes; run it after changing the song list).
 
 ## Song lookup test (Playground step 1, hidden page)
 
@@ -333,17 +343,21 @@ It needs a GetSongBPM key first (until then it says "No GetSongBPM key yet"):
 | `tests/lessons_new_test.py` | Tests Lessons 2, 4, 5, 6 and 7 start to finish (3 stars when every move is on time; the loop, filters and Echo really work), Unlock all lessons, and narration (record with a fake microphone, hear it in the demo, voice off, the .zip, no robot voice). |
 | `tests/lesson_flow_test.py` | Tests the three parts every lesson has: the demo (captions, pause, half speed, replay, knobs put back after), step by step (rewinding, retrying a miss, skipping), Do it with me, arrows, the countdown and its click. |
 | `playground.html`, `css/playground.css` | The Playground page: search a song → songs that mix well → the transition plan card. |
-| `js/playground/match.js` | The Playground's rules: the Camelot key wheel, which songs mix well (BPM within 6%, matching key), energy, the one-line reasons, the technique, when to mix (the last 32 bars) and the rekordbox steps. |
-| `js/playground/app.js` | The Playground's three screens: asks GetSongBPM (through our server) for the song, then for songs at nearby BPMs and in matching keys, keeps the ones in both, and builds the plan card, YouTube clips and 1001Tracklists buttons. |
+| `js/playground/match.js` | The Playground's rules: the Camelot key wheel, which songs mix well (BPM within 6%, matching key), energy, the one-line reasons and the technique. |
+| `js/playground/app.js` | The Playground's four screens: search, songs that mix well, the plan (Learn this transition, clips, real mixes) and Do it in rekordbox. |
+| `js/playground/art.js`, `js/playground/covers.js` | Album covers from Apple's iTunes Search (small, with the Apple Music badge; looked up at most every 3 seconds, remembered in your browser), and the built-in list's covers made in advance. |
+| `tools/build_covers.mjs` | Looks up a cover for every built-in song and writes covers.js (about 16 minutes). Kept off the website. |
+| `js/lessons/mix.js` | Turns a Playground pair into a lesson: the lesson for the technique (3, 5 or 7) with practice tracks re-made at the songs' tempos and keys, or on your own two files. |
+| `js/playground/coach.js`, `js/playground/coachwin.js` | The coach over rekordbox: its beat clock, the moves for each technique and how they're rated; and the small always-on-top window that shows them, listening to the FLX4. |
+| `tests/playground_learn_test.py` | Tests covers (made-up Apple answers), the lesson from the Playground start to finish, the own-files version, the rekordbox screen and the coach window. |
 | `js/playground/catalog.js` | The built-in song list: about 300 well-known dance songs with BPM and key from GetSongBPM (made by `tools/build_catalog.mjs`; don't edit by hand). |
 | `js/playground/fuzzy.js` | The search-as-you-type: finds songs from the built-in list and My songs on every key press, allowing typos (it counts the letters that are wrong, missing or swapped). No internet needed. |
 | `js/playground/wheel.js` | Draws the Camelot wheel (24 keys, your key in the middle, the keys that mix lit up) and gives each key its colour. |
 | `js/playground/lookup.js` | Turns a song name into one GetSongBPM song: reads "Artist - Title" lines (or a rekordbox paste), picks the original version, fixes half/double BPMs, and uses a BPM and key you typed instead of looking it up. |
 | `tools/songlist.txt`, `tools/build_catalog.mjs` | The built-in list's song names and genres ("Artist - Title | Genre"), and the script that looks them up and writes catalog.js. Add songs to the list, then run `node tools/build_catalog.mjs` (a few minutes). Kept off the website. |
-| `js/playground/clips.js` | Hand-picked YouTube clips of real DJs, each starting at the transition (empty until you add some). |
-| `api/youtube.js` | Server function that holds the YouTube key and searches only for the three techniques, keeping each answer for a day (YouTube allows 100 searches a day). |
-| `privacy.html` | Privacy and terms (YouTube requires it): what stays on your computer, what the Playground sends, YouTube's and Google's terms. |
-| `tests/playground_test.py` | Tests the Playground: the key wheel and rules, all three screens with made-up GetSongBPM answers, YouTube's display rules, 1001Tracklists, the backlink, and the YouTube server function. |
+| `js/playground/clips.js` | Hand-picked YouTube clips, 2 per technique, each starting at the move. |
+| `privacy.html` | Privacy and terms: what stays on your computer, what the Playground sends, Apple's covers, YouTube's and Google's terms. |
+| `tests/playground_test.py` | Tests the Playground: the key wheel and rules, the screens with made-up GetSongBPM answers, the plan's buttons and links, YouTube's display rules, 1001Tracklists and the backlink. |
 | `api/songbpm.js` | A server function on Vercel (not in the page): adds the secret GetSongBPM key and asks GetSongBPM for a song's BPM and key (or songs at a BPM, or in a key). The key never reaches the browser. |
 | `lab/songbpm.html`, `lab/songbpm.js` | The hidden song lookup test page, and its helpers: turning GetSongBPM's answer into a table and its "Open Key" into Camelot (1m = 8A). |
 | `tests/songbpm_test.py` | Tests the song lookup page with made-up answers, and the server function in Node with a pretend GetSongBPM: the key stays in a header, never in the page or an address; bad requests refused; errors not cached. |
@@ -446,5 +460,6 @@ python3 tests/lesson_stage_test.py
 python3 tests/lessons_new_test.py
 python3 tests/songbpm_test.py
 python3 tests/playground_test.py
+python3 tests/playground_learn_test.py
 python3 tests/nav_test.py
 ```

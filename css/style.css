@@ -361,6 +361,15 @@ body.in-lesson > :not(.stage) { display: none !important; } /* everything else (
 .coach-need { margin: 14px 0 0; font-size: 13px; color: #8a90a6; }
 .coach-best { color: var(--gold); font-weight: 700; margin: 0 0 4px; }
 .coach-links { display: flex; gap: 16px; margin-top: 6px; }
+.stage a.big-btn { display: inline-flex; align-items: center; text-decoration: none; color: #fff; }
+.lesson-own { margin-top: 14px; }
+.lesson-own .link { font-size: 15px; }
+.own-pick { display: grid; gap: 8px; margin-top: 8px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); }
+.own-pick label { display: flex; align-items: center; gap: 8px; font-size: 14px; flex-wrap: wrap; }
+.own-pick input[type=file] { font-size: 13px; color: #c8cbe0; }
+.own-deck { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; font-weight: 800; color: #0b0d13; }
+.own-deck.d1 { background: #36c5f0; } .own-deck.d2 { background: #f05fa6; }
+.own-pick .primary { justify-self: start; }
 .stage .lesson-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
 .stage button { border-radius: 10px; }
 .stage button.primary { background: var(--violet); border-color: var(--violet); color: #fff; }

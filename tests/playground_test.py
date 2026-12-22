@@ -86,7 +86,6 @@ FAKE_CATALOG = "export const CATALOG_DATE = '2026-12-20';\nexport const CATALOG 
     for (i, t, a, g, b, k, m) in SONGS]) + ";"
 
 
-VIDEOS = {"videos": [{"videoId": "vid_AAAAAAA", "title": "Bass swap &amp; more", "channel": "DJ School"}]}
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
@@ -109,11 +108,8 @@ with sync_playwright() as p:
         energy: [m.energyOf(128,128,'same'), m.energyOf(128,128,'up'), m.energyOf(128,124,'same'), m.energyOf(128,135,'down'), m.energyOf(128,128,'swap')],
         tech: [m.techniqueFor(128,130), m.techniqueFor(128,134), m.techniqueFor(128,122)],
         reasons: [m.reasonFor(128,128,'same'), m.reasonFor(128,130,'up'), m.reasonFor(128,121,'same'), m.reasonFor(128,135,'down'), m.reasonFor(128,128,'swap')],
-        point: m.mixPoint(128, 225), pointNoLen: m.mixPoint(128), fmt: [m.formatTime(59.5), m.formatTime(165)],
+        fmt: [m.formatTime(59.5), m.formatTime(165)],
         parse: ['3:45', '12:05', '3:7', 'abc'].map(m.parseTime),
-        stepsBass: m.rekordboxSteps('bassSwap', {title:'A', bpm:128}, {title:'B', bpm:128}, 225),
-        stepsEcho: m.rekordboxSteps('echoOut', {title:'A', bpm:128}, {title:'B', bpm:122}),
-        stepsFilter: m.rekordboxSteps('filterFade', {title:'A', bpm:128}, {title:'B', bpm:134}),
       };
     }""")
     check(r["open"] == ["8B", "8A", "9B", "7A"], f"Open Key → Camelot ({r['open']})")
@@ -128,15 +124,8 @@ with sync_playwright() as p:
     check(r["reasons"][2] == "7 BPM slower, same key: brings the energy down.", f"reason: '{r['reasons'][2]}'")
     check(r["reasons"][3].endswith("about the same energy.") and "easy" not in r["reasons"][3], f"a mixed pair isn't called an easy blend ('{r['reasons'][3]}')")
     check("A/B swap" in r["reasons"][4], f"reason: '{r['reasons'][4]}'")
-    check(abs(r["point"]["outroSec"] - 60) < 0.01 and abs(r["point"]["startSec"] - 165) < 0.01 and r["pointNoLen"]["startSec"] is None,
-          "32-bar outro at 128 BPM = 60 s; a 3:45 song → start at 2:45; no length → no start time")
     check(r["fmt"] == ["1:00", "2:45"], f"times: 59.5 s → 1:00 (not 0:60) ({r['fmt']})")
     check(r["parse"] == [225, 725, None, None], f"length typing: 3:45 and 12:05 read, junk refused ({r['parse']})")
-    check(any("2:45" in s for s in r["stepsBass"]) and any("BEAT SYNC" in s for s in r["stepsBass"]) and any("LOW" in s for s in r["stepsBass"]),
-          "bass swap steps: SYNC, LOWs, start at 2:45")
-    check(any("Echo" in s for s in r["stepsEcho"]) and any("BEAT SYNC off" in s for s in r["stepsEcho"]) and any("1:00 left" in s for s in r["stepsEcho"]),
-          "echo out steps: Echo FX, SYNC off, 'about 1:00 left' without a length")
-    check(any("CFX" in s for s in r["stepsFilter"]), "filter fade steps use the CFX knob")
 
     # ---- 2. Screen 1: search ----
     # The lookup rules (lookup.js).
@@ -226,7 +215,8 @@ with sync_playwright() as p:
     page.evaluate("localStorage.clear()")
     page.route("**/js/playground/catalog.js", lambda rt: rt.fulfill(status=200, content_type="text/javascript", body=FAKE_CATALOG))
     page.route("**/api/songbpm*", fake_songbpm)
-    page.route("**/api/youtube*", lambda rt: rt.fulfill(status=200, content_type="application/json", body=json.dumps(VIDEOS)))
+    # Apple's cover search answers "nothing found" (no network in this test: covers are tested in playground_learn_test.py).
+    page.route("https://itunes.apple.com/**", lambda rt: rt.fulfill(status=200, content_type="application/json", body='{"results": []}'))
     page.reload()
     check(page.is_visible("#pg-search") and page.text_content(".pg-ask") == "What song are you playing?", "screen 1: 'What song are you playing?'")
     # Typing: instant suggestions from the known songs, no request; GetSongBPM only after a pause or Enter.
@@ -314,11 +304,16 @@ with sync_playwright() as p:
     # ---- 4. Screen 3: the plan ----
     page.click("#pg-match-list .pg-song-btn >> nth=0")
     check(page.is_visible("#pg-plan") and page.text_content("#pg-tech-name") == "Bass swap", "plan card: Same Same → Bass swap")
-    check("1:00 before deck 1 ends" in page.text_content("#pg-when"), f"when, without a length: {page.text_content('#pg-when')}")
-    page.fill("#pg-length", "3:45")
-    check("Start deck 2 at 2:45" in page.text_content("#pg-when"), f"when, with 3:45: {page.text_content('#pg-when')}")
-    steps = page.eval_on_selector_all("#pg-steps li", "ls => ls.map(l => l.textContent)")
-    check(len(steps) >= 6 and 'LOAD 2' in steps[0] and any("2:45" in s for s in steps), f"numbered rekordbox steps ({len(steps)})")
+    check(page.text_content("#pg-tech-why") == "Same tempo, same key: easy blend.", f"one line on why: {page.text_content('#pg-tech-why')}")
+    words = len(page.inner_text("#pg-plan .pg-how").split()) + len(page.inner_text("#pg-plan .pg-cta-row").split())
+    check(page.is_visible("#pg-learn") and page.is_visible("#pg-rb-btn") and words <= 25, f"two big buttons, few words ({words} words)")
+    check(page.locator("#pg-when, #pg-steps, #pg-length").count() == 0, "the long rekordbox steps and timing text are gone from the plan")
+    href = page.get_attribute("#pg-learn", "href")
+    pick = page.text_content("#pg-deck2 b")  # (Same Same or Also Ann: the same fit)
+    check(href.startswith("index.html#mix?tech=bassSwap&t1=Seed+Song&a1=Seed+Artist&b1=128&k1=8A&t2=" + pick.replace(" ", "+")), f"Learn this transition → the lesson, with the pair ({href})")
+    check(page.get_attribute("#pg-learn-own", "href").endswith("&own=1"), "Learn it on your own files → the same lesson, files first")
+    ys = page.get_attribute("#pg-yt-search", "href")
+    check(ys.startswith("https://www.youtube.com/results?search_query=") and "Seed%20Song" in ys and pick.replace(" ", "%20") in ys, f"Search YouTube for these two songs ({ys})")
     f1 = page.evaluate("[...new FormData(document.getElementById('pg-1001-1')).entries()]")
     action = page.get_attribute("#pg-1001-1", "action")
     check(action == "https://www.1001tracklists.com/search/result.php" and ["main_search", "Seed Artist Seed Song"] in f1 and ["search_selection", "2"] in f1
@@ -334,30 +329,24 @@ with sync_playwright() as p:
           "YouTube Terms, our privacy page and Google's Privacy Policy linked next to the button")
     page.click("#pg-yt-btn")
     page.wait_for_selector("#pg-clips iframe")
-    src = page.get_attribute("#pg-clips iframe", "src")
-    check(src == "https://www.youtube.com/embed/vid_AAAAAAA" and "autoplay" not in src, f"YouTube's own player, no autoplay ({src})")
-    box = page.locator("#pg-clips iframe").bounding_box()
+    srcs = page.eval_on_selector_all("#pg-clips iframe", "fs => fs.map(f => f.src)")
+    check(len(srcs) == 2 and all(x.startswith("https://www.youtube-nocookie.com/embed/") and "start=" in x and "autoplay" not in x for x in srcs),
+          f"2 hand-picked clips in YouTube's own player, starting at the move, no autoplay ({srcs})")
+    check(all("start=0" not in x for x in srcs), "each clip starts at the move, not at 0")
+    box = page.locator("#pg-clips iframe >> nth=0").bounding_box()
     check(box["width"] >= 200 and box["height"] >= 200, f"player at least 200×200 ({int(box['width'])}×{int(box['height'])})")
-    check(page.text_content("#pg-clips figcaption a") == "Bass swap & more" and "DJ School" in page.text_content("#pg-clips figcaption"),
-          "title and channel shown as YouTube gave them")
-    page.fill("#pg-clips .pg-jump input", "1:05")
-    page.press("#pg-clips .pg-jump input", "Enter")
-    check(page.get_attribute("#pg-clips iframe", "src").endswith("?start=65"), "'Start at 1:05' starts the player at 65 s")
     over = page.evaluate("""() => { const f = document.querySelector('#pg-clips iframe').getBoundingClientRect();
       const e = document.elementFromPoint(f.x + f.width / 2, f.y + f.height / 2); return e && e.tagName; }""")
     check(over == "IFRAME", "nothing covers the player")
+    check("Digital DJ Tips" in page.text_content("#pg-clips") or "Crossfader" in page.text_content("#pg-clips"), "title and channel under each clip")
 
-    # No YouTube key: a plain link to YouTube's search instead.
-    page.unroute("**/api/youtube*")
-    page.route("**/api/youtube*", lambda rt: rt.fulfill(status=503, content_type="application/json", body=json.dumps({"error": "No YouTube key yet."})))
     page.click("#pg-plan .pg-back")
     page.click("[data-energy=build]")
     page.click("#pg-match-list .pg-song-btn >> nth=1")  # Faster: 134 → filter fade
-    check(page.text_content("#pg-tech-name") == "Filter fade" and page.input_value("#pg-length") == "3:45", "Faster → Filter fade; the length typed for the same song 1 is kept")
+    check(page.text_content("#pg-tech-name") == "Filter fade" and page.locator("#pg-clips iframe").count() == 0, "Faster → Filter fade; its clips load only when asked")
     page.click("#pg-yt-btn")
-    page.wait_for_selector("#pg-yt-status a")
-    check(page.get_attribute("#pg-yt-status a", "href") == "https://www.youtube.com/results?search_query=filter%20fade%20transition%20DJ",
-          "no YouTube key: a link to search YouTube instead")
+    vids = page.eval_on_selector_all("#pg-clips iframe", "fs => fs.map(f => f.src.split('/embed/')[1].split('?')[0])")
+    check(vids == ["atVnTF4ZaTY", "hbk79GwonXI"], f"the filter fade's own clips ({vids})")
 
     # My songs: paste a list, look each up, suggest them first.
     page.click("#pg-plan .pg-back")
@@ -392,46 +381,12 @@ with sync_playwright() as p:
     page.goto(BASE + "privacy.html")
     hrefs = page.eval_on_selector_all("a", "as => as.map(a => a.href)")
     text = page.text_content("body")
-    check("YouTube API Services" in text and "http://www.google.com/policies/privacy" in hrefs and "https://www.youtube.com/t/terms" in hrefs,
-          "privacy page: says it uses YouTube API Services, links Google's Privacy Policy and YouTube's Terms")
+    check("YouTube" in text and "Apple" in text and "http://www.google.com/policies/privacy" in hrefs and "https://www.youtube.com/t/terms" in hrefs,
+          "privacy page: explains YouTube's player and Apple's covers, links Google's Privacy Policy and YouTube's Terms")
     browser.close()
 
-# ---- 6. The YouTube server function, in Node with a pretend fetch ----
-NODE = r"""
-const fn = require(process.argv[1]);
-const calls = [];
-let reply = { ok: true, status: 200, body: { items: [{ id: { videoId: 'v1' }, snippet: { title: 'T &amp; t', channelTitle: 'C', description: 'x' } }, { id: { channelId: 'c' }, snippet: {} }] } };
-global.fetch = async (url) => { calls.push(url); return { ok: reply.ok, status: reply.status, json: async () => reply.body }; };
-const run = (query) => new Promise((done) => { const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; },
-  status(c) { this.code = c; return this; }, json(b) { done({ code: this.code, body: b, headers: this.headers }); } }; fn({ query }, res); });
-(async () => {
-  const out = {};
-  delete process.env.YOUTUBE_API_KEY;
-  out.noKey = await run({ technique: 'bassSwap' });
-  process.env.YOUTUBE_API_KEY = 'YTKEY';
-  out.ok = await run({ technique: 'bassSwap' });
-  out.free = await run({ technique: 'anything I like' });
-  reply = { ok: false, status: 403, body: { error: {} } };
-  out.quota = await run({ technique: 'echoOut' });
-  out.calls = calls;
-  console.log(JSON.stringify(out));
-})();
-"""
-r = subprocess.run(["node", "-e", NODE, str(ROOT / "api" / "youtube.js")], capture_output=True, text=True)
-out = json.loads(r.stdout) if r.returncode == 0 else {}
-if r.returncode:
-    print(r.stderr)
-calls_ = out.get("calls", [])
-check(out.get("noKey", {}).get("code") == 503 and not any("bassSwap" in c for c in calls_[:0]), "youtube: no key → 503 'No YouTube key yet'")
-check(out.get("ok", {}).get("body") == {"videos": [{"videoId": "v1", "title": "T &amp; t", "channel": "C"}]}, "youtube: passes on video id, title and channel unchanged (skips non-videos)")
-q = parse_qs(urlparse(calls_[0]).query) if calls_ else {}
-check(q.get("q") == ["bass swap transition DJ"] and q.get("videoEmbeddable") == ["true"] and q.get("safeSearch") == ["strict"] and q.get("maxResults") == ["3"],
-      "youtube: searches the technique only, embeddable, safe search, 3 results")
-check(out.get("free", {}).get("code") == 400 and len(calls_) == 2, "youtube: refuses searches other than the three techniques (no quota spent)")
-check(out.get("ok", {}).get("headers", {}).get("Cache-Control") == "s-maxage=86400" and "Cache-Control" not in out.get("quota", {}).get("headers", {}),
-      "youtube: answers kept for a day; errors not kept")
-check("YTKEY" not in json.dumps({k: v for k, v in out.items() if k != "calls"}), "youtube: the key never goes back to the page")
-page_code = "".join((ROOT / f).read_text() for f in ["playground.html", "js/playground/app.js", "js/playground/match.js", "js/playground/clips.js"])
+# ---- 6. No keys in the page's code ----
+page_code = "".join((ROOT / f).read_text() for f in ["playground.html", "js/playground/app.js", "js/playground/match.js", "js/playground/clips.js", "js/playground/art.js", "js/playground/coachwin.js"])
 check("YOUTUBE_API_KEY" not in page_code and "GETSONGBPM_API_KEY" not in page_code, "no keys in the page's code")
 
 print("FAILED: %d check(s)" % len(failures) if failures else "PASSED: Playground Part A")

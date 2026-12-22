@@ -43,8 +43,9 @@ export function createEngine(ctx = new AudioContext({ latencyHint: 'interactive'
     // Make one of the built-in practice tracks (see housetracks.js) and put it on a deck.
     // The track comes with its own beat grid, so there's nothing to detect: we only
     // measure the waveform picture.
+    // (`id` can also be a whole track: a practice track re-made at another tempo and key, see lessons/mix.js.)
     loadPracticeTrack(n, id) {
-      const track = PRACTICE_TRACKS.find((t) => t.id === id);
+      const track = typeof id === 'object' ? id : PRACTICE_TRACKS.find((t) => t.id === id);
       const made = makePracticeTrack(track, { sampleRate: ctx.sampleRate });
       const analysis = {
         ...measureSlices(made.buffer),

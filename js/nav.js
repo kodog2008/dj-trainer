@@ -20,7 +20,8 @@ export function go(view, addToHistory = true) {
     markHere('tour');
     return;
   }
-  show(VIEWS.includes(view) ? view : 'home', addToHistory);
+  // (#mix?... is a Playground lesson: main.js opens it over the lesson map)
+  show(VIEWS.includes(view) ? view : view.startsWith('mix?') ? 'learn' : 'home', addToHistory && !view.startsWith('mix?'));
 }
 
 function show(view, addToHistory) {

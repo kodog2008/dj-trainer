@@ -93,16 +93,19 @@ function buildStrip(container, engine, deck, onError) {
   $('input[type=file]').addEventListener('change', (e) => loadFile(e.target.files[0]));
   // Practice tracks are made on the spot. Show a message first, so the page doesn't
   // look frozen for the half second it takes.
+  // (`id` can also be a whole track object, from a Playground lesson: it isn't in the menu.)
+  let wanted = null; // the last track asked for (if another is asked for while one is being made, the last one wins)
   async function loadPractice(id) {
     if (!id) return;
-    $('.track-pick').value = id;
-    if (id.startsWith('beat-')) {
+    wanted = id;
+    $('.track-pick').value = typeof id === 'object' ? '' : id;
+    if (typeof id === 'string' && id.startsWith('beat-')) {
       engine.loadPracticeBeat(n, Number(id.slice(5)));
       return;
     }
     message('Making the track…');
     await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
-    if ($('.track-pick').value !== id) return; // something else was chosen meanwhile
+    if (wanted !== id) return; // something else was chosen meanwhile
     engine.loadPracticeTrack(n, id);
     message('');
   }

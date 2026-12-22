@@ -8,14 +8,21 @@
 // Everything is shown with textContent, so song names can never inject HTML.
 
 import {
-  camelotText, ENERGY, reasonFor, pickMatches, techniqueFor, TECHNIQUES, rekordboxSteps,
-  mixPoint, parseTime, formatTime, keyRelation, tempoRange,
+  camelotText, ENERGY, reasonFor, pickMatches, techniqueFor, TECHNIQUES,
+  parseTime, formatTime, keyRelation, tempoRange,
 } from './match.js';
 import { CLIPS } from './clips.js';
 import { CATALOG } from './catalog.js';
 import { toSong, splitPaste, lookupLine, norm } from './lookup.js';
 import { searchSongs } from './fuzzy.js';
 import { drawWheel, keyColour } from './wheel.js';
+import { coverFor, known, useBuiltIn, BADGE } from './art.js';
+import { mixHash } from '../lessons/mix.js';
+import { cuePoint } from './coach.js';
+import { openCoach, connectMidi } from './coachwin.js';
+import { COVERS } from './covers.js';
+
+useBuiltIn(COVERS); // the built-in list's covers were looked up in advance (tools/build_covers.mjs)
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -79,8 +86,8 @@ function songFrom(s) {
 
 // ---------- Song cards: cover, title, artist, badges ----------
 
-// No album art comes from GetSongBPM, so each artist gets a cover made from their name: two colours picked
-// from the name (always the same for the same artist) and their initials.
+// The cover: album art from Apple (art.js) when there is one, else a cover made from the artist's name
+// (two colours picked from the name, always the same for the same artist, and their initials).
 function cover(song, size = '') {
   let h = 0;
   for (const ch of String(song.artist)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -90,7 +97,39 @@ function cover(song, size = '') {
   const initials = String(song.artist).replace(/^the\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('');
   c.textContent = initials.toUpperCase();
   c.setAttribute('aria-hidden', 'true');
+  whenArt(song, (a) => {
+    const img = new Image();
+    img.alt = '';
+    img.referrerPolicy = 'no-referrer';
+    img.onload = () => c.classList.add('has-art');
+    img.onerror = () => img.remove(); // the initials stay
+    img.src = a.art;
+    c.append(img);
+  });
   return c;
+}
+
+// Calls fn(art) once the song's cover is known (straight away if it already is). Nothing if there's none.
+function whenArt(song, fn) {
+  const k = known(song);
+  if (k !== undefined) { if (k) fn(k); return; }
+  coverFor(song).then((a) => a && fn(a));
+}
+
+// Apple's rule: its album art is shown next to its official "Listen on Apple Music" badge, linking to the song.
+// The badge appears only once there's a cover (it's a link, so it sits beside the card's button, not inside it).
+function appleBadge(song) {
+  const a = el('a', 'pg-am');
+  a.hidden = true;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.title = `${showTitle(song.title)} on Apple Music`;
+  const img = new Image();
+  img.alt = 'Listen on Apple Music';
+  img.src = BADGE;
+  a.append(img);
+  whenArt(song, (art) => { a.href = art.url; a.hidden = false; });
+  return a;
 }
 
 // The BPM and key badges (key in its Camelot colour) and the genre.
@@ -122,8 +161,10 @@ function card(song, extra = null, cls = 'pg-song-btn') {
 
 function show(screen) {
   state.screen = screen;
-  for (const s of ['search', 'matches', 'plan']) $(`pg-${s}`).hidden = s !== screen;
-  const n = { search: 1, matches: 2, plan: 3 }[screen];
+  for (const s of ['search', 'matches', 'plan', 'rekordbox']) $(s === 'rekordbox' ? 'pg-rb' : `pg-${s}`).hidden = s !== screen;
+  const n = { search: 1, matches: 2, plan: 3, rekordbox: 4 }[screen];
+  // The address names the plan screens, so the Back button and the lesson can come back to them.
+  history.replaceState(null, '', screen === 'plan' || screen === 'rekordbox' ? `#${screen}` : location.pathname);
   document.querySelectorAll('.pg-steps span').forEach((sp) => sp.classList.toggle('here', +sp.dataset.step === n));
   window.scrollTo(0, 0);
   if (screen === 'search') openSuggest(); // back on screen 1: the last suggestions are still there
@@ -160,7 +201,7 @@ function renderLocal() {
     const li = el('li');
     const b = card(s, null, 'pg-song-btn pg-option');
     b.addEventListener('click', () => pickSeed(s));
-    li.append(b);
+    li.append(b, appleBadge(s));
     ol.append(li);
   }
   $('pg-local-group').hidden = !state.local.length;
@@ -177,7 +218,7 @@ function renderResults() {
     const b = card(s, usable ? null : 'No BPM or key for this one', 'pg-song-btn pg-option');
     b.disabled = !usable;
     b.addEventListener('click', () => pickSeed(s));
-    li.append(b);
+    li.append(b, appleBadge(s));
     ol.append(li);
   }
   $('pg-remote-group').hidden = !state.results.length;
@@ -257,7 +298,7 @@ function renderMine(notFound = null) {
     del.title = 'Remove from My songs';
     del.setAttribute('aria-label', `Remove ${s.title}`);
     del.addEventListener('click', () => { saveMine(loadMine().filter((x) => x.id !== s.id)); renderMine(); });
-    li.append(pick, del);
+    li.append(pick, appleBadge(s), del);
     ol.append(li);
   }
   $('pg-mine-clear').hidden = !mine.length;
@@ -305,7 +346,7 @@ function pickSeed(seed) {
   box.textContent = '';
   const info = el('div', 'pg-info');
   info.append(el('small', null, 'YOUR SONG'), el('b', null, showTitle(seed.title)), el('span', 'pg-artist', seed.artist));
-  box.append(cover(seed, 'big'), info, badges(seed));
+  box.append(cover(seed, 'big'), info, badges(seed), appleBadge(seed));
   wheel = drawWheel($('pg-wheel'), seed.camelot);
   $('pg-wheel-note').textContent = `Bright keys mix with ${camelotText(seed.camelot)}: the same key, one step round either way, or the inner/outer ring (A/B swap).`;
 
@@ -427,7 +468,7 @@ function renderMatches() {
     b.addEventListener('mouseenter', () => wheel && wheel.highlight(s.camelot));
     b.addEventListener('mouseleave', () => wheel && wheel.highlight(null));
     b.addEventListener('focus', () => wheel && wheel.highlight(s.camelot));
-    li.append(b);
+    li.append(b, appleBadge(s));
     ol.append(li);
   }
   $('pg-match-status').textContent = state.matches.length
@@ -449,8 +490,15 @@ function deckCard(box, label, song) {
   box.textContent = '';
   const info = el('div', 'pg-info');
   info.append(el('small', null, label), el('b', null, showTitle(song.title)), el('span', 'pg-artist', song.artist));
-  box.append(cover(song), info, badges(song));
+  box.append(cover(song, 'big'), info, badges(song), appleBadge(song));
 }
+
+// The pair as the lesson engine wants it (lessons/mix.js reads this from the address).
+const forLesson = (s) => ({ title: showTitle(s.title), artist: s.artist, bpm: s.bpm, key: camelotText(s.camelot) });
+const lessonLink = (own) => 'index.html' + mixHash(state.technique, forLesson(state.seed), forLesson(state.pick), own);
+
+// The pair is kept for this browser tab, so coming back from the lesson (or reloading) finds it again.
+const PAIR_KEY = 'djtrainer.playground.pair.v1';
 
 function openPlan(song2) {
   const s1 = state.seed;
@@ -458,106 +506,126 @@ function openPlan(song2) {
   if (state.planSeed !== s1) { // a new song 1: forget the length typed for the last one
     state.planSeed = s1;
     state.lengthSec = null;
-    $('pg-length').value = '';
-    $('pg-length').classList.remove('bad');
   }
   state.technique = techniqueFor(s1.bpm, song2.bpm);
+  sessionStorage.setItem(PAIR_KEY, JSON.stringify({ seed: s1, pick: song2 }));
   const t = TECHNIQUES[state.technique];
   show('plan');
   deckCard($('pg-deck1'), 'DECK 1 · NOW', s1);
   deckCard($('pg-deck2'), 'DECK 2 · NEXT', song2);
   $('pg-tech-name').textContent = t.name;
-  $('pg-tech-why').textContent = `${reasonFor(s1.bpm, song2.bpm, song2.rel)} ${t.why}`;
+  $('pg-tech-why').textContent = reasonFor(s1.bpm, song2.bpm, song2.rel ?? keyRelation(s1, song2));
   document.querySelectorAll('.pg-tech-lower').forEach((x) => { x.textContent = t.name.toLowerCase(); });
-  renderWhen();
+  $('pg-learn').href = lessonLink(false);
+  $('pg-learn-own').href = lessonLink(true);
 
-  // 1001Tracklists: one search per song, plus a Google fallback.
+  // Find them in real mixes: YouTube's own search for both songs, 1001Tracklists (one search per song), Google.
+  const plain = (s) => s.title.replace(/\s*[([].*$/, '') || s.title; // "Song (radio Edit)" → "Song": finds every version
+  $('pg-yt-search').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${plain(s1)} ${s1.artist} ${plain(song2)} ${song2.artist}`);
   [[s1, 'pg-1001-1'], [song2, 'pg-1001-2']].forEach(([s, id]) => {
     const f = $(id);
-    const title = s.title.replace(/\s*[([].*$/, '') || s.title; // "Song (radio Edit)" → "Song": finds every version
-    f.querySelector('[name=main_search]').value = `${s.artist} ${title}`;
-    f.querySelector('.pg-1001-name').textContent = title;
+    f.querySelector('[name=main_search]').value = `${s.artist} ${plain(s)}`;
+    f.querySelector('.pg-1001-name').textContent = plain(s);
   });
   $('pg-1001-google').href = 'https://www.google.com/search?q=' + encodeURIComponent(`site:1001tracklists.com "${s1.title}" "${song2.title}"`);
 
-  // Watch real DJs: hand-picked clips first (they start at the right moment); YouTube search only on request.
+  // Watch real DJs: the hand-picked clips for this technique load only when asked (YouTube's player sets cookies).
   $('pg-clips').textContent = '';
-  $('pg-yt-status').textContent = '';
-  CLIPS.filter((c) => c.technique === state.technique).forEach(addClip);
   $('pg-yt-ask').hidden = false;
 }
 
-function renderWhen() {
-  const s1 = state.seed;
-  const { outroSec, startSec } = mixPoint(s1.bpm, state.lengthSec);
-  $('pg-when').textContent = startSec != null
-    ? `Start deck 2 at ${formatTime(startSec)} on deck 1 (the last 32 bars, ${formatTime(outroSec)} before the end).`
-    : `Start deck 2 about ${formatTime(outroSec)} before deck 1 ends (its last 32 bars). Type song 1's length for the exact time.`;
-  const ol = $('pg-steps');
-  ol.textContent = '';
-  for (const step of rekordboxSteps(state.technique, s1, state.pick, state.lengthSec)) ol.append(el('li', null, step));
-}
-
-$('pg-length').addEventListener('input', () => {
-  state.lengthSec = parseTime($('pg-length').value);
-  $('pg-length').classList.toggle('bad', !!$('pg-length').value && state.lengthSec == null);
-  renderWhen();
-});
-
-// One clip: YouTube's own player (no autoplay, nothing on top of it), its title and channel as YouTube gives
-// them, and a "start at" box to jump to a moment you found yourself.
+// One clip: YouTube's own player (no autoplay, nothing on top of it), starting at the move, with its title
+// and channel as YouTube gives them.
 function addClip(c) {
   const box = el('figure', 'pg-clip');
   const frame = document.createElement('iframe');
-  const src = (start) => `https://www.youtube.com/embed/${encodeURIComponent(c.videoId)}${start ? `?start=${start}` : ''}`;
-  frame.src = src(c.start || 0);
+  frame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(c.videoId)}?start=${c.start || 0}&rel=0`;
   frame.title = c.title;
   frame.allow = 'encrypted-media; picture-in-picture; fullscreen';
   frame.allowFullscreen = true;
   const cap = el('figcaption');
   const link = el('a', null, c.title);
-  link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(c.videoId)}`;
+  link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(c.videoId)}&t=${c.start || 0}s`;
   link.target = '_blank';
   link.rel = 'noopener';
-  cap.append(link, el('span', 'pg-artist', ` ${c.channel} · on YouTube`));
-  const jump = el('label', 'pg-jump', 'Start at ');
-  const input = el('input');
-  input.placeholder = c.start ? formatTime(c.start) : '0:00';
-  input.maxLength = 6;
-  input.addEventListener('change', () => {
-    const t = parseTime(input.value);
-    if (t != null) frame.src = src(t);
-  });
-  jump.append(input);
-  cap.append(jump);
+  cap.append(link, el('span', 'pg-artist', `${c.channel} · YouTube`));
   box.append(frame, cap);
   $('pg-clips').append(box);
 }
 
-// Decodes &amp; &#39; etc. in YouTube's titles (shown as written, just not as code).
-const decode = (t) => new DOMParser().parseFromString(String(t), 'text/html').documentElement.textContent;
-
-$('pg-yt-btn').addEventListener('click', async () => {
-  const t = TECHNIQUES[state.technique];
-  $('pg-yt-status').textContent = 'Asking YouTube…';
-  try {
-    const r = await fetch('/api/youtube?technique=' + state.technique);
-    const data = await r.json();
-    if (!r.ok) throw new Error(data.error || 'error');
-    const have = new Set([...document.querySelectorAll('#pg-clips iframe')].map((f) => f.src.split('/embed/')[1].split('?')[0]));
-    data.videos.filter((v) => !have.has(v.videoId)).forEach((v) => addClip({ ...v, title: decode(v.title), channel: decode(v.channel), start: 0 }));
-    $('pg-yt-ask').hidden = true;
-    $('pg-yt-status').textContent = data.videos.length ? 'Tip: skip to the transition, then type its time in "Start at" to jump back to it.' : 'YouTube found nothing.';
-  } catch {
-    $('pg-yt-status').textContent = '';
-    const a = el('a', null, `Search YouTube for "${t.youtube}"`);
-    a.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(t.youtube);
-    a.target = '_blank';
-    a.rel = 'noopener';
-    $('pg-yt-status').append('Clips can\'t be shown here right now. ', a, ' instead.');
-  }
+$('pg-yt-btn').addEventListener('click', () => {
+  CLIPS.filter((c) => c.technique === state.technique).slice(0, 2).forEach(addClip);
+  $('pg-yt-ask').hidden = true;
 });
 
-show('search');
+// "Do it in rekordbox": screen 4.
+$('pg-rb-btn').addEventListener('click', () => openRekordbox());
+
+// ---------- Screen 4: do it in rekordbox ----------
+
+function openRekordbox() {
+  const s1 = state.seed;
+  show('rekordbox');
+  $('pg-rb-tech').textContent = TECHNIQUES[state.technique].name;
+  $('pg-rb-name1').textContent = `${showTitle(s1.title)} · ${s1.artist}`;
+  $('pg-rb-name2').textContent = `${showTitle(state.pick.title)} · ${state.pick.artist}`;
+  $('pg-rb-bpm').value = Math.round(s1.bpm * 10) / 10;
+  // Song 1's length: typed earlier, or from Apple Music (art.js), else typed by you.
+  const art = known(s1);
+  if (state.lengthSec == null && art && art.ms) state.lengthSec = Math.round(art.ms / 1000);
+  $('pg-rb-len').value = state.lengthSec != null ? formatTime(state.lengthSec) : '';
+  $('pg-rb-status').textContent = '';
+  renderCue();
+  connectMidi().then((err) => { $('pg-rb-midi').textContent = err || 'FLX4 connected ✓'; });
+}
+
+// Where hot cue A goes on song 1: 40 bars before the end (8 to count in, then the last 32).
+function renderCue() {
+  const bpm = Number($('pg-rb-bpm').value) || state.seed.bpm;
+  const { fromEnd, at } = cuePoint(bpm, state.lengthSec);
+  $('pg-rb-at1').textContent = at != null ? `At ${formatTime(at)}` : `${formatTime(fromEnd)} before the end`;
+  $('pg-rb-mark1').style.left = at != null ? `${(at / state.lengthSec) * 100}%` : '75%';
+  $('pg-rb-mark1').title = '40 bars before the end, on the first beat of a bar';
+}
+
+$('pg-rb-bpm').addEventListener('input', () => {
+  const v = Number($('pg-rb-bpm').value);
+  $('pg-rb-bpm').classList.toggle('bad', !(v >= 60 && v <= 200));
+  renderCue();
+});
+$('pg-rb-len').addEventListener('input', () => {
+  state.lengthSec = parseTime($('pg-rb-len').value);
+  $('pg-rb-len').classList.toggle('bad', !!$('pg-rb-len').value && state.lengthSec == null);
+  renderCue();
+});
+
+$('pg-rb-open').addEventListener('click', async () => {
+  const bpm = Number($('pg-rb-bpm').value);
+  if (!(bpm >= 60 && bpm <= 200)) { $('pg-rb-status').textContent = 'Type the BPM rekordbox shows for song 1.'; return; }
+  const coach = await openCoach({ tech: state.technique, bpm });
+  if (coach.error) { $('pg-rb-status').textContent = coach.error; return; }
+  const err = await connectMidi();
+  $('pg-rb-midi').textContent = err || 'FLX4 connected ✓';
+  $('pg-rb-status').textContent = coach.mode === 'pip' ? 'Coach open. Switch to rekordbox.' : 'Coach open: put it beside rekordbox.';
+});
+
+// ---------- Start ----------
+
+// Coming back from a lesson (playground.html#plan or #rekordbox): the last pair is still there.
+function restore() {
+  const want = location.hash.slice(1);
+  if (want !== 'plan' && want !== 'rekordbox') return false;
+  let pair = null;
+  try { pair = JSON.parse(sessionStorage.getItem(PAIR_KEY)); } catch { /* none */ }
+  if (!pair || !pair.seed || !pair.pick) return false;
+  pickSeed(pair.seed);
+  openPlan(pair.pick);
+  if (want === 'rekordbox') openRekordbox();
+  return true;
+}
+
 renderMine();
-$('pg-q').focus();
+if (!restore()) {
+  show('search');
+  $('pg-q').focus();
+}

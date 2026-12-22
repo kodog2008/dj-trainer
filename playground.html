@@ -24,7 +24,7 @@
   <div class="pg-top">
     <h1>Playground <span class="pg-sub">find songs that mix well with yours</span></h1>
     <nav class="pg-steps" aria-label="Playground steps">
-      <span data-step="1"><i>1</i> Your song</span><span data-step="2"><i>2</i> Next song</span><span data-step="3"><i>3</i> The plan</span>
+      <span data-step="1"><i>1</i> Your song</span><span data-step="2"><i>2</i> Next song</span><span data-step="3"><i>3</i> The plan</span><span data-step="4"><i>4</i> rekordbox</span>
     </nav>
   </div>
 
@@ -100,7 +100,7 @@
       </div>
     </section>
 
-    <!-- Screen 3: the transition plan card -->
+    <!-- Screen 3: the plan. One line on how, then the two big buttons: learn it, then do it in rekordbox. -->
     <section id="pg-plan" class="pg-screen" hidden>
       <button class="link pg-back" data-back="matches">← Back to the song list</button>
       <div class="pg-pair">
@@ -108,63 +108,91 @@
         <div class="pg-arrow" aria-hidden="true">→</div>
         <div id="pg-deck2" class="pg-deck d2"></div>
       </div>
-      <div class="pg-plan-grid">
-        <div class="pg-plan-main">
-          <div class="pg-two">
-            <section class="pg-box">
-              <h3>When to mix</h3>
-              <p id="pg-when" class="pg-big"></p>
-              <label class="pg-length">Song 1's length in rekordbox
-                <input id="pg-length" placeholder="3:45" inputmode="numeric" maxlength="5"></label>
-            </section>
-            <section class="pg-box">
-              <h3>How: <span id="pg-tech-name"></span></h3>
-              <p id="pg-tech-why"></p>
-            </section>
-          </div>
-          <section class="pg-box">
-            <h3>Do it in rekordbox</h3>
-            <ol id="pg-steps" class="pg-steps-list"></ol>
-            <p class="pg-small">Assumes song 1 ends with a 32-bar outro (usual in house and dance). Check it on the waveform.</p>
-          </section>
-        </div>
-        <div class="pg-plan-side">
-          <section class="pg-box">
-            <h3>Watch real DJs</h3>
-            <div id="pg-clips" class="pg-clips"></div>
-            <div id="pg-yt-ask" class="pg-yt-ask">
-              <button id="pg-yt-btn">▶ Show YouTube clips of a <span class="pg-tech-lower"></span></button>
-              <p class="pg-small">Clips play in YouTube's own player. By watching them you agree to the
-                <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>
-                and our <a href="privacy.html">privacy page</a> (which links to the
-                <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>).</p>
-            </div>
-            <p id="pg-yt-status" class="pg-status"></p>
-          </section>
-          <section class="pg-box">
-            <h3>Real sets with these songs</h3>
-            <div class="pg-row">
-              <!-- 1001Tracklists' search is a form, so these buttons send that form from your own browser (no scraping). -->
-              <form method="post" action="https://www.1001tracklists.com/search/result.php" target="_blank" id="pg-1001-1">
-                <input type="hidden" name="main_search"><input type="hidden" name="search_selection" value="2">
-                <button>1001Tracklists: <span class="pg-1001-name"></span></button>
-              </form>
-              <form method="post" action="https://www.1001tracklists.com/search/result.php" target="_blank" id="pg-1001-2">
-                <input type="hidden" name="main_search"><input type="hidden" name="search_selection" value="2">
-                <button>1001Tracklists: <span class="pg-1001-name"></span></button>
-              </form>
-            </div>
-            <p class="pg-small">Didn't work? <a id="pg-1001-google" target="_blank" rel="noopener">Search 1001Tracklists with Google</a>.</p>
-          </section>
-        </div>
+      <div class="pg-how">
+        <span id="pg-tech-name" class="pg-tech-name"></span>
+        <span id="pg-tech-why" class="pg-tech-why"></span>
       </div>
+      <div class="pg-cta-row">
+        <a id="pg-learn" class="pg-cta primary"><b>▶ Learn this transition</b><small>Watch, practise, full run</small></a>
+        <button id="pg-rb-btn" class="pg-cta"><b>Do it in rekordbox</b><small>With a floating coach</small></button>
+      </div>
+      <p class="pg-small pg-own">Have both songs as files? <a id="pg-learn-own">Learn it on them</a></p>
+
+      <div class="pg-plan-more">
+        <section class="pg-box">
+          <h3>Watch real DJs do a <span class="pg-tech-lower"></span></h3>
+          <div id="pg-clips" class="pg-clips"></div>
+          <div id="pg-yt-ask" class="pg-yt-ask">
+            <button id="pg-yt-btn">▶ Show 2 clips</button>
+            <p class="pg-small">YouTube's player:
+              <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms</a> ·
+              <a href="privacy.html">our privacy page</a>
+              (<a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>)</p>
+          </div>
+        </section>
+        <section class="pg-box">
+          <h3>Find these songs in real mixes</h3>
+          <div class="pg-row">
+            <a id="pg-yt-search" class="pg-linkbtn" target="_blank" rel="noopener">Search YouTube for these two songs ↗</a>
+          </div>
+          <div class="pg-row">
+            <!-- 1001Tracklists' search is a form, so these buttons send that form from your own browser (no scraping). -->
+            <form method="post" action="https://www.1001tracklists.com/search/result.php" target="_blank" id="pg-1001-1">
+              <input type="hidden" name="main_search"><input type="hidden" name="search_selection" value="2">
+              <button>1001Tracklists: <span class="pg-1001-name"></span></button>
+            </form>
+            <form method="post" action="https://www.1001tracklists.com/search/result.php" target="_blank" id="pg-1001-2">
+              <input type="hidden" name="main_search"><input type="hidden" name="search_selection" value="2">
+              <button>1001Tracklists: <span class="pg-1001-name"></span></button>
+            </form>
+          </div>
+          <p class="pg-small">Didn't work? <a id="pg-1001-google" target="_blank" rel="noopener">Search 1001Tracklists with Google</a>.</p>
+        </section>
+      </div>
+    </section>
+
+    <!-- Screen 4: do it in rekordbox. Set two hot cues, then a small coach window floats over rekordbox,
+         counts each move in and checks it on the FLX4 (coach.js). Rekordbox plays the music. -->
+    <section id="pg-rb" class="pg-screen" hidden>
+      <button class="link pg-back" data-back="plan">← Back to the plan</button>
+      <h2 class="pg-rb-head">Do it in rekordbox: <span id="pg-rb-tech"></span></h2>
+      <ol class="pg-rb-steps">
+        <li>
+          <b>Set hot cue A on each song</b>
+          <div class="pg-cue-row d1">
+            <span class="pg-cue-deck">1</span>
+            <div class="pg-cue-info"><span id="pg-rb-name1" class="pg-cue-name"></span>
+              <div class="pg-cue-bar"><i id="pg-rb-mark1" class="pg-cue-mark">A</i></div>
+              <span id="pg-rb-at1" class="pg-cue-at"></span></div>
+          </div>
+          <div class="pg-cue-row d2">
+            <span class="pg-cue-deck">2</span>
+            <div class="pg-cue-info"><span id="pg-rb-name2" class="pg-cue-name"></span>
+              <div class="pg-cue-bar"><i class="pg-cue-mark" style="left:0">A</i></div>
+              <span class="pg-cue-at">On its first beat</span></div>
+          </div>
+        </li>
+        <li>
+          <b>Check song 1</b>
+          <div class="pg-rb-inputs">
+            <label>BPM in rekordbox <input id="pg-rb-bpm" inputmode="decimal" maxlength="6"></label>
+            <label>Length <input id="pg-rb-len" placeholder="3:45" inputmode="numeric" maxlength="5"></label>
+          </div>
+        </li>
+        <li>
+          <b>Open the coach</b>
+          <button id="pg-rb-open" class="primary pg-rb-open">Open the coach ↗</button>
+          <p id="pg-rb-status" class="pg-status" aria-live="polite"></p>
+        </li>
+      </ol>
+      <p id="pg-rb-midi" class="pg-small"></p>
     </section>
   </main>
 
   <!-- GetSongBPM requires this link wherever its data is shown. -->
   <footer class="site-footer">
     <a href="https://getsongbpm.com">Song data from GetSongBPM.com</a>
-    (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · BPM and keys are approximate: check them in rekordbox ·
+    (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Covers from Apple Music · BPM and keys are approximate: check them in rekordbox ·
     <a href="privacy.html">Privacy and terms</a>
   </footer>
 
